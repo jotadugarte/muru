@@ -1,0 +1,6 @@
+
+# agentic:guild Transient Memory
+.agenticguild/*
+!.agenticguild/.gitkeep
+!.agenticguild/config.json
+!.agenticguild/source_package.json
