@@ -11,7 +11,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] Locked product & stack decisions (O1=B local-first+sync; O5=A Flutter/Dart+Drift+API Dart+Postgres; O2=A participant quota includes owner; O4=B four configurable plans; O3=B name **Müru**; FC-1=C magic link+codes; FC-2=B local docs; FC-3=A one household per member; FC-4=A household calendar events; FC-5=A remote plan catalog; FC-6=A TDD; TENSION-1=KEEP B) — 2026-03-11
 
 ## In Progress
-*(None — `start-task` not launched; waiting on owner handoff from explore)*
+- [ ] **Cimientos** — platform & sync base — Branch: `cursor/cimientos-foundation-ac7d` (start-task plan complete; awaiting owner verify / finish-branch)
 
 ## Pending (by priority)
 Two slices from the locked explore plan (`task_muru-app-foundation`). Former 13-step foundation sequence folded into these buckets:
