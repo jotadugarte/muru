@@ -170,4 +170,42 @@ class CimientosRepository {
         ),
     ];
   }
+
+  Future<void> addMember({
+    required ParticipantId participantId,
+    required HouseholdId householdId,
+    required UserId userId,
+    required EmailAddress email,
+    required MemberRole role,
+  }) async {
+    assert(role == MemberRole.member || role == MemberRole.owner, 'pre: role');
+    final now = DateTime.now().toUtc();
+    final existingUser = await getUser(userId);
+    if (existingUser == null) {
+      await db.into(db.users).insert(
+            UsersCompanion.insert(
+              id: userId.value,
+              email: email.value,
+              writtenAt: now,
+            ),
+          );
+    }
+    await db.into(db.participantes).insert(
+          ParticipantesCompanion.insert(
+            id: participantId.value,
+            householdId: householdId.value,
+            userId: userId.value,
+            role: role.name,
+            writtenAt: now,
+          ),
+        );
+  }
+
+  Future<HouseholdId?> householdForUser(UserId userId) async {
+    final row = await (db.select(db.participantes)
+          ..where((t) => t.userId.equals(userId.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return HouseholdId(row.householdId);
+  }
 }

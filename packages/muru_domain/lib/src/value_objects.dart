@@ -72,3 +72,11 @@ class SpeciesCode {
   }
   final String value;
 }
+
+
+class MagicLinkToken {
+  MagicLinkToken(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('MagicLinkToken must be non-empty');
+  }
+  final String value;
+}
