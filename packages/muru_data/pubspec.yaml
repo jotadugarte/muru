@@ -1,0 +1,20 @@
+name: muru_data
+description: Drift/SQLite persistence for Müru Cimientos
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  muru_domain:
+    path: ../muru_domain
+  drift: ^2.22.1
+  sqlite3: ^2.5.0
+  path: ^1.9.0
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  test: ^1.25.0
+  drift_dev: ^2.22.1
+  build_runner: ^2.4.13
