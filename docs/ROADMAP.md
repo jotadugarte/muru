@@ -14,21 +14,24 @@ Things done and things left to do. Update this when finishing branches; use `roa
 *(None — `start-task` not launched; waiting on owner handoff from explore)*
 
 ## Pending (by priority)
-Foundation / `start-task` sequence from locked explore plan (`task_muru-app-foundation`):
+Two slices from the locked explore plan (`task_muru-app-foundation`). Former 13-step foundation sequence folded into these buckets:
 
-1. [ ] ADR + fill architecture anchors (`SYSTEM_ARCHITECTURE.md` / related core docs) from locked stack O5=A — Depends on: Explore locked
-2. [ ] Scaffold Flutter app (Android + iOS only; path open for Flutter Web later) — Depends on: ADR + architecture anchors
-3. [ ] Core domain model (Hogar, Participante, Mascota, feeding, tasks/cleaning, calendar, health, incidents, expenses, documents, external services, invites/permissions) — Depends on: Flutter scaffold
-4. [ ] On-device Drift / SQLite store — Depends on: Domain model
-5. [ ] Dart API + PostgreSQL sync server (household sync; TENSION-1 KEEP B) — Depends on: Drift store
-6. [ ] Remote plan catalog (four tiers; configurable limits/features; O4=B, FC-5=A) — Depends on: Sync server
-7. [ ] Household invitations (magic link + codes; FC-1=C) and one-household-per-member rule (FC-3=A) — Depends on: Sync server
-8. [ ] Pet profile + multi-schedule feeding flows (complete on one pet never completes another) — Depends on: Domain + Drift
-9. [ ] Calendar flows (per-pet and household-only events; FC-4=A) — Depends on: Domain + Drift
-10. [ ] Local-only documents (PDF/JPG/PNG on device; FC-2=B; no object storage) — Depends on: Domain + Drift
-11. [ ] Sync round-trip for shared household pets across devices — Depends on: Sync server + invitations
-12. [ ] Archive-on-plan-downgrade (never delete pets/data; excess pets archived) — Depends on: Remote plan catalog
-13. [ ] Green TDD suite for the foundation plan (FC-6=A); behaviour matrix BM-001…BM-010 as planned — Depends on: Foundation flows above
+1. [ ] **Cimientos** — platform & sync base — Depends on: Explore locked
+   - ADR + fill architecture anchors (`SYSTEM_ARCHITECTURE.md` / related core docs) from locked stack O5=A
+   - Scaffold Flutter app (Android + iOS only; path open for Flutter Web later)
+   - Minimal domain (Hogar, Participante, Mascota skeleton, invites/permissions; not product flows)
+   - On-device Drift / SQLite store
+   - Dart API + PostgreSQL sync server (household sync; TENSION-1 KEEP B)
+   - Remote plan catalog with sync (four tiers; configurable limits/features; O4=B, FC-5=A)
+   - Household invitations (magic link + codes; FC-1=C) and one-household-per-member rule (FC-3=A)
+
+2. [ ] **Primer producto** — rest of ex-foundation product flows — Depends on: Cimientos
+   - Pet profile + multi-schedule feeding flows (complete on one pet never completes another)
+   - Calendar flows (per-pet and household-only events; FC-4=A)
+   - Local-only documents UI (PDF/JPG/PNG on device; FC-2=B; no object storage)
+   - Sync round-trip polish for shared household pets across devices
+   - Archive-on-plan-downgrade (never delete pets/data; excess pets archived)
+   - Green TDD suite for these product flows (FC-6=A); behaviour matrix BM-001…BM-010 as planned
 
 ## Backlog
 Deferred from locked explore (D1–D7 and related outs):
