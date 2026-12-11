@@ -41,14 +41,17 @@ class CimientosFlowController {
   }
 
   Future<void> showInviteCode() async {
+    await repo.cachePlanCatalog([
+      CachedPlanTier(tier: PlanTier.free, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.family, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
+    ]);
     final issued = await invites.issue(
       householdId: HouseholdId('h-flow'),
       actor: UserId('u-owner'),
-      actorRole: MemberRole.owner,
       inviteeContact: 'join@muru.app',
       inviteePhone: '+5067000',
-      maxSeats: 4,
-      currentMembers: 1,
     );
     inviteCode = issued.code.value;
     deepLinks.handle(issued.magicLinkToken.value);

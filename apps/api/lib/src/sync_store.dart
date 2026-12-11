@@ -61,6 +61,7 @@ class SyncStore {
     required String database,
     required String username,
     required String password,
+    SslMode sslMode = SslMode.require,
   }) async {
     final conn = await Connection.open(
       Endpoint(
@@ -70,7 +71,7 @@ class SyncStore {
         username: username,
         password: password,
       ),
-      settings: const ConnectionSettings(sslMode: SslMode.disable),
+      settings: ConnectionSettings(sslMode: sslMode),
     );
     final store = SyncStore._(conn);
     await store._ensureSchema();
@@ -114,24 +115,15 @@ ON CONFLICT (id) DO NOTHING
     assert(rows.length <= 1000, 'pre: push batch bound');
     var accepted = 0;
     for (final row in rows) {
-      final existing = await _conn.execute(
+      final revResult = await _conn.execute(
         Sql.named(
-          'SELECT written_at, revision FROM sync_rows '
-          'WHERE entity_type = @t AND entity_id = @id',
+          'UPDATE sync_meta SET revision_seq = revision_seq + 1 '
+          'WHERE id = 1 RETURNING revision_seq',
         ),
-        parameters: {'t': row.entityType, 'id': row.entityId},
       );
-      var apply = true;
-      if (existing.isNotEmpty) {
-        final existingWritten = existing.first[0] as DateTime;
-        if (row.writtenAt.isBefore(existingWritten.toUtc())) {
-          apply = false;
-        }
-      }
-      if (!apply) continue;
-      _revisionSeq += 1;
-      final rev = _revisionSeq;
-      await _conn.execute(
+      final rev = revResult.first[0] as int;
+      _revisionSeq = rev;
+      final result = await _conn.execute(
         Sql.named('''
 INSERT INTO sync_rows (entity_type, entity_id, payload, written_at, revision)
 VALUES (@t, @id, @payload::jsonb, @written, @rev)
@@ -139,6 +131,8 @@ ON CONFLICT (entity_type, entity_id) DO UPDATE SET
   payload = EXCLUDED.payload,
   written_at = EXCLUDED.written_at,
   revision = EXCLUDED.revision
+WHERE sync_rows.written_at <= EXCLUDED.written_at
+RETURNING entity_id
 '''),
         parameters: {
           't': row.entityType,
@@ -148,12 +142,10 @@ ON CONFLICT (entity_type, entity_id) DO UPDATE SET
           'rev': rev,
         },
       );
-      accepted += 1;
+      if (result.isNotEmpty) {
+        accepted += 1;
+      }
     }
-    await _conn.execute(
-      Sql.named('UPDATE sync_meta SET revision_seq = @r WHERE id = 1'),
-      parameters: {'r': _revisionSeq},
-    );
     assert(accepted <= rows.length, 'post: accepted bound');
     return PushResult(accepted: accepted);
   }

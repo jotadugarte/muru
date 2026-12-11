@@ -33,19 +33,20 @@ class InviteService {
   static const int _maxIssue = 10000;
   int _issued = 0;
 
+  /// Issues invite after loading actor role + seat headroom from the store. REQ-INV-001
   Future<IssuedInvite> issue({
     required HouseholdId householdId,
     required UserId actor,
-    required MemberRole actorRole,
     required String inviteeContact,
     required String inviteePhone,
-    required int maxSeats,
-    required int currentMembers,
   }) async {
     assert(_issued < _maxIssue, 'pre: issue bound');
-    if (actorRole != MemberRole.owner) {
+    final role = await repo.roleInHousehold(actor, householdId);
+    if (role != MemberRole.owner) {
       throw ForbiddenException('Only owner can invite');
     }
+    final currentMembers = await repo.memberCount(householdId);
+    final maxSeats = await repo.maxSeatsFromCache();
     final seats = SeatQuota(maxSeats: maxSeats);
     if (!seats.canAddMember(currentMembers: currentMembers)) {
       throw SeatQuotaExceededException();
@@ -61,6 +62,7 @@ class InviteService {
     await email.sendMagicLink(to: inviteeContact, token: token.value);
     await sms.sendMagicLink(to: inviteePhone, token: token.value);
     _issued += 1;
+    assert(_issued > 0, 'post: issued');
     return IssuedInvite(invite: invite, magicLinkToken: token, code: code);
   }
 
@@ -74,13 +76,17 @@ class InviteService {
     if (existing != null) {
       throw AlreadyInHouseholdException();
     }
-    // also enforce registry if previously joined in-memory
     if (registry.householdOf(userId) != null) {
       throw AlreadyInHouseholdException();
     }
     final invite = await repo.findInviteByCode(code);
     if (invite == null) {
-      throw StateError('invite not found');
+      throw StateError('invite not found or already used');
+    }
+    final currentMembers = await repo.memberCount(invite.householdId);
+    final maxSeats = await repo.maxSeatsFromCache();
+    if (!SeatQuota(maxSeats: maxSeats).canAddMember(currentMembers: currentMembers)) {
+      throw SeatQuotaExceededException();
     }
     await repo.addMember(
       participantId: participantId,
@@ -89,6 +95,7 @@ class InviteService {
       email: email,
       role: MemberRole.member,
     );
+    await repo.deleteInvite(code);
     registry.join(userId, invite.householdId, MemberRole.member);
   }
 

@@ -1,5 +1,6 @@
 import 'package:muru_api/src/plan_catalog.dart';
 import 'package:muru_api/src/sync_store.dart';
+import 'package:postgres/postgres.dart';
 import 'package:test/test.dart';
 
 /// REQ-SYNC-001, REQ-PLAN-001, REQ-HOG-001 — Dart Frog API behaviours
@@ -13,6 +14,7 @@ void main() {
       database: 'muru_test',
       username: 'muru',
       password: 'muru',
+      sslMode: SslMode.disable,
     );
     await store.resetForTests();
   });

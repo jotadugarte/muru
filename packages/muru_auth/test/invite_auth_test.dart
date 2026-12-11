@@ -25,6 +25,12 @@ void main() {
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p-owner'),
     );
+    await repo.cachePlanCatalog([
+      CachedPlanTier(tier: PlanTier.free, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.family, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
+    ]);
   });
 
   tearDown(() async => db.close());
@@ -33,11 +39,8 @@ void main() {
     final issued = await invites.issue(
       householdId: HouseholdId('h1'),
       actor: UserId('owner'),
-      actorRole: MemberRole.owner,
       inviteeContact: 'friend@muru.app',
       inviteePhone: '+5068888',
-      maxSeats: 4,
-      currentMembers: 1,
     );
     expect(issued.code.value, isNotEmpty);
     expect(issued.magicLinkToken.value, isNotEmpty);
@@ -46,15 +49,19 @@ void main() {
   });
 
   test('member cannot invite [REQ-PAR-001]', () async {
+    await repo.addMember(
+      participantId: ParticipantId('p-member'),
+      householdId: HouseholdId('h1'),
+      userId: UserId('member'),
+      email: EmailAddress('member@muru.app'),
+      role: MemberRole.member,
+    );
     expect(
       () => invites.issue(
         householdId: HouseholdId('h1'),
         actor: UserId('member'),
-        actorRole: MemberRole.member,
         inviteeContact: 'x@y.z',
         inviteePhone: '+1',
-        maxSeats: 4,
-        currentMembers: 1,
       ),
       throwsA(isA<ForbiddenException>()),
     );
@@ -64,11 +71,8 @@ void main() {
     final issued = await invites.issue(
       householdId: HouseholdId('h1'),
       actor: UserId('owner'),
-      actorRole: MemberRole.owner,
       inviteeContact: 'friend@muru.app',
       inviteePhone: '+506',
-      maxSeats: 4,
-      currentMembers: 1,
     );
     final session = auth.startSession(UserId('u2'), EmailAddress('friend@muru.app'));
     expect(session.userId.value, 'u2');
@@ -79,24 +83,26 @@ void main() {
       email: EmailAddress('friend@muru.app'),
       participantId: ParticipantId('p2'),
     );
-    final household = await repo.getHousehold(HouseholdId('h1'));
-    expect(household, isNotNull);
+    expect(await repo.findInviteByCode(issued.code), isNull);
+    expect(await repo.householdForUser(UserId('u2')), isNotNull);
 
-    // second household blocked via domain registry inside service
     await repo.createHouseholdWithOwner(
       userId: UserId('other-owner'),
       email: EmailAddress('o@muru.app'),
       householdId: HouseholdId('h2'),
       participantId: ParticipantId('p-o'),
     );
+    await repo.cachePlanCatalog([
+      CachedPlanTier(tier: PlanTier.free, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.family, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
+      CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
+    ]);
     final second = await invites.issue(
       householdId: HouseholdId('h2'),
       actor: UserId('other-owner'),
-      actorRole: MemberRole.owner,
       inviteeContact: 'friend@muru.app',
       inviteePhone: '+506',
-      maxSeats: 4,
-      currentMembers: 1,
     );
     expect(
       () => invites.accept(

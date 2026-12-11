@@ -41,6 +41,10 @@ class CimientosRepository {
     required ParticipantId participantId,
   }) async {
     assert(userId.value.isNotEmpty, 'pre: userId');
+    final already = await householdForUser(userId);
+    if (already != null) {
+      throw AlreadyInHouseholdException();
+    }
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
       await db.into(db.users).insert(
@@ -179,6 +183,10 @@ class CimientosRepository {
     required MemberRole role,
   }) async {
     assert(role == MemberRole.member || role == MemberRole.owner, 'pre: role');
+    final already = await householdForUser(userId);
+    if (already != null) {
+      throw AlreadyInHouseholdException();
+    }
     final now = DateTime.now().toUtc();
     final existingUser = await getUser(userId);
     if (existingUser == null) {
@@ -208,4 +216,63 @@ class CimientosRepository {
     if (row == null) return null;
     return HouseholdId(row.householdId);
   }
+
+  Future<int> memberCount(HouseholdId householdId) async {
+    final rows = await (db.select(db.participantes)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
+    return rows.length;
+  }
+
+  Future<MemberRole?> roleInHousehold(UserId userId, HouseholdId householdId) async {
+    final row = await (db.select(db.participantes)
+          ..where((t) =>
+              t.userId.equals(userId.value) & t.householdId.equals(householdId.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return MemberRole.values.firstWhere((r) => r.name == row.role);
+  }
+
+  Future<int> maxSeatsFromCache({int fallback = 2}) async {
+    final cached = await cachedPlanCatalog();
+    if (cached.isEmpty) return fallback;
+    // Prefer family-like mid tier if present; else max of cached
+    var seats = cached.first.maxSeats;
+    for (final t in cached) {
+      if (t.maxSeats > seats) seats = t.maxSeats;
+    }
+    // For invite headroom use household's assigned plan when known; Cimientos uses max cached as ceiling for smoke
+    final free = cached.where((t) => t.tier == PlanTier.free);
+    if (free.isNotEmpty) return free.first.maxSeats;
+    return seats;
+  }
+
+  Future<void> deleteInvite(InviteCode code) async {
+    await (db.delete(db.inviteRows)..where((t) => t.code.equals(code.value))).go();
+  }
+
+  Future<void> upsertPet({
+    required PetId petId,
+    required HouseholdId householdId,
+    required SpeciesCode species,
+    required String name,
+    required DateTime writtenAt,
+  }) async {
+    assert(name.isNotEmpty, 'pre: name');
+    final existing = await (db.select(db.pets)..where((t) => t.id.equals(petId.value)))
+        .getSingleOrNull();
+    if (existing != null && writtenAt.isBefore(existing.writtenAt.toUtc())) {
+      return; // LWW keep existing
+    }
+    await db.into(db.pets).insertOnConflictUpdate(
+          PetsCompanion.insert(
+            id: petId.value,
+            householdId: householdId.value,
+            species: species.value,
+            name: name,
+            writtenAt: writtenAt.toUtc(),
+          ),
+        );
+  }
+
 }

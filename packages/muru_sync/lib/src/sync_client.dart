@@ -103,11 +103,13 @@ class SyncClient {
     for (final row in rows) {
       if (row['entityType'] == 'pet') {
         final payload = Map<String, Object?>.from(row['payload']! as Map);
-        await repo.addPet(
+        final writtenAt = DateTime.parse(row['writtenAt']! as String).toUtc();
+        await repo.upsertPet(
           petId: PetId(row['entityId']! as String),
           householdId: HouseholdId(payload['householdId']! as String),
           species: SpeciesCode(payload['species']! as String),
           name: payload['name']! as String,
+          writtenAt: writtenAt,
         );
       }
       final rev = row['revision'];
