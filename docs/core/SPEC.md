@@ -1,30 +1,66 @@
 # Project Specification (SPEC.md)
 
-> **REQ-ID format:** Use `REQ-[DOMAIN]-[NNN]` for traceability (e.g. `REQ-AUTH-001`, `REQ-DASH-002`). Projects may customize the domain prefix.
+> **REQ-ID format:** Use `REQ-[DOMAIN]-[NNN]` for traceability (e.g. `REQ-HOG-001`). Domains for Cimientos: ARCH, HOG, USR, PAR, PET, INV, PLAN, SYNC, AUTH.
 
-## 🎯 Purpose & Vision
-[A high-level summary of what the application does and why it exists.]
+## Purpose & Vision
 
-## 📖 Domain Glossary
-*Provide strict definitions for terminology used in this project to prevent AI hallucination.*
+**Müru** is a multi-pet, multi-caregiver household care app (not a marketplace; never diagnoses). Cimientos builds the platform and sync base: accounts, households, membership, invites, on-device store, sync API, and remote plan catalog — without Primer producto care flows.
+
+## Domain Glossary
 
 | Term | Definition | Semantic Meaning |
 |------|------------|------------------|
-| Example | A brief example term | How it's used in the code |
+| Hogar / Household | Shared container for pets, members, entitlements | Root aggregate for sync |
+| User | Login/account identity (e.g. email) | Same person across devices; ≤1 household |
+| Participante | Membership of a User in a Household | Role `owner` or `member`; consumes a seat |
+| Mascota / Pet | Minimal pet profile in a Household | Skeleton only in Cimientos |
+| Invite | Magic link and/or code to join a Household | Creates `member` Participante on accept |
+| PlanCatalog | Remote four-tier entitlement catalog | Configurable limits; cache offline |
+| LWW | Last-write-wins per row | Sync conflict rule (C3=A) |
 
-## 🏗️ Core Entities & Relationships
-*Describe the main data models and how they interact.*
+## Core Entities & Relationships
 
-- **Entity A**: [Description]
-  - has_many :entities_b
-- **Entity B**: [Description]
-  - belongs_to :entity_a
+- **Household**: has_many Participantes, Pets, Invites; references plan tier from catalog
+- **User**: has_one Participante (at most); identified by UserId + EmailAddress
+- **Participante**: belongs_to Household + User; MemberRole owner|member
+- **Pet**: belongs_to Household; PetId + SpeciesCode (skeleton)
+- **Invite**: belongs_to Household; InviteCode + MagicLinkToken; delivery via email and SMS/WhatsApp
+- **PlanCatalog**: server-sourced tiers; client caches snapshot
 
-## 🛠️ Key Workflows & Business Logic
-1. **Workflow X**: [Step-by-step logic]
-2. **Workflow Y**: [Step-by-step logic]
+## Key Workflows & Business Logic
+
+1. **Create household:** User creates Household; becomes owner Participante; seat quota includes owner (REQ-HOG-001, REQ-PAR-001).
+2. **Invite:** Owner issues invite; email and SMS/WhatsApp ports called; code on screen (REQ-INV-001).
+3. **Accept invite:** Invitee without household becomes member; if already in a household → reject (REQ-USR-001, REQ-INV-001).
+4. **Sync:** Push/pull deltas; LWW per row; catalog cache retained on failure (REQ-SYNC-001, REQ-PLAN-001).
+
+## Requirements (Cimientos)
+
+### Architecture
+- **REQ-ARCH-001:** Stack and kill list match ADR-0001 (Flutter/Dart, Drift, Dart Frog, PostgreSQL, no JS product runtime).
+
+### Household
+- **REQ-HOG-001:** A Household has at least one owner Participante; plan limits come from PlanCatalog, not hard-coded client constants.
+
+### User
+- **REQ-USR-001:** A User belongs to at most one Household via Participante; multiple devices of the same User do not consume extra seats.
+
+### Participante
+- **REQ-PAR-001:** Roles are `owner` or `member`; seat quota includes the owner; cannot remove the last owner; only owner administers membership.
+
+### Pet
+- **REQ-PET-001:** Pet skeleton belongs to exactly one Household (no feeding/calendar/docs flows in Cimientos).
+
+### Invite / Auth
+- **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats.
+- **REQ-AUTH-001:** User session authenticates API sync and invite flows.
+
+### Plan catalog
+- **REQ-PLAN-001:** Four configurable tiers from remote catalog; offline clients use last cached snapshot (not fail-closed).
+
+### Sync
+- **REQ-SYNC-001:** Revision pull/push with LWW per row for Cimientos entities; documented overwrite behaviour.
 
 ---
 
-> **Implementation Deep Dive:** Feature-specific documentation should be linked below.
-> - [Sample Feature](docs/features/sample.md)
+> **Implementation Deep Dive:** Feature docs may be linked under `docs/features/` as slices land.
