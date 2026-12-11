@@ -1,2 +1,3 @@
-/// Client sync — Step 11.
 library;
+
+export 'src/sync_client.dart';
