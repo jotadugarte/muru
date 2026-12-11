@@ -29,6 +29,10 @@
 * 🚫 **Field-level merge pretending to be smarter than LWW:** Sync conflicts are LWW per row; document, do not invent CRDTs without an ADR.
 * 🚫 **Fat UI with Primer producto flows in Cimientos:** No feeding, calendar UI, health, expenses, or docs UI in this slice.
 
+* 🚫 **Client-trusted membership admin inputs:** Invite/revoke (and similar membership-admin) flows must load the actor's role and current seat usage from the store/API; never trust client-supplied role or seat-count fields.
+* 🚫 **Non-atomic LWW / process-local sync revisions:** Writes that claim last-write-wins must enforce the write-time comparison in the same persistence statement (or equivalent atomic compare-and-set). Do not mint sync revisions from process-local counters on multi-instance APIs — use a shared store sequence.
+* 🚫 **Postgres without TLS in non-local settings:** API Postgres connections default to SSL required; `SslMode.disable` (or equivalent) is allowed only for explicit local/test configuration.
+
 ## 4. Environment & Infrastructure
 * **Deployment Target:** iOS/Android app stores for mobile; API on PaaS/container + managed PostgreSQL (vendor brand deferred C-D3)
 * **Secrets Management:** Platform secrets / env for API; delivery provider credentials deferred (C-D2)

@@ -7,7 +7,7 @@
 1. **Mobile (Drift/SQLite)** mutates a local row (User, Household, Participante, Pet skeleton, Invite, PlanCatalog cache) and bumps a local revision marker.
 2. **Sync client** builds a push delta of rows newer than the last acknowledged server revision.
 3. **Dart Frog API** validates auth/session, applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
-4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners; conflicts already resolved server-side by LWW (loser overwritten).
+4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners with per-row `writtenAt` LWW. Server push uses a shared `revision_seq` and conditional upsert (`written_at <= EXCLUDED.written_at`) so LWW is atomic under concurrency.
 5. **Plan catalog:** GET from API returns four configurable tiers; client stores a snapshot. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
 
 ## 2. Cascading Side Effects
