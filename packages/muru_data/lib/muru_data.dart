@@ -1,2 +1,5 @@
-/// Drift persistence — implemented in Step 6.
+/// Drift/SQLite persistence for Müru Cimientos.
 library;
+
+export 'src/database.dart';
+export 'src/repository.dart';
