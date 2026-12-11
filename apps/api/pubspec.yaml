@@ -1,0 +1,20 @@
+name: muru_api
+description: Müru Cimientos Dart Frog API
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  dart_frog: ^1.1.0
+  muru_domain:
+    path: ../../packages/muru_domain
+  muru_sync_contracts:
+    path: ../../packages/muru_sync_contracts
+  postgres: ^3.4.5
+
+dev_dependencies:
+  dart_frog_lint: ^0.1.0
+  mocktail: ^1.0.0
+  test: ^1.25.0

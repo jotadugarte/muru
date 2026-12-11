@@ -1,0 +1,16 @@
+name: muru_auth
+description: Auth session + invite services for Müru Cimientos
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  muru_domain:
+    path: ../muru_domain
+  muru_data:
+    path: ../muru_data
+
+dev_dependencies:
+  test: ^1.25.0

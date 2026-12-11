@@ -4,3 +4,19 @@
 !.agenticguild/.gitkeep
 !.agenticguild/config.json
 !.agenticguild/source_package.json
+
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+**/doc/api/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+**/Generated.xcconfig
+**/flutter_export_environment.sh
+
+# QA temporary
+tmp/qa/
+tmp/qa-screenshots/

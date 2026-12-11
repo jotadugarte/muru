@@ -3,22 +3,37 @@
 **Purpose:** This document defines the unchangeable technical laws of the project. AI agents are strictly forbidden from proposing or implementing solutions that violate these boundaries unless an explicit Architectural Decision Record (ADR) is approved.
 
 ## 1. The Technology Stack
-* **Language/Runtime:** [e.g., TypeScript 5.x / Ruby 3.x]
-* **Core Framework:** [e.g., Expo React Native / Ruby on Rails 8]
-* **Primary Database:** [e.g., SQLite via Drizzle ORM / PostgreSQL]
-* **Styling/UI Engine:** [e.g., Tamagui / CSS Variables & BEM]
+* **Language/Runtime:** Dart 3.x (client + API)
+* **Core Framework:** Flutter (Android + iOS; Flutter Web path open later, not Cimientos UI scope)
+* **API Framework:** Dart Frog (Shelf-based) in `apps/api`
+* **Primary Database (device):** SQLite via Drift
+* **Primary Database (server):** PostgreSQL (managed)
+* **Monorepo layout:** `apps/mobile`, `apps/api`, `packages/` (domain, sync contracts, shared data)
+* **Styling/UI Engine:** Flutter widgets / Material or Cupertino as needed for Cimientos smoke screens only
 
 ## 2. Architectural Paradigm
-* **Design Pattern:** [e.g., Local-First Offline Sync / Service-Object Backend]
-* **State Management:** [e.g., React Query for Server State, Zustand for UI State]
-* **API Paradigm:** [e.g., RESTful JSON / GraphQL]
+* **Design Pattern:** Local-first offline store + revision-based sync (pull/push) with **LWW per row**
+* **State Management:** Drift local persistence; sync client reconciles with API revisions
+* **API Paradigm:** RESTful JSON over Dart Frog
+* **Identity:** `User` (account) + `Participante` (household membership); one User → at most one Hogar
+* **Roles (Cimientos):** Dueño (`owner`) and Miembro (`member`)
+* **Invites:** Magic link tokens delivered by email **and** SMS/WhatsApp; invite codes also shown on screen
+* **Plan catalog:** Remote four tiers (configurable limits/features); offline uses last cached snapshot (FC-C1)
 
 ## 3. The "Kill List" (Forbidden Patterns)
 *AI Agents MUST NOT use or suggest the following under any circumstances:*
-* 🚫 **[Forbidden Tech 1]:** [e.g., Tailwind CSS - Use Tamagui tokens instead]
-* 🚫 **[Forbidden Tech 2]:** [e.g., Redux - Use React Query]
-* 🚫 **[Forbidden Pattern]:** [e.g., Fat Controllers - All business logic must be in Service Objects]
+* 🚫 **JavaScript / TypeScript as product runtime:** No React Native, Expo, Node, or JS web app as the Müru client or API. Flutter Web later is Dart, not a JS SPA.
+* 🚫 **Hard-coded plan quotas/features in client:** Limits come from the remote catalog (O4=B); do not bake seat counts into UI constants.
+* 🚫 **Object storage for documents in Cimientos:** Docs stay on-device (FC-2=B); no S3-style store in this slice.
+* 🚫 **Multi-household membership:** A User may belong to only one Hogar (FC-3=A).
+* 🚫 **Field-level merge pretending to be smarter than LWW:** Sync conflicts are LWW per row; document, do not invent CRDTs without an ADR.
+* 🚫 **Fat UI with Primer producto flows in Cimientos:** No feeding, calendar UI, health, expenses, or docs UI in this slice.
+
+* 🚫 **Client-trusted membership admin inputs:** Invite/revoke (and similar membership-admin) flows must load the actor's role and current seat usage from the store/API; never trust client-supplied role or seat-count fields.
+* 🚫 **Non-atomic LWW / process-local sync revisions:** Writes that claim last-write-wins must enforce the write-time comparison in the same persistence statement (or equivalent atomic compare-and-set). Do not mint sync revisions from process-local counters on multi-instance APIs — use a shared store sequence.
+* 🚫 **Postgres without TLS in non-local settings:** API Postgres connections default to SSL required; `SslMode.disable` (or equivalent) is allowed only for explicit local/test configuration.
 
 ## 4. Environment & Infrastructure
-* **Deployment Target:** [e.g., iOS/Android App Stores / Kamal to Bare Metal]
-* **Secrets Management:** [e.g., Expo SecureStore / Rails Credentials]
+* **Deployment Target:** iOS/Android app stores for mobile; API on PaaS/container + managed PostgreSQL (vendor brand deferred C-D3)
+* **Secrets Management:** Platform secrets / env for API; delivery provider credentials deferred (C-D2)
+* **ADR:** `docs/core/ADRs/0001-cimientos-stack.md`

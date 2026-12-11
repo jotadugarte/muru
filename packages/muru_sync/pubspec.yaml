@@ -1,0 +1,19 @@
+name: muru_sync
+description: Client sync + plan catalog cache for Müru Cimientos
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  muru_domain:
+    path: ../muru_domain
+  muru_data:
+    path: ../muru_data
+  muru_sync_contracts:
+    path: ../muru_sync_contracts
+  http: ^1.2.2
+
+dev_dependencies:
+  test: ^1.25.0

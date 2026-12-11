@@ -1,0 +1,82 @@
+enum MemberRole { owner, member }
+
+enum PlanTier { free, family, familyAi, familyPlus }
+
+class HouseholdId {
+  HouseholdId(this.value) {
+    ArgumentError.checkNotNull(value, 'value');
+    if (value.trim().isEmpty) {
+      throw ArgumentError('HouseholdId must be non-empty');
+    }
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) => other is HouseholdId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+class UserId {
+  UserId(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('UserId must be non-empty');
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) => other is UserId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+class EmailAddress {
+  EmailAddress(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('EmailAddress must be non-empty');
+  }
+  final String value;
+}
+
+class ParticipantId {
+  ParticipantId(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('ParticipantId must be non-empty');
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) => other is ParticipantId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+class PetId {
+  PetId(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('PetId must be non-empty');
+  }
+  final String value;
+}
+
+class InviteId {
+  InviteId(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('InviteId must be non-empty');
+  }
+  final String value;
+}
+
+class InviteCode {
+  InviteCode(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('InviteCode must be non-empty');
+  }
+  final String value;
+}
+
+class SpeciesCode {
+  SpeciesCode(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('SpeciesCode must be non-empty');
+  }
+  final String value;
+}
+
+
+class MagicLinkToken {
+  MagicLinkToken(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('MagicLinkToken must be non-empty');
+  }
+  final String value;
+}
