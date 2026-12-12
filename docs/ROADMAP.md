@@ -13,6 +13,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] **Primer producto** — pet profile/archive, feeding, calendar (+ fake Google/Apple ports), minimal Salud, local docs, Drift+LWW sync, Flutter UI (REQ-PET/FEED/CAL/SAL/DOC/SYNC) — 2026-12-11 — Branch: cursor/primer-producto-555d — Depends on: Cimientos
 - [x] **Salud completa** — weight charts, clinical notes, labs, treatment plans, med/vaccine history, health vault, LWW sync (REQ-SAL-002…008 / REQ-SYNC-003) — 2026-12-11 — Branch: cursor/salud-completa-d4c9 — Depends on: Primer producto — PR #6
 - [x] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.), optional Salud bridge, feeding prompt, Drift v5 + LWW, Flutter es/en l10n (REQ-INC-001…005 / REQ-SYNC-004) — 2026-12-11 — Branch: cursor/incidencias-d4e5 — Depends on: Salud completa — PR #8
+- [x] **Plan catalog admin + remote feature paywall flags** (REQ-PLAN-002…004; REQ-ADMIN-001) — Postgres mutable catalog; AdminUser email+password; Flutter Web `apps/admin` catalog editor; clients cache feature maps + soft-gate `ai` / `plusPermissions` — 2026-12-11 — Branch: cursor/admin-feature-paywall-5e58 — Depends on: Incidents — PR #10
 
 ## In Progress
 *(none)*
@@ -22,9 +23,9 @@ Things done and things left to do. Update this when finishing branches; use `roa
 1. *(done — Primer producto)*
 2. *(done — Salud completa)*
 3. *(done — Incidents)*
-4. [ ] **Plan catalog admin + remote feature paywall flags** — admin-facing way to toggle which product features are paid vs free dynamically (server-driven catalog flags; clients honour on sync; no app-store release required for flag changes) — Depends on: remote PlanCatalog (done); preferably after Incidents explore lock
-   - Parked as Pending during Incidents explore (2026-12-11) as INC-PAY — **out of Incidents implementation slice**
-   - Related Backlog: D3 Web UI, D6 Real billing/IAP (this item is entitlement/flag admin, not store billing itself)
+4. *(done — Plan catalog admin + remote feature paywall flags; see Done)*
+   - Parked as Pending during Incidents explore (2026-12-11) as INC-PAY; delivered as Pending #4
+   - Related Backlog: D3 household Web UI, D6 Real billing/IAP (this item is entitlement/flag admin + ops Flutter Web, not store billing / household Web)
 
 ## Backlog
 Deferred from locked explore (D1–D7 and related outs):

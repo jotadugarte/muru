@@ -71,11 +71,67 @@ class FakeSyncApi implements SyncApi {
         tier: PlanTier.free,
         maxSeats: 2,
         maxLocalDocumentBytes: 5 * 1024 * 1024,
+        maxPets: 2,
+        features: const {'ai': false, 'plusPermissions': false},
       ),
-      CachedPlanTier(tier: PlanTier.family, maxSeats: 4),
-      CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
-      CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
+      CachedPlanTier(
+        tier: PlanTier.family,
+        maxSeats: 4,
+        maxPets: 4,
+        features: const {'ai': false, 'plusPermissions': false},
+      ),
+      CachedPlanTier(
+        tier: PlanTier.familyAi,
+        maxSeats: 4,
+        maxPets: 4,
+        features: const {'ai': true, 'plusPermissions': false},
+      ),
+      CachedPlanTier(
+        tier: PlanTier.familyPlus,
+        maxSeats: 6,
+        maxPets: 6,
+        features: const {'ai': true, 'plusPermissions': true},
+      ),
     ];
+  }
+}
+
+/// Parse API plan catalog JSON into cache rows. REQ-PLAN-002 / REQ-PLAN-003
+class PlanCatalogJsonParser {
+  static List<CachedPlanTier> parse(Map<String, Object?> json) {
+    final tiersRaw = json['tiers'];
+    assert(tiersRaw is List, 'pre: tiers list');
+    final out = <CachedPlanTier>[];
+    for (final raw in tiersRaw! as List) {
+      final map = Map<String, Object?>.from(raw as Map);
+      final id = map['id']! as String;
+      final featuresRaw = map['features'];
+      final features = <String, bool>{};
+      if (featuresRaw is Map) {
+        for (final key in FeatureFlagKey.closedVocabulary) {
+          features[key] = featuresRaw[key] == true;
+        }
+      }
+      final maxSeats = map['maxSeats'];
+      final maxBytes = map['maxLocalDocumentBytes'];
+      final maxPets = map['maxPets'];
+      if (maxSeats is! int || maxBytes is! int || maxPets is! int) {
+        throw FormatException(
+          'catalog tier $id missing maxSeats/maxLocalDocumentBytes/maxPets',
+        );
+      }
+      out.add(
+        CachedPlanTier(
+          tier: PlanTier.values.firstWhere((e) => e.name == id),
+          maxSeats: maxSeats,
+          maxLocalDocumentBytes: maxBytes,
+          maxPets: maxPets,
+          features: features,
+        ),
+      );
+    }
+    assert(out.length <= 16, 'post: tier bound');
+    return out;
   }
 }
 

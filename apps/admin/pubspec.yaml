@@ -1,0 +1,22 @@
+name: muru_admin
+description: Müru ops Flutter Web admin — plan catalog editor (REQ-ADMIN-001)
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  muru_domain:
+    path: ../../packages/muru_domain
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

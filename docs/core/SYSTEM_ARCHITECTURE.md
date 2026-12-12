@@ -4,12 +4,12 @@
 
 ## 1. The Technology Stack
 * **Language/Runtime:** Dart 3.x (client + API)
-* **Core Framework:** Flutter (Android + iOS; Flutter Web path open later, not Cimientos UI scope)
+* **Core Framework:** Flutter (Android + iOS; Flutter Web path open for ops admin console at `apps/admin`; household/product Web UI remains Backlog D3)
 * **API Framework:** Dart Frog (Shelf-based) in `apps/api`
 * **Primary Database (device):** SQLite via Drift
 * **Primary Database (server):** PostgreSQL (managed)
-* **Monorepo layout:** `apps/mobile`, `apps/api`, `packages/` (domain, sync contracts, shared data)
-* **Styling/UI Engine:** Flutter widgets / Material or Cupertino as needed for Cimientos smoke screens only
+* **Monorepo layout:** `apps/mobile`, `apps/api`, `apps/admin` (ops Flutter Web catalog editor), `packages/` (domain, sync contracts, shared data)
+* **Styling/UI Engine:** Flutter widgets / Material or Cupertino as needed for product smoke screens and the ops admin catalog editor
 
 ## 2. Architectural Paradigm
 * **Design Pattern:** Local-first offline store + revision-based sync (pull/push) with **LWW per row**
@@ -18,7 +18,8 @@
 * **Identity:** `User` (account) + `Participante` (household membership); one User → at most one Hogar
 * **Roles (Cimientos):** Dueño (`owner`) and Miembro (`member`)
 * **Invites:** Magic link tokens delivered by email **and** SMS/WhatsApp; invite codes also shown on screen
-* **Plan catalog:** Remote four tiers (configurable limits/features); offline uses last cached snapshot (FC-C1)
+* **Plan catalog:** Remote four tiers (configurable limits/features) persisted in PostgreSQL; AdminUser email+password mutates catalog via Dart Frog admin routes + Flutter Web `apps/admin`; product clients cache feature maps and soft-gate keyed features; offline uses last cached snapshot (FC-C1)
+* **Admin identity:** `AdminUser` is separate from household `User` / `Participante`; Dueño must not mutate the global catalog
 
 ## 3. The "Kill List" (Forbidden Patterns)
 *AI Agents MUST NOT use or suggest the following under any circumstances:*
@@ -27,7 +28,7 @@
 * 🚫 **Object storage for documents in Cimientos:** Docs stay on-device (FC-2=B); no S3-style store in this slice.
 * 🚫 **Multi-household membership:** A User may belong to only one Hogar (FC-3=A).
 * 🚫 **Field-level merge pretending to be smarter than LWW:** Sync conflicts are LWW per row; document, do not invent CRDTs without an ADR.
-* 🚫 **Fat UI beyond locked slice scope:** Cimientos and Primer producto stay within their locked slices; Salud completa adds structured Health records/UI; **Incidents (ROADMAP Pending #3)** adds pet-linked incident records/UI. Still forbidden without ROADMAP/ADR: expenses, tasks/cleaning, IA advice, or object storage.
+* 🚫 **Fat UI beyond locked slice scope:** Cimientos and Primer producto stay within their locked slices; Salud completa adds structured Health records/UI; Incidents adds pet-linked incident records/UI; **Admin feature paywall (ROADMAP Pending #4)** adds ops Flutter Web catalog editor + entitlement soft-gates for closed keys only. Still forbidden without ROADMAP/ADR: household/product Web (D3), real StoreKit/Play Billing (D6), expenses, tasks/cleaning, IA advice product, or object storage.
 
 * 🚫 **Client-trusted membership admin inputs:** Invite/revoke (and similar membership-admin) flows must load the actor's role and current seat usage from the store/API; never trust client-supplied role or seat-count fields.
 * 🚫 **Non-atomic LWW / process-local sync revisions:** Writes that claim last-write-wins must enforce the write-time comparison in the same persistence statement (or equivalent atomic compare-and-set). Do not mint sync revisions from process-local counters on multi-instance APIs — use a shared store sequence.

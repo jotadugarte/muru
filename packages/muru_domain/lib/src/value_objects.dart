@@ -96,3 +96,16 @@ class TreatmentPlanId {
   @override
   int get hashCode => value.hashCode;
 }
+
+/// Ops catalog operator identity (not household User). REQ-ADMIN-001
+class AdminUserId {
+  AdminUserId(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('AdminUserId must be non-empty');
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) =>
+      other is AdminUserId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}

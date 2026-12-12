@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:postgres/postgres.dart';
 
+import 'admin_auth.dart';
 import 'plan_catalog.dart';
+import 'plan_catalog_store.dart';
 
 class SyncRow {
   SyncRow({
@@ -54,6 +57,8 @@ class SyncStore {
   SyncStore._(this._conn);
   final Connection _conn;
   int _revisionSeq = 0;
+  late final PlanCatalogStore planCatalog;
+  late final AdminAuthStore adminAuth;
 
   static Future<SyncStore> connect({
     required String endpoint,
@@ -75,6 +80,17 @@ class SyncStore {
     );
     final store = SyncStore._(conn);
     await store._ensureSchema();
+    store.planCatalog = await PlanCatalogStore.attach(conn);
+    store.adminAuth = await AdminAuthStore.attach(conn);
+    // RISK-BOOTSTRAP / REQ-ADMIN-001 — never fail attach if seed fails.
+    try {
+      await store.adminAuth.bootstrapFromEnv(
+        email: Platform.environment['MURU_ADMIN_BOOTSTRAP_EMAIL'],
+        password: Platform.environment['MURU_ADMIN_BOOTSTRAP_PASSWORD'],
+      );
+    } catch (_) {
+      // Public catalog / sync must still come up without a first admin.
+    }
     return store;
   }
 
@@ -109,6 +125,8 @@ ON CONFLICT (id) DO NOTHING
     await _conn.execute('TRUNCATE sync_rows');
     await _conn.execute('UPDATE sync_meta SET revision_seq = 0 WHERE id = 1');
     _revisionSeq = 0;
+    await adminAuth.resetForTests();
+    await planCatalog.resetForTests();
   }
 
   Future<PushResult> push({required List<SyncRow> rows}) async {
@@ -178,7 +196,7 @@ RETURNING entity_id
     return PullResult(rows: rows, serverRevision: _revisionSeq);
   }
 
-  PlanCatalog catalog() => PlanCatalogService.defaultCatalog();
+  Future<PlanCatalog> catalog() => planCatalog.readCatalog();
 
   Future<void> close() => _conn.close();
 }

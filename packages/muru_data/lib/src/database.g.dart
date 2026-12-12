@@ -2144,6 +2144,30 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     requiredDuringInsert: false,
     defaultValue: const Constant(5242880),
   );
+  static const VerificationMeta _maxPetsMeta = const VerificationMeta(
+    'maxPets',
+  );
+  @override
+  late final GeneratedColumn<int> maxPets = GeneratedColumn<int>(
+    'max_pets',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _featuresJsonMeta = const VerificationMeta(
+    'featuresJson',
+  );
+  @override
+  late final GeneratedColumn<String> featuresJson = GeneratedColumn<String>(
+    'features_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
   static const VerificationMeta _cachedAtMeta = const VerificationMeta(
     'cachedAt',
   );
@@ -2160,6 +2184,8 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     tier,
     maxSeats,
     maxLocalDocumentBytes,
+    maxPets,
+    featuresJson,
     cachedAt,
   ];
   @override
@@ -2199,6 +2225,21 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
         ),
       );
     }
+    if (data.containsKey('max_pets')) {
+      context.handle(
+        _maxPetsMeta,
+        maxPets.isAcceptableOrUnknown(data['max_pets']!, _maxPetsMeta),
+      );
+    }
+    if (data.containsKey('features_json')) {
+      context.handle(
+        _featuresJsonMeta,
+        featuresJson.isAcceptableOrUnknown(
+          data['features_json']!,
+          _featuresJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('cached_at')) {
       context.handle(
         _cachedAtMeta,
@@ -2228,6 +2269,14 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
         DriftSqlType.int,
         data['${effectivePrefix}max_local_document_bytes'],
       )!,
+      maxPets: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_pets'],
+      )!,
+      featuresJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}features_json'],
+      )!,
       cachedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}cached_at'],
@@ -2246,11 +2295,15 @@ class PlanCatalogCacheData extends DataClass
   final String tier;
   final int maxSeats;
   final int maxLocalDocumentBytes;
+  final int maxPets;
+  final String featuresJson;
   final DateTime cachedAt;
   const PlanCatalogCacheData({
     required this.tier,
     required this.maxSeats,
     required this.maxLocalDocumentBytes,
+    required this.maxPets,
+    required this.featuresJson,
     required this.cachedAt,
   });
   @override
@@ -2259,6 +2312,8 @@ class PlanCatalogCacheData extends DataClass
     map['tier'] = Variable<String>(tier);
     map['max_seats'] = Variable<int>(maxSeats);
     map['max_local_document_bytes'] = Variable<int>(maxLocalDocumentBytes);
+    map['max_pets'] = Variable<int>(maxPets);
+    map['features_json'] = Variable<String>(featuresJson);
     map['cached_at'] = Variable<DateTime>(cachedAt);
     return map;
   }
@@ -2268,6 +2323,8 @@ class PlanCatalogCacheData extends DataClass
       tier: Value(tier),
       maxSeats: Value(maxSeats),
       maxLocalDocumentBytes: Value(maxLocalDocumentBytes),
+      maxPets: Value(maxPets),
+      featuresJson: Value(featuresJson),
       cachedAt: Value(cachedAt),
     );
   }
@@ -2283,6 +2340,8 @@ class PlanCatalogCacheData extends DataClass
       maxLocalDocumentBytes: serializer.fromJson<int>(
         json['maxLocalDocumentBytes'],
       ),
+      maxPets: serializer.fromJson<int>(json['maxPets']),
+      featuresJson: serializer.fromJson<String>(json['featuresJson']),
       cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
     );
   }
@@ -2293,6 +2352,8 @@ class PlanCatalogCacheData extends DataClass
       'tier': serializer.toJson<String>(tier),
       'maxSeats': serializer.toJson<int>(maxSeats),
       'maxLocalDocumentBytes': serializer.toJson<int>(maxLocalDocumentBytes),
+      'maxPets': serializer.toJson<int>(maxPets),
+      'featuresJson': serializer.toJson<String>(featuresJson),
       'cachedAt': serializer.toJson<DateTime>(cachedAt),
     };
   }
@@ -2301,11 +2362,15 @@ class PlanCatalogCacheData extends DataClass
     String? tier,
     int? maxSeats,
     int? maxLocalDocumentBytes,
+    int? maxPets,
+    String? featuresJson,
     DateTime? cachedAt,
   }) => PlanCatalogCacheData(
     tier: tier ?? this.tier,
     maxSeats: maxSeats ?? this.maxSeats,
     maxLocalDocumentBytes: maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
+    maxPets: maxPets ?? this.maxPets,
+    featuresJson: featuresJson ?? this.featuresJson,
     cachedAt: cachedAt ?? this.cachedAt,
   );
   PlanCatalogCacheData copyWithCompanion(PlanCatalogCacheCompanion data) {
@@ -2315,6 +2380,10 @@ class PlanCatalogCacheData extends DataClass
       maxLocalDocumentBytes: data.maxLocalDocumentBytes.present
           ? data.maxLocalDocumentBytes.value
           : this.maxLocalDocumentBytes,
+      maxPets: data.maxPets.present ? data.maxPets.value : this.maxPets,
+      featuresJson: data.featuresJson.present
+          ? data.featuresJson.value
+          : this.featuresJson,
       cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
     );
   }
@@ -2325,14 +2394,22 @@ class PlanCatalogCacheData extends DataClass
           ..write('tier: $tier, ')
           ..write('maxSeats: $maxSeats, ')
           ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
+          ..write('maxPets: $maxPets, ')
+          ..write('featuresJson: $featuresJson, ')
           ..write('cachedAt: $cachedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(tier, maxSeats, maxLocalDocumentBytes, cachedAt);
+  int get hashCode => Object.hash(
+    tier,
+    maxSeats,
+    maxLocalDocumentBytes,
+    maxPets,
+    featuresJson,
+    cachedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2340,6 +2417,8 @@ class PlanCatalogCacheData extends DataClass
           other.tier == this.tier &&
           other.maxSeats == this.maxSeats &&
           other.maxLocalDocumentBytes == this.maxLocalDocumentBytes &&
+          other.maxPets == this.maxPets &&
+          other.featuresJson == this.featuresJson &&
           other.cachedAt == this.cachedAt);
 }
 
@@ -2347,12 +2426,16 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
   final Value<String> tier;
   final Value<int> maxSeats;
   final Value<int> maxLocalDocumentBytes;
+  final Value<int> maxPets;
+  final Value<String> featuresJson;
   final Value<DateTime> cachedAt;
   final Value<int> rowid;
   const PlanCatalogCacheCompanion({
     this.tier = const Value.absent(),
     this.maxSeats = const Value.absent(),
     this.maxLocalDocumentBytes = const Value.absent(),
+    this.maxPets = const Value.absent(),
+    this.featuresJson = const Value.absent(),
     this.cachedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2360,6 +2443,8 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     required String tier,
     required int maxSeats,
     this.maxLocalDocumentBytes = const Value.absent(),
+    this.maxPets = const Value.absent(),
+    this.featuresJson = const Value.absent(),
     required DateTime cachedAt,
     this.rowid = const Value.absent(),
   }) : tier = Value(tier),
@@ -2369,6 +2454,8 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     Expression<String>? tier,
     Expression<int>? maxSeats,
     Expression<int>? maxLocalDocumentBytes,
+    Expression<int>? maxPets,
+    Expression<String>? featuresJson,
     Expression<DateTime>? cachedAt,
     Expression<int>? rowid,
   }) {
@@ -2377,6 +2464,8 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
       if (maxSeats != null) 'max_seats': maxSeats,
       if (maxLocalDocumentBytes != null)
         'max_local_document_bytes': maxLocalDocumentBytes,
+      if (maxPets != null) 'max_pets': maxPets,
+      if (featuresJson != null) 'features_json': featuresJson,
       if (cachedAt != null) 'cached_at': cachedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2386,6 +2475,8 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     Value<String>? tier,
     Value<int>? maxSeats,
     Value<int>? maxLocalDocumentBytes,
+    Value<int>? maxPets,
+    Value<String>? featuresJson,
     Value<DateTime>? cachedAt,
     Value<int>? rowid,
   }) {
@@ -2394,6 +2485,8 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
       maxSeats: maxSeats ?? this.maxSeats,
       maxLocalDocumentBytes:
           maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
+      maxPets: maxPets ?? this.maxPets,
+      featuresJson: featuresJson ?? this.featuresJson,
       cachedAt: cachedAt ?? this.cachedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2413,6 +2506,12 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
         maxLocalDocumentBytes.value,
       );
     }
+    if (maxPets.present) {
+      map['max_pets'] = Variable<int>(maxPets.value);
+    }
+    if (featuresJson.present) {
+      map['features_json'] = Variable<String>(featuresJson.value);
+    }
     if (cachedAt.present) {
       map['cached_at'] = Variable<DateTime>(cachedAt.value);
     }
@@ -2428,6 +2527,8 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
           ..write('tier: $tier, ')
           ..write('maxSeats: $maxSeats, ')
           ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
+          ..write('maxPets: $maxPets, ')
+          ..write('featuresJson: $featuresJson, ')
           ..write('cachedAt: $cachedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -9571,6 +9672,8 @@ typedef $$PlanCatalogCacheTableCreateCompanionBuilder =
       required String tier,
       required int maxSeats,
       Value<int> maxLocalDocumentBytes,
+      Value<int> maxPets,
+      Value<String> featuresJson,
       required DateTime cachedAt,
       Value<int> rowid,
     });
@@ -9579,6 +9682,8 @@ typedef $$PlanCatalogCacheTableUpdateCompanionBuilder =
       Value<String> tier,
       Value<int> maxSeats,
       Value<int> maxLocalDocumentBytes,
+      Value<int> maxPets,
+      Value<String> featuresJson,
       Value<DateTime> cachedAt,
       Value<int> rowid,
     });
@@ -9604,6 +9709,16 @@ class $$PlanCatalogCacheTableFilterComposer
 
   ColumnFilters<int> get maxLocalDocumentBytes => $composableBuilder(
     column: $table.maxLocalDocumentBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxPets => $composableBuilder(
+    column: $table.maxPets,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get featuresJson => $composableBuilder(
+    column: $table.featuresJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9637,6 +9752,16 @@ class $$PlanCatalogCacheTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get maxPets => $composableBuilder(
+    column: $table.maxPets,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get featuresJson => $composableBuilder(
+    column: $table.featuresJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
     column: $table.cachedAt,
     builder: (column) => ColumnOrderings(column),
@@ -9660,6 +9785,14 @@ class $$PlanCatalogCacheTableAnnotationComposer
 
   GeneratedColumn<int> get maxLocalDocumentBytes => $composableBuilder(
     column: $table.maxLocalDocumentBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxPets =>
+      $composableBuilder(column: $table.maxPets, builder: (column) => column);
+
+  GeneratedColumn<String> get featuresJson => $composableBuilder(
+    column: $table.featuresJson,
     builder: (column) => column,
   );
 
@@ -9707,12 +9840,16 @@ class $$PlanCatalogCacheTableTableManager
                 Value<String> tier = const Value.absent(),
                 Value<int> maxSeats = const Value.absent(),
                 Value<int> maxLocalDocumentBytes = const Value.absent(),
+                Value<int> maxPets = const Value.absent(),
+                Value<String> featuresJson = const Value.absent(),
                 Value<DateTime> cachedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion(
                 tier: tier,
                 maxSeats: maxSeats,
                 maxLocalDocumentBytes: maxLocalDocumentBytes,
+                maxPets: maxPets,
+                featuresJson: featuresJson,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),
@@ -9721,12 +9858,16 @@ class $$PlanCatalogCacheTableTableManager
                 required String tier,
                 required int maxSeats,
                 Value<int> maxLocalDocumentBytes = const Value.absent(),
+                Value<int> maxPets = const Value.absent(),
+                Value<String> featuresJson = const Value.absent(),
                 required DateTime cachedAt,
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion.insert(
                 tier: tier,
                 maxSeats: maxSeats,
                 maxLocalDocumentBytes: maxLocalDocumentBytes,
+                maxPets: maxPets,
+                featuresJson: featuresJson,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),
