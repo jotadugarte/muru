@@ -3,7 +3,7 @@
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents.
 
 ## users
 | Column | Type | Notes |
@@ -72,6 +72,10 @@ Durable vet-ordered plans (`instructions`, start/end, status) with `linkedEventI
 
 ## local_document_rows
 On-device doc metadata only (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`); binary bytes never sync (REQ-DOC-001/002, FC-2=B, SC-2=A). Health vault = filter on `kind=health`.
+
+
+## incident_rows
+Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`|`cough`|`lethargy`|`other`, optional severity `mild`|`moderate`|`severe`, optional duration minutes+text, optional `photoDocumentId` (metadata only), optional soft `clinicalNoteId` (REQ-INC-001…003, REQ-SYNC-004). Photo bytes never sync (FC-2=B).
 
 ## invite_rows
 | Column | Type | Notes |

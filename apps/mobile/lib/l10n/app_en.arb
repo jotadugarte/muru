@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "appTitleIncidents": "Müru · Incidents",
+  "antiDiagnosisCopy": "Records only — Müru never diagnoses or changes treatments.",
+  "incidentKindVomit": "Vomit",
+  "incidentKindDiarrhea": "Diarrhea",
+  "incidentKindDidNotEat": "Did not eat",
+  "incidentKindCough": "Cough",
+  "incidentKindLethargy": "Lethargy",
+  "incidentKindOther": "Other",
+  "incidentSeverityMild": "Mild",
+  "incidentSeverityModerate": "Moderate",
+  "incidentSeveritySevere": "Severe",
+  "moreInfo": "More information",
+  "alsoSaveToSalud": "Also save to Salud",
+  "quickSave": "Quick save",
+  "feedingDidNotEatPrompt": "Also log as an incident?",
+  "promptAccept": "Yes, log incident",
+  "promptDecline": "No thanks"
+}

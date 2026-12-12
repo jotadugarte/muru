@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_sync/muru_sync.dart';
 
@@ -21,5 +22,9 @@ Future<void> main() async {
     ),
     documentStore: LocalDocumentStore(limit: StorageBytes(docBytes)),
   );
-  runApp(MaterialApp(home: PrimerProductoHome(controller: controller)));
+  runApp(MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: PrimerProductoHome(controller: controller),
+  ));
 }

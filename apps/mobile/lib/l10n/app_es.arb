@@ -1,0 +1,20 @@
+{
+  "@@locale": "es",
+  "appTitleIncidents": "Müru · Incidencias",
+  "antiDiagnosisCopy": "Solo registros — Müru nunca diagnostica ni cambia tratamientos.",
+  "incidentKindVomit": "Vómito",
+  "incidentKindDiarrhea": "Diarrea",
+  "incidentKindDidNotEat": "No comió",
+  "incidentKindCough": "Tos",
+  "incidentKindLethargy": "Letargo",
+  "incidentKindOther": "Otro",
+  "incidentSeverityMild": "Leve",
+  "incidentSeverityModerate": "Moderado",
+  "incidentSeveritySevere": "Severo",
+  "moreInfo": "Más información",
+  "alsoSaveToSalud": "También en Salud",
+  "quickSave": "Guardar rápido",
+  "feedingDidNotEatPrompt": "¿Anotar también como incidencia?",
+  "promptAccept": "Sí, anotar incidencia",
+  "promptDecline": "No, gracias"
+}
