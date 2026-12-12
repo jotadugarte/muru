@@ -112,3 +112,18 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 - `admin_sessions(token, admin_user_id FK, created_at)` — bearer tokens for admin write routes
 - Public `GET /plan/catalog` reads `plan_tiers` without AdminUser auth
 - Admin `POST /admin/login` + `PUT /admin/plan/tiers/:id` require AdminUser session; household Dueño credentials never authorize
+
+## care_task_rows / care_task_completion_rows (Drift schemaVersion 7)
+
+Pet-scoped CareTask + completion attribution. Sync entity types `care_task`, `care_task_completion`. REQ-CARE-001, REQ-SYNC-005.
+
+## household_currency_rows / expense_rows / expense_share_rows
+
+Single household currency; Expense principal + share lines. Sync: `household_currency`, `expense` (shares embedded), `expense_share`. REQ-EXP-001…003, REQ-SYNC-005.
+
+## service_contact_rows / service_appointment_rows
+
+External contacts + optional appointments (no booking). Sync: `service_contact`, `service_appointment`. REQ-SVC-001/002, REQ-SYNC-005.
+
+History is a **local read-model** (not a synced table). REQ-HIST-001.
+
