@@ -110,5 +110,26 @@ void main() {
       );
       expect(feed.dayToDay().single.petId!.value, 'archived-pet');
     });
+
+    test('expense records appear in default History feed', () {
+      final feed = HouseholdHistoryFeed(
+        expenses: [
+          Expense(
+            id: ExpenseId('e1'),
+            householdId: HouseholdId('h1'),
+            principal: MoneyAmount(amount: 10, currency: 'CRC'),
+            shares: [
+              ExpenseShare(participantId: ParticipantId('p1'), amount: 10),
+            ],
+            category: ExpenseCategory('food'),
+            recordedBy: ParticipantId('p1'),
+            occurredAt: DateTime.utc(2026, 12, 12),
+          ),
+        ],
+      );
+      final row = feed.dayToDay().single;
+      expect(row.sourceKind, HistorySourceKind.expense);
+      expect(row.author.value, 'p1');
+    });
   });
 }

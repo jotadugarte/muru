@@ -1742,6 +1742,21 @@ class CimientosRepository {
     );
   }
 
+  Future<({HouseholdCurrencySetting setting, DateTime writtenAt})?>
+      householdCurrencyWithWrittenAt(HouseholdId householdId) async {
+    final row = await (db.select(db.householdCurrencyRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return (
+      setting: HouseholdCurrencySetting(
+        householdId: HouseholdId(row.householdId),
+        currency: row.currency,
+      ),
+      writtenAt: row.writtenAt.toUtc(),
+    );
+  }
+
   Future<void> _upsertSyncedHouseholdCurrency(
     String entityId,
     Map<String, Object?> payload,

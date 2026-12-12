@@ -201,7 +201,8 @@ class SyncClient {
     if (type != null &&
         (SyncEntityTypes.primerProductoStructured.contains(type) ||
             SyncEntityTypes.saludCompletaStructured.contains(type) ||
-            SyncEntityTypes.incidentsStructured.contains(type)) &&
+            SyncEntityTypes.incidentsStructured.contains(type) ||
+            SyncEntityTypes.hogarStructured.contains(type)) &&
         type != SyncEntityTypes.pet) {
       await repo.upsertSyncEntity(
         entityType: type,
@@ -248,6 +249,110 @@ class SyncClient {
     for (final skeleton in await repo.petsFor(householdId)) {
       rows.addAll(await _incidentPushRows(skeleton.id));
       rows.addAll(await _clinicalNotePushRows(skeleton.id));
+    }
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(rows);
+    }
+  }
+
+  /// Push Hogar structured entities. REQ-SYNC-005
+  Future<void> pushHogar(HouseholdId householdId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final rows = <Map<String, Object?>>[];
+    final currency = await repo.householdCurrencyWithWrittenAt(householdId);
+    if (currency != null) {
+      rows.add({
+        'entityType': SyncEntityTypes.householdCurrency,
+        'entityId': householdId.value,
+        'payload': {'currency': currency.setting.currency},
+        'writtenAt': currency.writtenAt.toIso8601String(),
+      });
+    }
+    for (final skeleton in await repo.petsFor(householdId)) {
+      for (final item in await repo.careTasksWithWrittenAt(skeleton.id)) {
+        rows.add({
+          'entityType': SyncEntityTypes.careTask,
+          'entityId': item.task.id.value,
+          'payload': {
+            'petId': item.task.petId.value,
+            'title': item.task.title,
+            'scheduleHint': item.task.scheduleHint?.value,
+          },
+          'writtenAt': item.writtenAt.toIso8601String(),
+        });
+      }
+    }
+    for (final item in await repo.careTaskCompletionsWithWrittenAt()) {
+      rows.add({
+        'entityType': SyncEntityTypes.careTaskCompletion,
+        'entityId': item.completion.id,
+        'payload': {
+          'taskId': item.completion.taskId.value,
+          'petId': item.completion.petId.value,
+          'completedBy': item.completion.completedBy.value,
+          'at': item.completion.at.toIso8601String(),
+          'note': item.completion.note,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    for (final item in await repo.expensesWithWrittenAt(householdId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.expense,
+        'entityId': item.expense.id.value,
+        'payload': {
+          'householdId': item.expense.householdId.value,
+          'principalAmount': item.expense.principal.amount,
+          'currency': item.expense.principal.currency,
+          'categoryCode': item.expense.category.code,
+          'categoryCustom': item.expense.category.custom,
+          'recordedBy': item.expense.recordedBy.value,
+          'occurredAt': item.expense.occurredAt.toIso8601String(),
+          'petId': item.expense.petId?.value,
+          'note': item.expense.note,
+          'shares': [
+            for (final s in item.expense.shares)
+              {
+                'participantId': s.participantId.value,
+                'amount': s.amount,
+              },
+          ],
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    for (final item in await repo.serviceContactsWithWrittenAt(householdId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.serviceContact,
+        'entityId': item.contact.id.value,
+        'payload': {
+          'householdId': item.contact.householdId.value,
+          'name': item.contact.name,
+          'role': item.contact.role,
+          'phone': item.contact.phone,
+          'email': item.contact.email,
+          'notes': item.contact.notes,
+          'bookingUrl': item.contact.bookingUrl?.value,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    for (final item
+        in await repo.serviceAppointmentsWithWrittenAt(householdId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.serviceAppointment,
+        'entityId': item.appointment.id.value,
+        'payload': {
+          'contactId': item.appointment.contactId.value,
+          'householdId': item.appointment.householdId.value,
+          'at': item.appointment.at.toIso8601String(),
+          'recordedBy': item.appointment.recordedBy.value,
+          'petId': item.appointment.petId?.value,
+          'notes': item.appointment.notes,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
     }
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
