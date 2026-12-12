@@ -8,7 +8,18 @@ The caregiver mobile app is a set of **flow Homes** (Cimientos, Primer producto,
 
 Admin is Flutter Web `apps/admin` (login + plan catalog editor). Ops UI may stay English.
 
-PNG frames are **no-polish layout wireframes** keyed to each ScreenCatalog entry (module / state / locale). Each frame mirrors the real flow Home structure: app bar title, form fields, chips, lists, switches, and primary/secondary CTAs — so a designer can redesign from spatial layout, not tag soup. Drawn with the Dart `image` package because Flutter `toImage` works on this agent VM but PNG encode hangs; wireframes stay faithful to `IncidentsHome`, `PrimerProductoHome`, admin catalog, etc.
+PNG frames are **no-polish layout placeholders** for designer **Ñata**, keyed to each ScreenCatalog entry (module / state / locale). Each frame must be identifiable as a real screen:
+
+- App bar title + purpose strip (e.g. “Pantalla: crear incidencia”)
+- Form fields, chips, lists, switches
+- Primary / secondary CTAs
+- Bottom nav (mobile)
+- **Error states:** obvious error card with plain-language failure + **Reintentar / Cerrar**
+- **Empty states:** empty card with title + next step
+
+Drawn with the Dart `image` package because Flutter `toImage` works on this agent VM but PNG encode hangs; layouts stay faithful to flow Homes (`IncidentsHome`, `PrimerProductoHome`, admin catalog, etc.).
+
+PDF descriptions (Spanish) explain what the screen does, which parts it has, how to design it, and for errors what failed and what the user can do.
 
 ## Layout
 

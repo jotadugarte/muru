@@ -71,7 +71,25 @@ void main() {
   test('every capturable entry has Spanish description', () {
     for (final e in ScreenCatalog.capturable()) {
       expect(e.descriptionEs.trim(), isNotEmpty);
+      expect(e.descriptionEs.length, greaterThan(80));
       expect(e.pngFileName.endsWith('.png'), isTrue);
+    }
+  });
+
+  test('error descriptions say what failed and what user can do', () {
+    final errors = ScreenCatalog.capturable()
+        .where((e) => e.state == HandoffStateKind.error);
+    for (final e in errors) {
+      final d = e.descriptionEs.toLowerCase();
+      expect(d.contains('error'), isTrue, reason: e.id);
+      expect(
+        d.contains('reintent') ||
+            d.contains('retry') ||
+            d.contains('cerrar') ||
+            d.contains('dismiss'),
+        isTrue,
+        reason: e.id,
+      );
     }
   });
 }
