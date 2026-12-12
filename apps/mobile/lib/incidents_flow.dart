@@ -27,6 +27,7 @@ class IncidentsController {
   int? durationMinutes;
   String? durationText;
   String? otherNote;
+  DocumentId? photoDocumentId;
   bool feedingPromptVisible = false;
 
   IncidentWriteGate get _gate => IncidentWriteGate(roster: roster);
@@ -94,7 +95,7 @@ class IncidentsController {
     }
   }
 
-  Future<void> quickSave() async {
+  Future<void> quickSave({String? kindLabelForBridge}) async {
     final petId = selectedPetId;
     if (petId == null) {
       status = 'need-pet';
@@ -106,13 +107,15 @@ class IncidentsController {
       status = 'incident-readonly';
       return;
     }
-    final note = selectedKind == IncidentKindCode.other
-        ? IncidentNote(otherNote?.trim().isNotEmpty == true
-            ? otherNote!.trim()
-            : 'other')
-        : (otherNote == null || otherNote!.trim().isEmpty
-            ? null
-            : IncidentNote(otherNote!.trim()));
+    final trimmed = otherNote?.trim();
+    if (selectedKind == IncidentKindCode.other &&
+        (trimmed == null || trimmed.isEmpty)) {
+      status = 'need-other-note';
+      return;
+    }
+    final note = (trimmed == null || trimmed.isEmpty)
+        ? null
+        : IncidentNote(trimmed);
     final draft = Incident(
       id: IncidentId('inc-${DateTime.now().microsecondsSinceEpoch}'),
       petId: petId,
@@ -123,14 +126,28 @@ class IncidentsController {
       severity: advancedOpen ? selectedSeverity : null,
       durationMinutes: advancedOpen ? durationMinutes : null,
       durationText: advancedOpen ? durationText : null,
+      photoDocumentId: advancedOpen ? photoDocumentId : null,
     );
+    final bridgeBody =
+        note?.value ?? kindLabelForBridge ?? draft.kind.wire;
     final stored = book.addWithOptionalSaludBridge(
       incident: draft,
       alsoSaveToSalud: alsoSaveToSalud,
-      bridgeBody: note?.value ?? draft.kind.wire,
+      bridgeBody: bridgeBody,
     );
     if (alsoSaveToSalud && stored.clinicalNoteId != null) {
       await repo.saveClinicalNote(book.notes.get(stored.clinicalNoteId!)!);
+    }
+    if (stored.photoDocumentId != null) {
+      final doc = LocalDocument(
+        id: stored.photoDocumentId!,
+        petId: petId,
+        mimeType: MimeType.jpeg,
+        path: FilePath('/photos/${stored.photoDocumentId!.value}.jpg'),
+        size: StorageBytes(1),
+        kind: LocalDocKind.petDocument,
+      );
+      await repo.saveLocalDocumentMeta(doc);
     }
     await repo.saveIncident(stored);
     status = alsoSaveToSalud ? 'incident-saved-with-salud' : 'incident-saved';
@@ -139,6 +156,13 @@ class IncidentsController {
   void toggleAdvanced() {
     advancedOpen = !advancedOpen;
     status = advancedOpen ? 'advanced-open' : 'advanced-closed';
+  }
+
+  void attachPhotoMeta() {
+    photoDocumentId = DocumentId(
+      'photo-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    status = 'photo-meta-attached';
   }
 
   Future<void> markDidNotEatFeeding() async {
@@ -175,7 +199,8 @@ class IncidentsController {
       ),
     );
     const prompt = FeedingDidNotEatIncidentPrompt();
-    feedingPromptVisible = prompt.shouldOffer(outcome: FeedingOutcome.didNotEat);
+    feedingPromptVisible =
+        prompt.shouldOffer(outcome: FeedingOutcome.didNotEat);
     status = feedingPromptVisible ? 'feeding-prompt' : 'feeding-logged';
   }
 
@@ -241,92 +266,246 @@ class _IncidentsHomeState extends State<IncidentsHome> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 8),
-          FilledButton(
-            onPressed: () => _run(() => c.ensurePet(archived: false)),
-            child: const Text('Open active pet'),
+          _PetButtons(controller: c, l10n: l10n, onRun: _run),
+          _KindChips(controller: c, l10n: l10n, onChanged: () => setState(() {})),
+          _AdvancedSection(
+            controller: c,
+            l10n: l10n,
+            onChanged: () => setState(() {}),
+            onRun: _run,
           ),
-          FilledButton(
-            onPressed: () => _run(() => c.ensurePet(archived: true)),
-            child: const Text('Open archived pet'),
+          _SaveSection(
+            controller: c,
+            l10n: l10n,
+            onRun: _run,
+            onChanged: () => setState(() {}),
           ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final kind in IncidentKindCode.values)
-                ChoiceChip(
-                  label: Text(IncidentsController.kindLabel(l10n, kind)),
-                  selected: c.selectedKind == kind,
-                  onSelected: (_) => setState(() => c.selectedKind = kind),
-                ),
-            ],
+          _FeedingPromptSection(
+            controller: c,
+            l10n: l10n,
+            onRun: _run,
+            onChanged: () => setState(() {}),
           ),
-          FilledButton(
-            onPressed: () => setState(c.toggleAdvanced),
-            child: Text(l10n.moreInfo),
-          ),
-          if (c.advancedOpen) ...[
-            DropdownButton<IncidentSeverity>(
-              value: c.selectedSeverity,
-              hint: Text(l10n.incidentSeverityMild),
-              items: [
-                for (final s in IncidentSeverity.values)
-                  DropdownMenuItem(
-                    value: s,
-                    child: Text(switch (s) {
-                      IncidentSeverity.mild => l10n.incidentSeverityMild,
-                      IncidentSeverity.moderate =>
-                        l10n.incidentSeverityModerate,
-                      IncidentSeverity.severe => l10n.incidentSeveritySevere,
-                    }),
-                  ),
-              ],
-              onChanged: (v) => setState(() => c.selectedSeverity = v),
-            ),
-            TextField(
-              decoration: const InputDecoration(labelText: 'Duration minutes'),
-              keyboardType: TextInputType.number,
-              onChanged: (v) =>
-                  c.durationMinutes = int.tryParse(v.trim()),
-            ),
-            TextField(
-              decoration: const InputDecoration(labelText: 'Duration text'),
-              onChanged: (v) => c.durationText = v,
-            ),
-          ],
-          CheckboxListTile(
-            title: Text(l10n.alsoSaveToSalud),
-            value: c.alsoSaveToSalud,
-            onChanged: (v) =>
-                setState(() => c.alsoSaveToSalud = v ?? false),
-          ),
-          if (c.selectedKind == IncidentKindCode.other)
-            TextField(
-              decoration: const InputDecoration(labelText: 'Other note'),
-              onChanged: (v) => c.otherNote = v,
-            ),
-          FilledButton(
-            onPressed: () => _run(c.quickSave),
-            child: Text(l10n.quickSave),
-          ),
-          FilledButton(
-            onPressed: () => _run(c.markDidNotEatFeeding),
-            child: const Text('Mark did not eat'),
-          ),
-          if (c.feedingPromptVisible) ...[
-            Text(l10n.feedingDidNotEatPrompt),
-            FilledButton(
-              onPressed: () => _run(c.acceptFeedingPrompt),
-              child: Text(l10n.promptAccept),
-            ),
-            OutlinedButton(
-              onPressed: () => setState(c.declineFeedingPrompt),
-              child: Text(l10n.promptDecline),
-            ),
-          ],
           if (c.status != null) Text('Status: ${c.status}'),
-          Text('Incidents: ${c.book.forPet(c.selectedPetId ?? PetId('_')).length}'),
+          Text(
+            'Incidents: ${c.book.forPet(c.selectedPetId ?? PetId('_')).length}',
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _PetButtons extends StatelessWidget {
+  const _PetButtons({
+    required this.controller,
+    required this.l10n,
+    required this.onRun,
+  });
+
+  final IncidentsController controller;
+  final AppLocalizations l10n;
+  final Future<void> Function(Future<void> Function()) onRun;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        FilledButton(
+          onPressed: () => onRun(() => controller.ensurePet(archived: false)),
+          child: Text(l10n.openActivePet),
+        ),
+        FilledButton(
+          onPressed: () => onRun(() => controller.ensurePet(archived: true)),
+          child: Text(l10n.openArchivedPet),
+        ),
+      ],
+    );
+  }
+}
+
+class _KindChips extends StatelessWidget {
+  const _KindChips({
+    required this.controller,
+    required this.l10n,
+    required this.onChanged,
+  });
+
+  final IncidentsController controller;
+  final AppLocalizations l10n;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final kind in IncidentKindCode.values)
+          ChoiceChip(
+            label: Text(IncidentsController.kindLabel(l10n, kind)),
+            selected: controller.selectedKind == kind,
+            onSelected: (_) {
+              controller.selectedKind = kind;
+              onChanged();
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _AdvancedSection extends StatelessWidget {
+  const _AdvancedSection({
+    required this.controller,
+    required this.l10n,
+    required this.onChanged,
+    required this.onRun,
+  });
+
+  final IncidentsController controller;
+  final AppLocalizations l10n;
+  final VoidCallback onChanged;
+  final Future<void> Function(Future<void> Function()) onRun;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton(
+          onPressed: () {
+            controller.toggleAdvanced();
+            onChanged();
+          },
+          child: Text(l10n.moreInfo),
+        ),
+        if (controller.advancedOpen) ...[
+          DropdownButton<IncidentSeverity>(
+            value: controller.selectedSeverity,
+            hint: Text(l10n.incidentSeverityMild),
+            items: [
+              for (final s in IncidentSeverity.values)
+                DropdownMenuItem(
+                  value: s,
+                  child: Text(switch (s) {
+                    IncidentSeverity.mild => l10n.incidentSeverityMild,
+                    IncidentSeverity.moderate => l10n.incidentSeverityModerate,
+                    IncidentSeverity.severe => l10n.incidentSeveritySevere,
+                  }),
+                ),
+            ],
+            onChanged: (v) {
+              controller.selectedSeverity = v;
+              onChanged();
+            },
+          ),
+          TextField(
+            decoration: InputDecoration(labelText: l10n.durationMinutesLabel),
+            keyboardType: TextInputType.number,
+            onChanged: (v) =>
+                controller.durationMinutes = int.tryParse(v.trim()),
+          ),
+          TextField(
+            decoration: InputDecoration(labelText: l10n.durationTextLabel),
+            onChanged: (v) => controller.durationText = v,
+          ),
+          FilledButton(
+            onPressed: () {
+              controller.attachPhotoMeta();
+              onChanged();
+            },
+            child: Text(l10n.attachPhotoMeta),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SaveSection extends StatelessWidget {
+  const _SaveSection({
+    required this.controller,
+    required this.l10n,
+    required this.onRun,
+    required this.onChanged,
+  });
+
+  final IncidentsController controller;
+  final AppLocalizations l10n;
+  final Future<void> Function(Future<void> Function()) onRun;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CheckboxListTile(
+          title: Text(l10n.alsoSaveToSalud),
+          value: controller.alsoSaveToSalud,
+          onChanged: (v) {
+            controller.alsoSaveToSalud = v ?? false;
+            onChanged();
+          },
+        ),
+        if (controller.selectedKind == IncidentKindCode.other)
+          TextField(
+            decoration: InputDecoration(labelText: l10n.otherNoteLabel),
+            onChanged: (v) => controller.otherNote = v,
+          ),
+        FilledButton(
+          onPressed: () => onRun(
+            () => controller.quickSave(
+              kindLabelForBridge: IncidentsController.kindLabel(
+                l10n,
+                controller.selectedKind,
+              ),
+            ),
+          ),
+          child: Text(l10n.quickSave),
+        ),
+      ],
+    );
+  }
+}
+
+class _FeedingPromptSection extends StatelessWidget {
+  const _FeedingPromptSection({
+    required this.controller,
+    required this.l10n,
+    required this.onRun,
+    required this.onChanged,
+  });
+
+  final IncidentsController controller;
+  final AppLocalizations l10n;
+  final Future<void> Function(Future<void> Function()) onRun;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton(
+          onPressed: () => onRun(controller.markDidNotEatFeeding),
+          child: Text(l10n.markDidNotEat),
+        ),
+        if (controller.feedingPromptVisible) ...[
+          Text(l10n.feedingDidNotEatPrompt),
+          FilledButton(
+            onPressed: () => onRun(controller.acceptFeedingPrompt),
+            child: Text(l10n.promptAccept),
+          ),
+          OutlinedButton(
+            onPressed: () {
+              controller.declineFeedingPrompt();
+              onChanged();
+            },
+            child: Text(l10n.promptDecline),
+          ),
+        ],
+      ],
     );
   }
 }

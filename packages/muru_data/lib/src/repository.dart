@@ -1453,13 +1453,16 @@ class CimientosRepository {
   }
 
   Incident _incidentFromRow(IncidentRow row) {
+    final noteRaw = row.note;
     return Incident(
       id: IncidentId(row.id),
       petId: PetId(row.petId),
       author: ParticipantId(row.authorId),
       kind: IncidentKindCode.fromWire(row.kind),
       occurredAt: row.occurredAt.toUtc(),
-      note: row.note == null ? null : IncidentNote(row.note!),
+      note: (noteRaw == null || noteRaw.trim().isEmpty)
+          ? null
+          : IncidentNote(noteRaw),
       severity:
           row.severity == null ? null : IncidentSeverity.fromWire(row.severity!),
       durationMinutes: row.durationMinutes,
@@ -1483,9 +1486,11 @@ class CimientosRepository {
         author: ParticipantId(payload['authorId']! as String),
         kind: IncidentKindCode.fromWire(payload['kind']! as String),
         occurredAt: DateTime.parse(payload['occurredAt']! as String),
-        note: payload['note'] == null
-            ? null
-            : IncidentNote(payload['note']! as String),
+        note: () {
+          final raw = payload['note'] as String?;
+          if (raw == null || raw.trim().isEmpty) return null;
+          return IncidentNote(raw);
+        }(),
         severity: payload['severity'] == null
             ? null
             : IncidentSeverity.fromWire(payload['severity']! as String),

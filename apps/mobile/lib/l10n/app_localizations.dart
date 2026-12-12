@@ -199,6 +199,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No thanks'**
   String get promptDecline;
+
+  /// No description provided for @openActivePet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open active pet'**
+  String get openActivePet;
+
+  /// No description provided for @openArchivedPet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open archived pet'**
+  String get openArchivedPet;
+
+  /// No description provided for @durationMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration minutes'**
+  String get durationMinutesLabel;
+
+  /// No description provided for @durationTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration text'**
+  String get durationTextLabel;
+
+  /// No description provided for @otherNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Other note'**
+  String get otherNoteLabel;
+
+  /// No description provided for @markDidNotEat.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark did not eat'**
+  String get markDidNotEat;
+
+  /// No description provided for @needOtherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Other requires a note'**
+  String get needOtherNote;
+
+  /// No description provided for @attachPhotoMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach photo metadata'**
+  String get attachPhotoMeta;
 }
 
 class _AppLocalizationsDelegate

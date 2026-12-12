@@ -16,5 +16,13 @@
   "quickSave": "Quick save",
   "feedingDidNotEatPrompt": "Also log as an incident?",
   "promptAccept": "Yes, log incident",
-  "promptDecline": "No thanks"
+  "promptDecline": "No thanks",
+  "openActivePet": "Open active pet",
+  "openArchivedPet": "Open archived pet",
+  "durationMinutesLabel": "Duration minutes",
+  "durationTextLabel": "Duration text",
+  "otherNoteLabel": "Other note",
+  "markDidNotEat": "Mark did not eat",
+  "needOtherNote": "Other requires a note",
+  "attachPhotoMeta": "Attach photo metadata"
 }

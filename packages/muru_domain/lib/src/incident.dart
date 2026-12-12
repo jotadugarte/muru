@@ -177,8 +177,8 @@ class IncidentBook {
     assert(incident.author.value.isNotEmpty, 'pre: author');
     ClinicalNoteId? linked;
     if (alsoSaveToSalud) {
-      final body = (bridgeBody ?? incident.note?.value ?? incident.kind.wire)
-          .trim();
+      // Prefer caregiver note / explicit bridge body; never invent wire codes alone.
+      final body = (bridgeBody ?? incident.note?.value ?? '').trim();
       assert(body.isNotEmpty, 'pre: bridge body');
       linked = ClinicalNoteId('from-inc-${incident.id.value}');
       notes.add(

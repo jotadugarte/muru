@@ -71,4 +71,13 @@ void main() {
     await tapVisible(tester, find.text('Quick save'));
     expect(controller.status, 'incident-readonly');
   });
+
+  testWidgets('other without note is rejected (no sentinel)', (tester) async {
+    await pumpHome(tester);
+    await tapVisible(tester, find.text('Open active pet'));
+    await tapVisible(tester, find.text('Other'));
+    await tapVisible(tester, find.text('Quick save'));
+    expect(controller.status, 'need-other-note');
+    expect(controller.book.forPet(PetId('pet-inc')), isEmpty);
+  });
 }

@@ -59,4 +59,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get promptDecline => 'No, gracias';
+
+  @override
+  String get openActivePet => 'Abrir mascota activa';
+
+  @override
+  String get openArchivedPet => 'Abrir mascota archivada';
+
+  @override
+  String get durationMinutesLabel => 'Duración (minutos)';
+
+  @override
+  String get durationTextLabel => 'Duración (texto)';
+
+  @override
+  String get otherNoteLabel => 'Nota para otro';
+
+  @override
+  String get markDidNotEat => 'Marcar no comió';
+
+  @override
+  String get needOtherNote => 'Otro requiere una nota';
+
+  @override
+  String get attachPhotoMeta => 'Adjuntar metadatos de foto';
 }

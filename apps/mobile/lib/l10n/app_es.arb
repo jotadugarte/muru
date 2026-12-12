@@ -16,5 +16,13 @@
   "quickSave": "Guardar rápido",
   "feedingDidNotEatPrompt": "¿Anotar también como incidencia?",
   "promptAccept": "Sí, anotar incidencia",
-  "promptDecline": "No, gracias"
+  "promptDecline": "No, gracias",
+  "openActivePet": "Abrir mascota activa",
+  "openArchivedPet": "Abrir mascota archivada",
+  "durationMinutesLabel": "Duración (minutos)",
+  "durationTextLabel": "Duración (texto)",
+  "otherNoteLabel": "Nota para otro",
+  "markDidNotEat": "Marcar no comió",
+  "needOtherNote": "Otro requiere una nota",
+  "attachPhotoMeta": "Adjuntar metadatos de foto"
 }
