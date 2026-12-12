@@ -31,6 +31,8 @@
 
 * 🚫 **Client-trusted membership admin inputs:** Invite/revoke (and similar membership-admin) flows must load the actor's role and current seat usage from the store/API; never trust client-supplied role or seat-count fields.
 * 🚫 **Non-atomic LWW / process-local sync revisions:** Writes that claim last-write-wins must enforce the write-time comparison in the same persistence statement (or equivalent atomic compare-and-set). Do not mint sync revisions from process-local counters on multi-instance APIs — use a shared store sequence.
+* 🚫 **Minting push-time as LWW `writtenAt`:** When pushing synced rows, emit each row’s persisted `writtenAt`. Never substitute the clock time of the push for the stored write time.
+* 🚫 **Advancing the pull cursor before a successful apply:** Advance the client pull cursor only after that revision’s row has been applied successfully. On apply failure, leave the cursor so the poison row is retried.
 * 🚫 **Postgres without TLS in non-local settings:** API Postgres connections default to SSL required; `SslMode.disable` (or equivalent) is allowed only for explicit local/test configuration.
 
 ## 4. Environment & Infrastructure

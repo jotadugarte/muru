@@ -10,20 +10,14 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] **Cimientos** — platform & sync base (ADR, Flutter+Drift, Dart Frog LWW sync, catalog cache, invites) — 2026-12-11 — Branch: cursor/cimientos-foundation-ac7d
 - [x] Explore Müru app — discovery locked (session `task_muru-app-foundation`; CONFIRM PLAN / explore 2.1) — 2026-03-11
 - [x] Locked product & stack decisions (O1=B local-first+sync; O5=A Flutter/Dart+Drift+API Dart+Postgres; O2=A participant quota includes owner; O4=B four configurable plans; O3=B name **Müru**; FC-1=C magic link+codes; FC-2=B local docs; FC-3=A one household per member; FC-4=A household calendar events; FC-5=A remote plan catalog; FC-6=A TDD; TENSION-1=KEEP B) — 2026-03-11
+- [x] **Primer producto** — pet profile/archive, feeding, calendar (+ fake Google/Apple ports), minimal Salud, local docs, Drift+LWW sync, Flutter UI (REQ-PET/FEED/CAL/SAL/DOC/SYNC) — 2026-12-11 — Branch: cursor/primer-producto-555d — Depends on: Cimientos
 
 ## In Progress
-- [ ] **Primer producto** — rest of ex-foundation product flows — Branch: cursor/primer-producto-555d — Depends on: Cimientos (done 2026-12-11)
-   - Pet profile + multi-schedule feeding flows (complete on one pet never completes another)
-   - Calendar flows (per-pet and household-only events; FC-4=A; rich kinds meds/vet/vaccine/birthday/generic; one-way Google/Apple create+update, no delete push)
-   - Minimal Salud on pet (active meds + upcoming vaccines; calendar ≠ Salud hard-delete) — not full Health
-   - Local-only documents UI (PDF/JPG/PNG on device; FC-2=B; no object storage)
-   - Sync round-trip polish for shared household pets across devices
-   - Archive-on-plan-downgrade (never delete pets/data; excess pets archived; any Participante chooser)
-   - Green TDD suite for these product flows (FC-6=A); behaviour matrix BM-001…BM-010 + BM-011+ product rows
+*(none)*
 
 ## Pending (by priority)
 
-1. *(moved to In Progress — Primer producto)*
+1. *(done — Primer producto)*
 2. [ ] **Salud completa** — full Health module beyond minimal Salud — Depends on: Primer producto
    - Weight charts, diagnosis workflows (records only; never diagnose/change treatments autonomously), fuller vaccine/med history UI
    - Explicitly out of Primer producto (PP-9=A+B minimal only)

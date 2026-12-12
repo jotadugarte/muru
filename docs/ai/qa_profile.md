@@ -27,3 +27,6 @@ Project-owned. Not synced by agentic:guild updates.
 ## Limits
 - **Never touch:** production databases, real user accounts, live email/SMS providers, billing/IAP, other tenants’ data
 - **Forbidden actions:** sending real messages, charging cards, deleting production records, changing product code during a QA pass
+
+## Completion gate (with code review)
+Work that went through code review is **not complete** until authorized review findings are applied or explicitly accepted **and** the Quality / Pre-Flight commands in `docs/ai/code_review_prompt.md` (QA-001…015 automated suite / full check) have been re-run green after those fixes. See `docs/ai/code_review_prompt.md` rule 8.

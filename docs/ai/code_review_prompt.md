@@ -7,6 +7,8 @@
 4. One User → one Household; seat quota includes the owner; only Dueño invites.
 5. Plan limits come from remote catalog / cache (FC-C1); do not hard-code quotas in UI.
 6. Prefer small functions (≤60 lines), bounded loops, pre/post assertions on mutations (CbC).
+7. Do not invent sentinel values (e.g. fake paths) for empty optional synced fields; round-trip the real value, including empty.
+8. Work is not complete until every authorized review finding is applied (or explicitly accepted) **and** the project QA/check suite from this prompt has been re-run green after those fixes.
 
 ## Quality / Pre-Flight commands
 - Architecture: `dart run tool/check_architecture.dart`
