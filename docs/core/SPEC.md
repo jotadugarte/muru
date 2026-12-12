@@ -4,7 +4,7 @@
 
 ## Purpose & Vision
 
-**Müru** is a multi-pet, multi-caregiver household care app (not a marketplace; never diagnoses). Cimientos built the platform and sync base. Primer producto adds full pet profile, multi-schedule feeding, in-app calendar (one-way Google/Apple create+update), minimal Salud, local docs/photos, and archive-on-downgrade.
+**Müru** is a multi-pet, multi-caregiver household care app (not a marketplace; never diagnoses). Cimientos built the platform and sync base. Primer producto adds full pet profile, multi-schedule feeding, in-app calendar (one-way Google/Apple create+update), minimal Salud, local docs/photos, and archive-on-downgrade. **Salud completa** extends Salud with weight history/charts, clinical note records, labs, treatment-plan records, med/vaccine history states, and a health-tagged local document vault — still records only.
 
 ## Domain Glossary
 
@@ -64,8 +64,18 @@
 ### Minimal Salud
 - **REQ-SAL-001:** Active medications list and upcoming vaccines on pet are records/reminders only; app never diagnoses or changes treatments — PP-9=A+B.
 
+### Salud completa
+- **REQ-SAL-002:** Medication rows carry states `active` | `suspended` | `completed` (with applied/ended dates + optional note); vaccine rows carry `scheduled` | `applied` | `skipped`; “active meds” and “upcoming vaccines” are filters over the same rows — SC-6=A. Completing/cancelling a CalendarEvent still never hard-deletes Salud rows — PP-11=A; REQ-CAL-002.
+- **REQ-SAL-003:** WeightEntry stores dated WeightAmount (value + unit; kg default, lb allowed). Chart series converts samples to the pet’s preferred unit; no ideal-weight / percentile advice — SC-3=A, FC-S4=A, FC-S5=A (custom Flutter chart; no new chart package).
+- **REQ-SAL-004:** ClinicalNote is a human-authored record with label `note` | `diagnosis_record` | `procedure` (extensible), required author Participante, optional links to CalendarEvent and/or LabResult; app never auto-generates a diagnosis — SC-5=A.
+- **REQ-SAL-005:** LabResult has title, date, optional clinic, and LabAnalyte rows (name/value/unit as text, optional note); optional health LocalDocument attachment; app never interprets high/low — SC-4=A.
+- **REQ-SAL-006:** TreatmentPlanRecord is a durable vet-ordered plan (name, instructions, start/end, status active|ended). Optional CalendarEvents may link to a plan; completing/cancelling a linked event never deletes or mutates the plan; app never auto-adjusts dose/instructions — SC-7=A.
+- **REQ-SAL-007:** LocalDocument supports category/kind `general` (petDocument) | `health` | `profilePhoto`; health vault is a filter over the same store and byte budget; binaries stay on device — SC-2=A, FC-2=B, REQ-DOC-001.
+- **REQ-SAL-008:** Archived pets: Salud reads allowed; Salud writes rejected until restore — FC-S1=B. Any Participante may edit Salud on active pets — FC-S2=A. No plan-tier gate for Salud completa — FC-S3=A.
+
 ### Local documents
 - **REQ-DOC-001:** PDF/JPG/PNG and profile photo stay on device paths; plan StorageBytes limit blocks new adds without forced delete; binary bytes are not synced — PP-5=A, FC-2=B.
+- **REQ-DOC-002:** Health-tagged LocalDocuments share the plan byte budget and sync metadata only (never bytes) — SC-2=A, FC-2=B.
 
 ### Invite / Auth
 - **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats.
@@ -77,6 +87,7 @@
 ### Sync
 - **REQ-SYNC-001:** Revision pull/push with LWW per row for Cimientos entities; documented overwrite behaviour.
 - **REQ-SYNC-002:** LWW pull/push covers Primer producto structured entities (profile, feeding, calendar, minimal Salud, document metadata) — not document binary bytes.
+- **REQ-SYNC-003:** LWW pull/push covers Salud completa structured entities (weight entries, clinical notes, lab results/analytes, treatment plans + event links, extended med/vaccine state, health document metadata) — not document binary bytes.
 
 ---
 
