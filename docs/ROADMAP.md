@@ -12,18 +12,21 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] Locked product & stack decisions (O1=B local-first+sync; O5=A Flutter/Dart+Drift+API Dart+Postgres; O2=A participant quota includes owner; O4=B four configurable plans; O3=B name **Müru**; FC-1=C magic link+codes; FC-2=B local docs; FC-3=A one household per member; FC-4=A household calendar events; FC-5=A remote plan catalog; FC-6=A TDD; TENSION-1=KEEP B) — 2026-03-11
 
 ## In Progress
-*(None)*
-
-## Pending (by priority)
-Remaining slice from the locked explore plan:
-
-1. [ ] **Primer producto** — rest of ex-foundation product flows — Depends on: Cimientos (done 2026-12-11)
+- [ ] **Primer producto** — rest of ex-foundation product flows — Branch: cursor/primer-producto-555d — Depends on: Cimientos (done 2026-12-11)
    - Pet profile + multi-schedule feeding flows (complete on one pet never completes another)
-   - Calendar flows (per-pet and household-only events; FC-4=A)
+   - Calendar flows (per-pet and household-only events; FC-4=A; rich kinds meds/vet/vaccine/birthday/generic; one-way Google/Apple create+update, no delete push)
+   - Minimal Salud on pet (active meds + upcoming vaccines; calendar ≠ Salud hard-delete) — not full Health
    - Local-only documents UI (PDF/JPG/PNG on device; FC-2=B; no object storage)
    - Sync round-trip polish for shared household pets across devices
-   - Archive-on-plan-downgrade (never delete pets/data; excess pets archived)
-   - Green TDD suite for these product flows (FC-6=A); behaviour matrix BM-001…BM-010 as planned
+   - Archive-on-plan-downgrade (never delete pets/data; excess pets archived; any Participante chooser)
+   - Green TDD suite for these product flows (FC-6=A); behaviour matrix BM-001…BM-010 + BM-011+ product rows
+
+## Pending (by priority)
+
+1. *(moved to In Progress — Primer producto)*
+2. [ ] **Salud completa** — full Health module beyond minimal Salud — Depends on: Primer producto
+   - Weight charts, diagnosis workflows (records only; never diagnose/change treatments autonomously), fuller vaccine/med history UI
+   - Explicitly out of Primer producto (PP-9=A+B minimal only)
 
 ## Backlog
 Deferred from locked explore (D1–D7 and related outs):
@@ -35,7 +38,8 @@ Deferred from locked explore (D1–D7 and related outs):
 - [ ] D5 — Price validation (docx prices are seed/tentative only)
 - [ ] D6 — Real billing / IAP (StoreKit + Play Billing); quota rules already locked without payments
 - [ ] D7 — Backup / export of local documents (OS backup and/or in-app export) — parked for v1
-- [ ] Post-foundation product flows from locked explore §2 (not in start-task plan): tasks & cleaning UI, history attribution UI, health (meds/vaccines/weight; never diagnose), incidents, shared expenses without double-counting, external service contacts (no in-app booking)
+- [ ] Post-foundation product flows from locked explore §2 (not in start-task plan): tasks & cleaning UI, history attribution UI, incidents, shared expenses without double-counting, external service contacts (no in-app booking)
+  *(full health moved to Pending #2 Salud completa)*
 - [ ] Object storage for documents — out of v1 by FC-2=B
 - [ ] Finish-branch / Draft PR / QA skill / merge — explicit outs of the explore implementation plan (run only when owner asks)
 
