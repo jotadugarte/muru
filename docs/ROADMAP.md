@@ -14,6 +14,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] **Salud completa** — weight charts, clinical notes, labs, treatment plans, med/vaccine history, health vault, LWW sync (REQ-SAL-002…008 / REQ-SYNC-003) — 2026-12-11 — Branch: cursor/salud-completa-d4c9 — Depends on: Primer producto — PR #6
 - [x] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.), optional Salud bridge, feeding prompt, Drift v5 + LWW, Flutter es/en l10n (REQ-INC-001…005 / REQ-SYNC-004) — 2026-12-11 — Branch: cursor/incidencias-d4e5 — Depends on: Salud completa — PR #8
 - [x] **Plan catalog admin + remote feature paywall flags** (REQ-PLAN-002…004; REQ-ADMIN-001) — Postgres mutable catalog; AdminUser email+password; Flutter Web `apps/admin` catalog editor; clients cache feature maps + soft-gate `ai` / `plusPermissions` — 2026-12-11 — Branch: cursor/admin-feature-paywall-5e58 — Depends on: Incidents — PR #10
+- [x] **Hogar product flows** — CareTasks & cleaning, History attribution, shared expenses without double-counting, external service contacts (no in-app booking); Drift schema v7 + LWW (`REQ-CARE` / `REQ-HIST` / `REQ-EXP` / `REQ-SVC` / `REQ-SYNC-005`) — 2026-12-11 — Branch: cursor/hogar-product-flows-c345 — Depends on: Plan catalog admin / paywall — PR #11
 
 ## In Progress
 *(none)*
@@ -26,9 +27,8 @@ Things done and things left to do. Update this when finishing branches; use `roa
 4. *(done — Plan catalog admin + remote feature paywall flags; see Done)*
    - Parked as Pending during Incidents explore (2026-12-11) as INC-PAY; delivered as Pending #4
    - Related Backlog: D3 household Web UI, D6 Real billing/IAP (this item is entitlement/flag admin + ops Flutter Web, not store billing / household Web)
-5. [ ] **Hogar product flows** — tasks & cleaning UI, history attribution UI, shared expenses without double-counting, external service contacts (no in-app booking) — Depends on: Plan catalog admin / paywall (Done) — Explore session: `task_hogar-product-flows`
-   - Promoted from Backlog on explore framing lock (2026-12-11); whole §2 bundle stays one Pending item
-   - Must-exclude: reopening calendar / feeding / Salud / Incidents / paywall except minimal links
+5. *(done — Hogar product flows; see Done)*
+   - Promoted from Backlog on explore framing lock (2026-12-11); delivered as Pending #5
    - Related outs stay Backlog: D1–D7, object storage, in-app booking / marketplace
 
 ## Backlog

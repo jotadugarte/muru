@@ -1,9 +1,9 @@
-# Schema Reference — Cimientos + Primer producto + Salud completa (on-device Drift)
+# Schema Reference — Cimientos through Hogar product flows (on-device Drift)
 
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall).
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables.
 
 ## users
 | Column | Type | Notes |

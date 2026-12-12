@@ -2,10 +2,10 @@
 
 **Purpose:** Maps how entities mutate and propagate throughout the system. AI agents must consult this document to ensure they do not orphan data or bypass necessary side-effects.
 
-## 1. Primary Data Flow — Household sync (Cimientos + Primer producto + Salud completa + Incidents)
+## 1. Primary Data Flow — Household sync (Cimientos through Hogar product flows)
 
-1. **Mobile (Drift/SQLite)** mutates a local row (User, Household, Participante, Pet profile, feeding, calendar, Salud completa entities, local-doc meta, Invite, PlanCatalog cache) and stores per-row `writtenAt`.
-2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan`, and `incident` (REQ-SYNC-002/003/004).
+1. **Mobile (Drift/SQLite)** mutates a local row (User, Household, Participante, Pet profile, feeding, calendar, Salud completa entities, Incidents, Hogar CareTask/Expense/Service rows, local-doc meta, Invite, PlanCatalog cache) and stores per-row `writtenAt`.
+2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan`, `incident`, and Hogar structured types (`care_task`, `care_task_completion`, `household_currency`, `expense` with embedded shares, `service_contact`, `service_appointment`) (REQ-SYNC-002/003/004/005).
 3. **Dart Frog API** validates auth/session, applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
 4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners with atomic LWW (`DoUpdate` / CAS on `writtenAt`). The client advances its pull cursor **only after** a row applies successfully.
 5. **Plan catalog:** Public GET from API returns four configurable tiers from PostgreSQL (`maxSeats`, `maxLocalDocumentBytes`, `maxPets`, closed `features` map). Client stores a snapshot including features. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
@@ -32,12 +32,16 @@
 | Incident write / INC-3 bridge on archived pet | Rejected until restore | `IncidentWriteGate` → Salud gate (REQ-INC-005) |
 | Incident delete with linked ClinicalNote | Unlink `clinicalNoteId`; keep note | Domain `IncidentBook.delete` (REQ-INC-003) |
 | Feeding `didNotEat` | Optional dismissible prompt to create `did_not_eat` Incident | `FeedingDidNotEatIncidentPrompt` (REQ-INC-004) |
+| Expense LWW upsert wins | Rewrite local `expense_share_rows` to match embedded shares | `saveExpense` only when applied `writtenAt` matches (REQ-EXP-001/003) |
+| Expense LWW upsert loses | Leave winner principal + shares untouched | No share rewrite after rejected CAS |
+| Expense delete | Remove shares in the same local transaction | Drift transaction (REQ-EXP-003) |
+| CareTask / Expense / Service write on archived pet (where pet-scoped) | Rejected until restore | Domain gates (REQ-CARE-002) |
 
 ## 3. Caching Invalidation Strategy
 * **Strategy:** Revision cursors for household entities; PlanCatalog uses last-successful snapshot until a newer GET succeeds.
 * **Critical Nodes:** Sync pull/push endpoints; plan-catalog GET; invite accept (must re-check one-household rule); Primer producto push batch bound (≤1000).
 
-## Hogar product flows (Pending #5)
+## Hogar product flows (Done Pending #5)
 
 1. Mobile mutates CareTask / Expense / ServiceContact / ServiceAppointment via Drift (`CimientosRepository`).
 2. `SyncClient.pushHogar` / pull applies LWW for `hogarStructured` entity types (REQ-SYNC-005). History feed aggregates local source rows (read-only; not pushed).
