@@ -67,7 +67,11 @@ class FakeSyncApi implements SyncApi {
       throw StateError('catalog unreachable');
     }
     return [
-      CachedPlanTier(tier: PlanTier.free, maxSeats: 2),
+      CachedPlanTier(
+        tier: PlanTier.free,
+        maxSeats: 2,
+        maxLocalDocumentBytes: 5 * 1024 * 1024,
+      ),
       CachedPlanTier(tier: PlanTier.family, maxSeats: 4),
       CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
       CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
@@ -101,37 +105,11 @@ class SyncClient {
   Future<void> pullRemote() async {
     final rows = await api.pull(afterRevision: _cursor);
     for (final row in rows) {
-      final type = row['entityType'] as String?;
-      final payload = Map<String, Object?>.from(row['payload']! as Map);
-      final writtenAt = DateTime.parse(row['writtenAt']! as String).toUtc();
-      final entityId = row['entityId']! as String;
-      if (type == SyncEntityTypes.pet) {
-        // Prefer full profile when payload carries Primer producto fields.
-        if (payload.containsKey('physique') || payload.containsKey('archived')) {
-          await repo.upsertSyncEntity(
-            entityType: SyncEntityTypes.pet,
-            entityId: entityId,
-            payload: payload,
-            writtenAt: writtenAt,
-          );
-        } else {
-          await repo.upsertPet(
-            petId: PetId(entityId),
-            householdId: HouseholdId(payload['householdId']! as String),
-            species: SpeciesCode(payload['species']! as String),
-            name: payload['name']! as String,
-            writtenAt: writtenAt,
-          );
-        }
-      } else if (type != null &&
-          SyncEntityTypes.primerProductoStructured.contains(type) &&
-          type != SyncEntityTypes.pet) {
-        await repo.upsertSyncEntity(
-          entityType: type,
-          entityId: entityId,
-          payload: payload,
-          writtenAt: writtenAt,
-        );
+      try {
+        await _applyPulledRow(row);
+      } catch (_) {
+        // Leave cursor before the poison row so a retry re-fetches it.
+        rethrow;
       }
       final rev = row['revision'];
       if (rev is int && rev > _cursor) {
@@ -140,17 +118,62 @@ class SyncClient {
     }
   }
 
+  Future<void> _applyPulledRow(Map<String, Object?> row) async {
+    final type = row['entityType'] as String?;
+    final payload = Map<String, Object?>.from(row['payload']! as Map);
+    final writtenAt = DateTime.parse(row['writtenAt']! as String).toUtc();
+    final entityId = row['entityId']! as String;
+    if (type == SyncEntityTypes.pet) {
+      if (payload.containsKey('physique') || payload.containsKey('archived')) {
+        await repo.upsertSyncEntity(
+          entityType: SyncEntityTypes.pet,
+          entityId: entityId,
+          payload: payload,
+          writtenAt: writtenAt,
+        );
+      } else {
+        await repo.upsertPet(
+          petId: PetId(entityId),
+          householdId: HouseholdId(payload['householdId']! as String),
+          species: SpeciesCode(payload['species']! as String),
+          name: payload['name']! as String,
+          writtenAt: writtenAt,
+        );
+      }
+      return;
+    }
+    if (type != null &&
+        SyncEntityTypes.primerProductoStructured.contains(type) &&
+        type != SyncEntityTypes.pet) {
+      await repo.upsertSyncEntity(
+        entityType: type,
+        entityId: entityId,
+        payload: payload,
+        writtenAt: writtenAt,
+      );
+    }
+  }
+
   /// Push Primer producto structured entities for a household. REQ-SYNC-002
   Future<void> pushPrimerProducto(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final rows = <Map<String, Object?>>[];
-    final pets = await repo.petsFor(householdId);
-    for (final skeleton in pets) {
-      final profile = await repo.getPetProfile(skeleton.id);
-      if (profile == null) continue;
-      final petAt = await repo.petWrittenAt(profile.id);
-      if (petAt == null) continue;
-      rows.add({
+    for (final skeleton in await repo.petsFor(householdId)) {
+      rows.addAll(await _pushRowsForPet(skeleton.id));
+    }
+    rows.addAll(await _pushCalendarRows(householdId));
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(rows);
+    }
+  }
+
+  Future<List<Map<String, Object?>>> _pushRowsForPet(PetId petId) async {
+    final profile = await repo.getPetProfile(petId);
+    final petAt = await repo.petWrittenAt(petId);
+    if (profile == null || petAt == null) return const [];
+    final rows = <Map<String, Object?>>[
+      {
         'entityType': SyncEntityTypes.pet,
         'entityId': profile.id.value,
         'payload': {
@@ -169,74 +192,81 @@ class SyncClient {
           'archived': profile.archived,
         },
         'writtenAt': petAt.toIso8601String(),
+      },
+    ];
+    for (final item in await repo.feedingSchedulesWithWrittenAt(profile.id)) {
+      rows.add({
+        'entityType': SyncEntityTypes.feedingSchedule,
+        'entityId': item.schedule.id.value,
+        'payload': {
+          'petId': item.schedule.petId.value,
+          'label': item.schedule.label,
+          'portionValue': item.schedule.portion.value,
+          'portionUnit': item.schedule.portion.unit,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
       });
-      for (final item in await repo.feedingSchedulesWithWrittenAt(profile.id)) {
-        rows.add({
-          'entityType': SyncEntityTypes.feedingSchedule,
-          'entityId': item.schedule.id.value,
-          'payload': {
-            'petId': item.schedule.petId.value,
-            'label': item.schedule.label,
-            'portionValue': item.schedule.portion.value,
-            'portionUnit': item.schedule.portion.unit,
-          },
-          'writtenAt': item.writtenAt.toIso8601String(),
-        });
-      }
-      for (final item in await repo.feedingLogsForPet(profile.id)) {
-        rows.add({
-          'entityType': SyncEntityTypes.feedingLog,
-          'entityId': item.id,
-          'payload': {
-            'scheduleId': item.log.scheduleId.value,
-            'petId': item.log.petId.value,
-            'outcome': item.log.outcome.name,
-            'completedBy': item.log.completedBy.value,
-            'at': item.log.at.toIso8601String(),
-            'note': item.log.note,
-          },
-          'writtenAt': item.writtenAt.toIso8601String(),
-        });
-      }
-      for (final item in await repo.medicationsWithWrittenAt(profile.id)) {
-        rows.add({
-          'entityType': SyncEntityTypes.medication,
-          'entityId': item.med.id.value,
-          'payload': {
-            'petId': item.med.petId.value,
-            'name': item.med.name,
-            'doseText': item.med.doseText,
-          },
-          'writtenAt': item.writtenAt.toIso8601String(),
-        });
-      }
-      for (final item in await repo.vaccinesWithWrittenAt(profile.id)) {
-        rows.add({
-          'entityType': SyncEntityTypes.vaccine,
-          'entityId': item.vaccine.id.value,
-          'payload': {
-            'petId': item.vaccine.petId.value,
-            'name': item.vaccine.name,
-            'dueAt': item.vaccine.dueAt.toIso8601String(),
-          },
-          'writtenAt': item.writtenAt.toIso8601String(),
-        });
-      }
-      for (final item in await repo.documentsWithWrittenAt(profile.id)) {
-        rows.add({
-          'entityType': SyncEntityTypes.localDocumentMeta,
-          'entityId': item.doc.id.value,
-          'payload': {
-            'petId': item.doc.petId.value,
-            'mimeType': item.doc.mimeType.name,
-            'path': item.doc.path.value,
-            'sizeBytes': item.doc.size.value,
-            'kind': item.doc.kind.name,
-          },
-          'writtenAt': item.writtenAt.toIso8601String(),
-        });
-      }
     }
+    for (final item in await repo.feedingLogsForPet(profile.id)) {
+      rows.add({
+        'entityType': SyncEntityTypes.feedingLog,
+        'entityId': item.id,
+        'payload': {
+          'scheduleId': item.log.scheduleId.value,
+          'petId': item.log.petId.value,
+          'outcome': item.log.outcome.name,
+          'completedBy': item.log.completedBy.value,
+          'at': item.log.at.toIso8601String(),
+          'note': item.log.note,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    for (final item in await repo.medicationsWithWrittenAt(profile.id)) {
+      rows.add({
+        'entityType': SyncEntityTypes.medication,
+        'entityId': item.med.id.value,
+        'payload': {
+          'petId': item.med.petId.value,
+          'name': item.med.name,
+          'doseText': item.med.doseText,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    for (final item in await repo.vaccinesWithWrittenAt(profile.id)) {
+      rows.add({
+        'entityType': SyncEntityTypes.vaccine,
+        'entityId': item.vaccine.id.value,
+        'payload': {
+          'petId': item.vaccine.petId.value,
+          'name': item.vaccine.name,
+          'dueAt': item.vaccine.dueAt.toIso8601String(),
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    for (final item in await repo.documentsWithWrittenAt(profile.id)) {
+      rows.add({
+        'entityType': SyncEntityTypes.localDocumentMeta,
+        'entityId': item.doc.id.value,
+        'payload': {
+          'petId': item.doc.petId.value,
+          'mimeType': item.doc.mimeType.name,
+          'path': item.doc.path.value,
+          'sizeBytes': item.doc.size.value,
+          'kind': item.doc.kind.name,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _pushCalendarRows(
+    HouseholdId householdId,
+  ) async {
+    final rows = <Map<String, Object?>>[];
     for (final item in await repo.calendarEventsWithWrittenAt(householdId)) {
       rows.add({
         'entityType': SyncEntityTypes.calendarEvent,
@@ -255,10 +285,7 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(rows);
-    }
+    return rows;
   }
 
   Future<LwwWinner> resolveLww({

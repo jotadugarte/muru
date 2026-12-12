@@ -2,10 +2,9 @@ import 'exceptions.dart';
 import 'value_objects.dart';
 
 /// Device-local photo path — not object storage (FC-2=B). REQ-PET-002
+/// Empty path means no photo yet (sync must not invent a sentinel).
 class PhotoRef {
-  PhotoRef(this.path) {
-    if (path.trim().isEmpty) throw ArgumentError('PhotoRef path required');
-  }
+  PhotoRef(this.path);
   final String path;
 }
 

@@ -146,6 +146,8 @@ class InviteRows extends Table {
 class PlanCatalogCache extends Table {
   TextColumn get tier => text()();
   IntColumn get maxSeats => integer()();
+  IntColumn get maxLocalDocumentBytes =>
+      integer().withDefault(const Constant(5242880))();
   DateTimeColumn get cachedAt => dateTime()();
 
   @override

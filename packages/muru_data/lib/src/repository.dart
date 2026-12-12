@@ -4,9 +4,16 @@ import 'package:muru_domain/muru_domain.dart';
 import 'database.dart' hide Invite;
 
 class CachedPlanTier {
-  CachedPlanTier({required this.tier, required this.maxSeats});
+  CachedPlanTier({
+    required this.tier,
+    required this.maxSeats,
+    this.maxLocalDocumentBytes = 5 * 1024 * 1024,
+  });
   final PlanTier tier;
   final int maxSeats;
+
+  /// Plan local-doc byte ceiling (FC-C1 / REQ-DOC-001). Default is Free smoke.
+  final int maxLocalDocumentBytes;
 }
 
 class HouseholdRecord {
@@ -156,16 +163,25 @@ class CimientosRepository {
       treatsToysFood: row.treatsToysFood,
       careInstructions: row.careInstructions,
       medicalNotes: row.medicalNotes,
-      photo: PhotoRef(row.photoPath.isEmpty ? '/missing.jpg' : row.photoPath),
+      photo: PhotoRef(row.photoPath),
       archived: row.archived,
     );
   }
 
-  Future<void> setPetArchived(PetId id, {required bool archived}) async {
-    await (db.update(db.pets)..where((t) => t.id.equals(id.value))).write(
+  Future<void> setPetArchived(
+    PetId id, {
+    required bool archived,
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    await (db.update(db.pets)
+          ..where(
+            (t) => t.id.equals(id.value) & t.writtenAt.isSmallerOrEqualValue(at),
+          ))
+        .write(
       PetsCompanion(
         archived: Value(archived),
-        writtenAt: Value(DateTime.now().toUtc()),
+        writtenAt: Value(at),
       ),
     );
   }
@@ -597,6 +613,7 @@ class CimientosRepository {
               PlanCatalogCacheCompanion.insert(
                 tier: t.tier.name,
                 maxSeats: t.maxSeats,
+                maxLocalDocumentBytes: Value(t.maxLocalDocumentBytes),
                 cachedAt: now,
               ),
             );
@@ -611,8 +628,18 @@ class CimientosRepository {
         CachedPlanTier(
           tier: PlanTier.values.firstWhere((e) => e.name == row.tier),
           maxSeats: row.maxSeats,
+          maxLocalDocumentBytes: row.maxLocalDocumentBytes,
         ),
     ];
+  }
+
+  /// Local document byte limit from cached Free tier (FC-C1). REQ-DOC-001
+  Future<int> localDocumentByteLimit({int fallback = 5 * 1024 * 1024}) async {
+    final cached = await cachedPlanCatalog();
+    final free = cached.where((t) => t.tier == PlanTier.free);
+    if (free.isNotEmpty) return free.first.maxLocalDocumentBytes;
+    if (cached.isNotEmpty) return cached.first.maxLocalDocumentBytes;
+    return fallback;
   }
 
   Future<void> addMember({
@@ -726,114 +753,167 @@ class CimientosRepository {
     assert(entityType.isNotEmpty && entityId.isNotEmpty, 'pre: entity keys');
     switch (entityType) {
       case 'pet':
-        await upsertPetProfile(
-          PetProfile(
-            id: PetId(entityId),
-            householdId: HouseholdId(payload['householdId']! as String),
-            species: SpeciesCode(payload['species']! as String),
-            name: payload['name']! as String,
-            physique: (payload['physique'] as String?) ?? '',
-            ageLabel: (payload['ageLabel'] as String?) ?? '',
-            personality: (payload['personality'] as String?) ?? '',
-            likes: (payload['likes'] as String?) ?? '',
-            fears: (payload['fears'] as String?) ?? '',
-            treatsToysFood: (payload['treatsToysFood'] as String?) ?? '',
-            careInstructions: (payload['careInstructions'] as String?) ?? '',
-            medicalNotes: (payload['medicalNotes'] as String?) ?? '',
-            photo: PhotoRef((payload['photoPath'] as String?) ?? '/missing.jpg'),
-            archived: (payload['archived'] as bool?) ?? false,
-          ),
-          writtenAt: writtenAt,
-        );
+        await _upsertSyncedPet(entityId, payload, writtenAt);
       case 'feeding_schedule':
-        await saveFeedingSchedule(
-          FeedingSchedule(
-            id: FeedingScheduleId(entityId),
-            petId: PetId(payload['petId']! as String),
-            label: payload['label']! as String,
-            portion: PortionAmount(
-              value: (payload['portionValue'] as num).toDouble(),
-              unit: payload['portionUnit']! as String,
-            ),
-          ),
-          writtenAt: writtenAt,
-        );
+        await _upsertSyncedFeedingSchedule(entityId, payload, writtenAt);
       case 'feeding_log':
-        await saveFeedingLog(
-          FeedingLog(
-            scheduleId: FeedingScheduleId(payload['scheduleId']! as String),
-            petId: PetId(payload['petId']! as String),
-            outcome: FeedingOutcome.values.firstWhere((e) => e.name == payload['outcome']),
-            completedBy: ParticipantId(payload['completedBy']! as String),
-            at: DateTime.parse(payload['at']! as String),
-            note: payload['note'] as String?,
-          ),
-          id: entityId,
-          writtenAt: writtenAt,
-        );
+        await _upsertSyncedFeedingLog(entityId, payload, writtenAt);
       case 'calendar_event':
-        await saveCalendarEvent(
-          CalendarEvent(
-            id: CalendarEventId(entityId),
-            householdId: HouseholdId(payload['householdId']! as String),
-            petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
-            kind: EventKind.values.firstWhere((e) => e.name == payload['kind']),
-            title: payload['title']! as String,
-            startsAt: DateTime.parse(payload['startsAt']! as String),
-            status: CalendarEventStatus.values
-                .firstWhere((e) => e.name == payload['status']),
-            linkedMedicationId: payload['linkedMedicationId'] == null
-                ? null
-                : MedicationId(payload['linkedMedicationId']! as String),
-            externalGoogleId: payload['externalGoogleId'] as String?,
-            externalAppleId: payload['externalAppleId'] as String?,
-          ),
-          writtenAt: writtenAt,
-        );
+        await _upsertSyncedCalendarEvent(entityId, payload, writtenAt);
       case 'medication':
-        await saveMedication(
-          ActiveMedication(
-            id: MedicationId(entityId),
-            petId: PetId(payload['petId']! as String),
-            name: payload['name']! as String,
-            doseText: payload['doseText']! as String,
-          ),
-          writtenAt: writtenAt,
-        );
+        await _upsertSyncedMedication(entityId, payload, writtenAt);
       case 'vaccine':
-        await saveVaccine(
-          VaccineRecord(
-            id: VaccineRecordId(entityId),
-            petId: PetId(payload['petId']! as String),
-            name: payload['name']! as String,
-            dueAt: DateTime.parse(payload['dueAt']! as String),
-          ),
-          writtenAt: writtenAt,
-        );
+        await _upsertSyncedVaccine(entityId, payload, writtenAt);
       case 'local_document_meta':
-        await saveLocalDocumentMeta(
-          LocalDocument(
-            id: DocumentId(entityId),
-            petId: PetId(payload['petId']! as String),
-            mimeType: MimeType.values.firstWhere((e) => e.name == payload['mimeType']),
-            path: FilePath(payload['path']! as String),
-            size: StorageBytes(payload['sizeBytes']! as int),
-            kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
-          ),
+        await _upsertSyncedDocumentMeta(entityId, payload, writtenAt);
+      case 'pet_skeleton':
+        await upsertPet(
+          petId: PetId(entityId),
+          householdId: HouseholdId(payload['householdId']! as String),
+          species: SpeciesCode(payload['species']! as String),
+          name: payload['name']! as String,
           writtenAt: writtenAt,
         );
       default:
-        // Cimientos pet skeleton path
-        if (entityType == 'pet_skeleton') {
-          await upsertPet(
-            petId: PetId(entityId),
-            householdId: HouseholdId(payload['householdId']! as String),
-            species: SpeciesCode(payload['species']! as String),
-            name: payload['name']! as String,
-            writtenAt: writtenAt,
-          );
-        }
+        break;
     }
   }
 
+  Future<void> _upsertSyncedPet(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await upsertPetProfile(
+      PetProfile(
+        id: PetId(entityId),
+        householdId: HouseholdId(payload['householdId']! as String),
+        species: SpeciesCode(payload['species']! as String),
+        name: payload['name']! as String,
+        physique: (payload['physique'] as String?) ?? '',
+        ageLabel: (payload['ageLabel'] as String?) ?? '',
+        personality: (payload['personality'] as String?) ?? '',
+        likes: (payload['likes'] as String?) ?? '',
+        fears: (payload['fears'] as String?) ?? '',
+        treatsToysFood: (payload['treatsToysFood'] as String?) ?? '',
+        careInstructions: (payload['careInstructions'] as String?) ?? '',
+        medicalNotes: (payload['medicalNotes'] as String?) ?? '',
+        photo: PhotoRef((payload['photoPath'] as String?) ?? ''),
+        archived: (payload['archived'] as bool?) ?? false,
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedFeedingSchedule(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveFeedingSchedule(
+      FeedingSchedule(
+        id: FeedingScheduleId(entityId),
+        petId: PetId(payload['petId']! as String),
+        label: payload['label']! as String,
+        portion: PortionAmount(
+          value: (payload['portionValue'] as num).toDouble(),
+          unit: payload['portionUnit']! as String,
+        ),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedFeedingLog(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveFeedingLog(
+      FeedingLog(
+        scheduleId: FeedingScheduleId(payload['scheduleId']! as String),
+        petId: PetId(payload['petId']! as String),
+        outcome: FeedingOutcome.values.firstWhere((e) => e.name == payload['outcome']),
+        completedBy: ParticipantId(payload['completedBy']! as String),
+        at: DateTime.parse(payload['at']! as String),
+        note: payload['note'] as String?,
+      ),
+      id: entityId,
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedCalendarEvent(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveCalendarEvent(
+      CalendarEvent(
+        id: CalendarEventId(entityId),
+        householdId: HouseholdId(payload['householdId']! as String),
+        petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
+        kind: EventKind.values.firstWhere((e) => e.name == payload['kind']),
+        title: payload['title']! as String,
+        startsAt: DateTime.parse(payload['startsAt']! as String),
+        status: CalendarEventStatus.values.firstWhere((e) => e.name == payload['status']),
+        linkedMedicationId: payload['linkedMedicationId'] == null
+            ? null
+            : MedicationId(payload['linkedMedicationId']! as String),
+        externalGoogleId: payload['externalGoogleId'] as String?,
+        externalAppleId: payload['externalAppleId'] as String?,
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedMedication(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveMedication(
+      ActiveMedication(
+        id: MedicationId(entityId),
+        petId: PetId(payload['petId']! as String),
+        name: payload['name']! as String,
+        doseText: payload['doseText']! as String,
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedVaccine(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveVaccine(
+      VaccineRecord(
+        id: VaccineRecordId(entityId),
+        petId: PetId(payload['petId']! as String),
+        name: payload['name']! as String,
+        dueAt: DateTime.parse(payload['dueAt']! as String),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedDocumentMeta(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveLocalDocumentMeta(
+      LocalDocument(
+        id: DocumentId(entityId),
+        petId: PetId(payload['petId']! as String),
+        mimeType: MimeType.values.firstWhere((e) => e.name == payload['mimeType']),
+        path: FilePath(payload['path']! as String),
+        size: StorageBytes(payload['sizeBytes']! as int),
+        kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
 }

@@ -238,7 +238,12 @@ class SharedFakeSyncApi implements SyncApi {
       );
       if (idx >= 0) {
         final existing = DateTime.parse(_rows[idx]['writtenAt']! as String);
-        if (writtenAt.isBefore(existing)) continue;
+        // Match production LWW: incoming wins on equal writtenAt.
+        final decision = LwwDecision.choose(
+          incomingWrittenAt: writtenAt,
+          existingWrittenAt: existing,
+        );
+        if (!decision.winnerIsIncoming) continue;
         _rows[idx] = {...row, 'revision': ++serverRevision};
       } else {
         _rows.add({...row, 'revision': ++serverRevision});

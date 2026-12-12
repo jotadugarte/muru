@@ -2077,6 +2077,17 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _maxLocalDocumentBytesMeta =
+      const VerificationMeta('maxLocalDocumentBytes');
+  @override
+  late final GeneratedColumn<int> maxLocalDocumentBytes = GeneratedColumn<int>(
+    'max_local_document_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(5242880),
+  );
   static const VerificationMeta _cachedAtMeta = const VerificationMeta(
     'cachedAt',
   );
@@ -2089,7 +2100,12 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [tier, maxSeats, cachedAt];
+  List<GeneratedColumn> get $columns => [
+    tier,
+    maxSeats,
+    maxLocalDocumentBytes,
+    cachedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2118,6 +2134,15 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     } else if (isInserting) {
       context.missing(_maxSeatsMeta);
     }
+    if (data.containsKey('max_local_document_bytes')) {
+      context.handle(
+        _maxLocalDocumentBytesMeta,
+        maxLocalDocumentBytes.isAcceptableOrUnknown(
+          data['max_local_document_bytes']!,
+          _maxLocalDocumentBytesMeta,
+        ),
+      );
+    }
     if (data.containsKey('cached_at')) {
       context.handle(
         _cachedAtMeta,
@@ -2143,6 +2168,10 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
         DriftSqlType.int,
         data['${effectivePrefix}max_seats'],
       )!,
+      maxLocalDocumentBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_local_document_bytes'],
+      )!,
       cachedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}cached_at'],
@@ -2160,10 +2189,12 @@ class PlanCatalogCacheData extends DataClass
     implements Insertable<PlanCatalogCacheData> {
   final String tier;
   final int maxSeats;
+  final int maxLocalDocumentBytes;
   final DateTime cachedAt;
   const PlanCatalogCacheData({
     required this.tier,
     required this.maxSeats,
+    required this.maxLocalDocumentBytes,
     required this.cachedAt,
   });
   @override
@@ -2171,6 +2202,7 @@ class PlanCatalogCacheData extends DataClass
     final map = <String, Expression>{};
     map['tier'] = Variable<String>(tier);
     map['max_seats'] = Variable<int>(maxSeats);
+    map['max_local_document_bytes'] = Variable<int>(maxLocalDocumentBytes);
     map['cached_at'] = Variable<DateTime>(cachedAt);
     return map;
   }
@@ -2179,6 +2211,7 @@ class PlanCatalogCacheData extends DataClass
     return PlanCatalogCacheCompanion(
       tier: Value(tier),
       maxSeats: Value(maxSeats),
+      maxLocalDocumentBytes: Value(maxLocalDocumentBytes),
       cachedAt: Value(cachedAt),
     );
   }
@@ -2191,6 +2224,9 @@ class PlanCatalogCacheData extends DataClass
     return PlanCatalogCacheData(
       tier: serializer.fromJson<String>(json['tier']),
       maxSeats: serializer.fromJson<int>(json['maxSeats']),
+      maxLocalDocumentBytes: serializer.fromJson<int>(
+        json['maxLocalDocumentBytes'],
+      ),
       cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
     );
   }
@@ -2200,6 +2236,7 @@ class PlanCatalogCacheData extends DataClass
     return <String, dynamic>{
       'tier': serializer.toJson<String>(tier),
       'maxSeats': serializer.toJson<int>(maxSeats),
+      'maxLocalDocumentBytes': serializer.toJson<int>(maxLocalDocumentBytes),
       'cachedAt': serializer.toJson<DateTime>(cachedAt),
     };
   }
@@ -2207,16 +2244,21 @@ class PlanCatalogCacheData extends DataClass
   PlanCatalogCacheData copyWith({
     String? tier,
     int? maxSeats,
+    int? maxLocalDocumentBytes,
     DateTime? cachedAt,
   }) => PlanCatalogCacheData(
     tier: tier ?? this.tier,
     maxSeats: maxSeats ?? this.maxSeats,
+    maxLocalDocumentBytes: maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
     cachedAt: cachedAt ?? this.cachedAt,
   );
   PlanCatalogCacheData copyWithCompanion(PlanCatalogCacheCompanion data) {
     return PlanCatalogCacheData(
       tier: data.tier.present ? data.tier.value : this.tier,
       maxSeats: data.maxSeats.present ? data.maxSeats.value : this.maxSeats,
+      maxLocalDocumentBytes: data.maxLocalDocumentBytes.present
+          ? data.maxLocalDocumentBytes.value
+          : this.maxLocalDocumentBytes,
       cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
     );
   }
@@ -2226,36 +2268,42 @@ class PlanCatalogCacheData extends DataClass
     return (StringBuffer('PlanCatalogCacheData(')
           ..write('tier: $tier, ')
           ..write('maxSeats: $maxSeats, ')
+          ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
           ..write('cachedAt: $cachedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(tier, maxSeats, cachedAt);
+  int get hashCode =>
+      Object.hash(tier, maxSeats, maxLocalDocumentBytes, cachedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PlanCatalogCacheData &&
           other.tier == this.tier &&
           other.maxSeats == this.maxSeats &&
+          other.maxLocalDocumentBytes == this.maxLocalDocumentBytes &&
           other.cachedAt == this.cachedAt);
 }
 
 class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
   final Value<String> tier;
   final Value<int> maxSeats;
+  final Value<int> maxLocalDocumentBytes;
   final Value<DateTime> cachedAt;
   final Value<int> rowid;
   const PlanCatalogCacheCompanion({
     this.tier = const Value.absent(),
     this.maxSeats = const Value.absent(),
+    this.maxLocalDocumentBytes = const Value.absent(),
     this.cachedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PlanCatalogCacheCompanion.insert({
     required String tier,
     required int maxSeats,
+    this.maxLocalDocumentBytes = const Value.absent(),
     required DateTime cachedAt,
     this.rowid = const Value.absent(),
   }) : tier = Value(tier),
@@ -2264,12 +2312,15 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
   static Insertable<PlanCatalogCacheData> custom({
     Expression<String>? tier,
     Expression<int>? maxSeats,
+    Expression<int>? maxLocalDocumentBytes,
     Expression<DateTime>? cachedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (tier != null) 'tier': tier,
       if (maxSeats != null) 'max_seats': maxSeats,
+      if (maxLocalDocumentBytes != null)
+        'max_local_document_bytes': maxLocalDocumentBytes,
       if (cachedAt != null) 'cached_at': cachedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2278,12 +2329,15 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
   PlanCatalogCacheCompanion copyWith({
     Value<String>? tier,
     Value<int>? maxSeats,
+    Value<int>? maxLocalDocumentBytes,
     Value<DateTime>? cachedAt,
     Value<int>? rowid,
   }) {
     return PlanCatalogCacheCompanion(
       tier: tier ?? this.tier,
       maxSeats: maxSeats ?? this.maxSeats,
+      maxLocalDocumentBytes:
+          maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
       cachedAt: cachedAt ?? this.cachedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2297,6 +2351,11 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     }
     if (maxSeats.present) {
       map['max_seats'] = Variable<int>(maxSeats.value);
+    }
+    if (maxLocalDocumentBytes.present) {
+      map['max_local_document_bytes'] = Variable<int>(
+        maxLocalDocumentBytes.value,
+      );
     }
     if (cachedAt.present) {
       map['cached_at'] = Variable<DateTime>(cachedAt.value);
@@ -2312,6 +2371,7 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     return (StringBuffer('PlanCatalogCacheCompanion(')
           ..write('tier: $tier, ')
           ..write('maxSeats: $maxSeats, ')
+          ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
           ..write('cachedAt: $cachedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6214,6 +6274,7 @@ typedef $$PlanCatalogCacheTableCreateCompanionBuilder =
     PlanCatalogCacheCompanion Function({
       required String tier,
       required int maxSeats,
+      Value<int> maxLocalDocumentBytes,
       required DateTime cachedAt,
       Value<int> rowid,
     });
@@ -6221,6 +6282,7 @@ typedef $$PlanCatalogCacheTableUpdateCompanionBuilder =
     PlanCatalogCacheCompanion Function({
       Value<String> tier,
       Value<int> maxSeats,
+      Value<int> maxLocalDocumentBytes,
       Value<DateTime> cachedAt,
       Value<int> rowid,
     });
@@ -6241,6 +6303,11 @@ class $$PlanCatalogCacheTableFilterComposer
 
   ColumnFilters<int> get maxSeats => $composableBuilder(
     column: $table.maxSeats,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxLocalDocumentBytes => $composableBuilder(
+    column: $table.maxLocalDocumentBytes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6269,6 +6336,11 @@ class $$PlanCatalogCacheTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get maxLocalDocumentBytes => $composableBuilder(
+    column: $table.maxLocalDocumentBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
     column: $table.cachedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6289,6 +6361,11 @@ class $$PlanCatalogCacheTableAnnotationComposer
 
   GeneratedColumn<int> get maxSeats =>
       $composableBuilder(column: $table.maxSeats, builder: (column) => column);
+
+  GeneratedColumn<int> get maxLocalDocumentBytes => $composableBuilder(
+    column: $table.maxLocalDocumentBytes,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get cachedAt =>
       $composableBuilder(column: $table.cachedAt, builder: (column) => column);
@@ -6333,11 +6410,13 @@ class $$PlanCatalogCacheTableTableManager
               ({
                 Value<String> tier = const Value.absent(),
                 Value<int> maxSeats = const Value.absent(),
+                Value<int> maxLocalDocumentBytes = const Value.absent(),
                 Value<DateTime> cachedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion(
                 tier: tier,
                 maxSeats: maxSeats,
+                maxLocalDocumentBytes: maxLocalDocumentBytes,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),
@@ -6345,11 +6424,13 @@ class $$PlanCatalogCacheTableTableManager
               ({
                 required String tier,
                 required int maxSeats,
+                Value<int> maxLocalDocumentBytes = const Value.absent(),
                 required DateTime cachedAt,
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion.insert(
                 tier: tier,
                 maxSeats: maxSeats,
+                maxLocalDocumentBytes: maxLocalDocumentBytes,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),

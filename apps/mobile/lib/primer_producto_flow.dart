@@ -56,11 +56,15 @@ class PrimerProductoController {
   }
 
   Future<void> addMorningSchedule() async {
-    assert(selectedPetId != null, 'pre: pet selected');
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
     await repo.saveFeedingSchedule(
       FeedingSchedule(
         id: FeedingScheduleId('feed-morning'),
-        petId: selectedPetId!,
+        petId: petId,
         label: 'morning',
         portion: PortionAmount(value: 50, unit: 'g'),
       ),
@@ -72,11 +76,15 @@ class PrimerProductoController {
     required FeedingOutcome outcome,
     String? note,
   }) async {
-    assert(selectedPetId != null, 'pre: pet');
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
     await repo.saveFeedingLog(
       FeedingLog(
         scheduleId: FeedingScheduleId('feed-morning'),
-        petId: selectedPetId!,
+        petId: petId,
         outcome: outcome,
         completedBy: ParticipantId('p-pp'),
         at: DateTime.now().toUtc(),
