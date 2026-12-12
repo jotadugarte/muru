@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'admin_api.dart';
 
@@ -58,6 +59,9 @@ class CatalogConsolePage extends StatefulWidget {
 class _CatalogConsolePageState extends State<CatalogConsolePage> {
   final _email = TextEditingController(text: 'ops@muru.test');
   final _password = TextEditingController();
+  final Map<String, TextEditingController> _seats = {};
+  final Map<String, TextEditingController> _pets = {};
+  final Map<String, TextEditingController> _bytes = {};
   CatalogConsoleController get c => widget.controller;
 
   Future<void> _run(Future<void> Function() action) async {
@@ -65,8 +69,36 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
     if (mounted) setState(() {});
   }
 
+  void _syncEditors() {
+    for (final tier in c.tiers) {
+      _seats.putIfAbsent(tier.id, TextEditingController.new).text =
+          '${tier.maxSeats}';
+      _pets.putIfAbsent(tier.id, TextEditingController.new).text =
+          '${tier.maxPets}';
+      _bytes.putIfAbsent(tier.id, TextEditingController.new).text =
+          '${tier.maxLocalDocumentBytes}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    for (final c in _seats.values) {
+      c.dispose();
+    }
+    for (final c in _pets.values) {
+      c.dispose();
+    }
+    for (final c in _bytes.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (c.token != null) _syncEditors();
     return Scaffold(
       appBar: AppBar(title: const Text('Müru plan catalog admin')),
       body: ListView(
@@ -120,21 +152,36 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
               value: tier.plusPermissions,
               onChanged: (v) => setState(() => tier.plusPermissions = v),
             ),
-            Text('maxSeats: ${tier.maxSeats}'),
-            Text('maxPets: ${tier.maxPets}'),
-            Text('maxLocalDocumentBytes: ${tier.maxLocalDocumentBytes}'),
-            Row(
-              children: [
-                ElevatedButton(
-                  onPressed: () => setState(() => tier.maxSeats += 1),
-                  child: Text('Inc seats ${tier.id}'),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () => setState(() => tier.maxPets += 1),
-                  child: Text('Inc pets ${tier.id}'),
-                ),
-              ],
+            TextField(
+              controller: _seats[tier.id],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'maxSeats'),
+              onChanged: (v) {
+                final n = int.tryParse(v);
+                if (n != null) tier.maxSeats = n;
+              },
+            ),
+            TextField(
+              controller: _pets[tier.id],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'maxPets'),
+              onChanged: (v) {
+                final n = int.tryParse(v);
+                if (n != null) tier.maxPets = n;
+              },
+            ),
+            TextField(
+              controller: _bytes[tier.id],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration:
+                  const InputDecoration(labelText: 'maxLocalDocumentBytes'),
+              onChanged: (v) {
+                final n = int.tryParse(v);
+                if (n != null) tier.maxLocalDocumentBytes = n;
+              },
             ),
             ElevatedButton(
               onPressed: () => _run(() => c.saveTier(tier)),

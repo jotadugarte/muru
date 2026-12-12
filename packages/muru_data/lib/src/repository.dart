@@ -746,6 +746,18 @@ class CimientosRepository {
     return seats;
   }
 
+  /// Active-pet quota from cached Free tier (RISK-MAXPETS / REQ-PLAN-002).
+  Future<int> maxPetsFromCache({
+    PlanTier tier = PlanTier.free,
+    int fallback = 2,
+  }) async {
+    final cached = await cachedPlanCatalog();
+    final match = cached.where((t) => t.tier == tier);
+    if (match.isNotEmpty) return match.first.maxPets;
+    if (cached.isNotEmpty) return cached.first.maxPets;
+    return fallback;
+  }
+
   Future<void> deleteInvite(InviteCode code) async {
     await (db.delete(db.inviteRows)..where((t) => t.code.equals(code.value))).go();
   }

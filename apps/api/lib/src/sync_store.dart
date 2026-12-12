@@ -82,11 +82,15 @@ class SyncStore {
     await store._ensureSchema();
     store.planCatalog = await PlanCatalogStore.attach(conn);
     store.adminAuth = await AdminAuthStore.attach(conn);
-    // RISK-BOOTSTRAP / REQ-ADMIN-001 — seed first AdminUser when empty.
-    await store.adminAuth.bootstrapFromEnv(
-      email: Platform.environment['MURU_ADMIN_BOOTSTRAP_EMAIL'],
-      password: Platform.environment['MURU_ADMIN_BOOTSTRAP_PASSWORD'],
-    );
+    // RISK-BOOTSTRAP / REQ-ADMIN-001 — never fail attach if seed fails.
+    try {
+      await store.adminAuth.bootstrapFromEnv(
+        email: Platform.environment['MURU_ADMIN_BOOTSTRAP_EMAIL'],
+        password: Platform.environment['MURU_ADMIN_BOOTSTRAP_PASSWORD'],
+      );
+    } catch (_) {
+      // Public catalog / sync must still come up without a first admin.
+    }
     return store;
   }
 

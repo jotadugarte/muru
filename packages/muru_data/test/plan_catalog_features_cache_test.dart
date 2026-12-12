@@ -25,6 +25,7 @@ void main() {
       cached.first.entitlements().isEnabled(FeatureFlagKey.ai),
       isTrue,
     );
+    expect(await repo.maxPetsFromCache(tier: PlanTier.familyAi), 3);
     await db.close();
   });
 }

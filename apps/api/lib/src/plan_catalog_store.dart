@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
           maxSeats: row[1] as int,
           maxLocalDocumentBytes: row[2] as int,
           maxPets: row[3] as int,
-          features: features,
+          features: PlanCatalogService.sanitizeFeatures(features),
         ),
       );
     }
