@@ -430,13 +430,14 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    final stored = await (db.select(db.calendarEventRows)
+          ..where((t) => t.id.equals(event.id.value)))
+        .getSingleOrNull();
+    // LWW win stores `at`; a rejected older write leaves a newer `writtenAt`.
+    final applied = stored != null && !stored.writtenAt.isAfter(at);
     final planId = event.linkedTreatmentPlanId;
-    if (planId != null) {
-      await _mergeEventLinkOntoPlan(
-        planId: planId,
-        eventId: event.id,
-        writtenAt: at,
-      );
+    if (applied && planId != null) {
+      await _mergeEventLinkOntoPlan(planId: planId, eventId: event.id);
     }
   }
 
@@ -1187,15 +1188,17 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    String? linksJson;
-    if (linkedEventIds != null) {
-      linksJson = jsonEncode([for (final e in linkedEventIds) e.value]);
-    } else {
-      final existing = await (db.select(db.treatmentPlanRows)
-            ..where((t) => t.id.equals(plan.id.value)))
-          .getSingleOrNull();
-      linksJson = existing?.linkedEventIdsJson ?? '[]';
-    }
+    final existing = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.id.equals(plan.id.value)))
+        .getSingleOrNull();
+    final linked = <CalendarEventId>{
+      if (linkedEventIds != null)
+        ...linkedEventIds
+      else
+        ..._linkedEventsFromJson(existing?.linkedEventIdsJson ?? '[]'),
+      ...await _calendarEventIdsForPlan(plan.id),
+    };
+    final linksJson = jsonEncode([for (final e in linked) e.value]);
     final row = TreatmentPlanRowsCompanion.insert(
       id: plan.id.value,
       petId: plan.petId.value,
@@ -1216,10 +1219,10 @@ class CimientosRepository {
         );
   }
 
+  /// Links-only update; keeps the plan's existing LWW `writtenAt` (REQ-SAL-006).
   Future<void> _mergeEventLinkOntoPlan({
     required TreatmentPlanId planId,
     required CalendarEventId eventId,
-    required DateTime writtenAt,
   }) async {
     final existing = await (db.select(db.treatmentPlanRows)
           ..where((t) => t.id.equals(planId.value)))
@@ -1228,11 +1231,24 @@ class CimientosRepository {
     final linked = _linkedEventsFromJson(existing.linkedEventIdsJson);
     if (linked.contains(eventId)) return;
     linked.add(eventId);
-    await saveTreatmentPlan(
-      _planFromRow(existing),
-      linkedEventIds: linked,
-      writtenAt: writtenAt,
+    await (db.update(db.treatmentPlanRows)
+          ..where((t) => t.id.equals(planId.value)))
+        .write(
+      TreatmentPlanRowsCompanion(
+        linkedEventIdsJson: Value(
+          jsonEncode([for (final e in linked) e.value]),
+        ),
+      ),
     );
+  }
+
+  Future<Set<CalendarEventId>> _calendarEventIdsForPlan(
+    TreatmentPlanId planId,
+  ) async {
+    final rows = await (db.select(db.calendarEventRows)
+          ..where((t) => t.linkedTreatmentPlanId.equals(planId.value)))
+        .get();
+    return {for (final row in rows) CalendarEventId(row.id)};
   }
 
   Future<List<TreatmentPlanRecord>> treatmentPlansFor(PetId petId) async {

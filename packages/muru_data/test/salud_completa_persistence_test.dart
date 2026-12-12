@@ -121,4 +121,99 @@ void main() {
     final pet = await repo.getPetProfile(PetId('pet1'));
     expect(pet!.preferredWeightUnit, WeightUnit.lb);
   });
+
+  test('rejected calendar LWW does not merge plan links', () async {
+    await repo.saveTreatmentPlan(
+      TreatmentPlanRecord(
+        id: TreatmentPlanId('tp1'),
+        petId: PetId('pet1'),
+        name: 'Plan',
+        instructions: 'BID',
+        startsAt: DateTime.utc(2026, 12, 4),
+        status: TreatmentPlanStatus.active,
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+    await repo.saveCalendarEvent(
+      CalendarEvent(
+        id: CalendarEventId('e1'),
+        householdId: HouseholdId('h1'),
+        petId: PetId('pet1'),
+        kind: EventKind.medication,
+        title: 'Winner',
+        startsAt: DateTime.utc(2026, 12, 5),
+        status: CalendarEventStatus.pending,
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 12),
+    );
+    await repo.saveCalendarEvent(
+      CalendarEvent(
+        id: CalendarEventId('e1'),
+        householdId: HouseholdId('h1'),
+        petId: PetId('pet1'),
+        kind: EventKind.medication,
+        title: 'Loser',
+        startsAt: DateTime.utc(2026, 12, 5),
+        status: CalendarEventStatus.pending,
+        linkedTreatmentPlanId: TreatmentPlanId('tp1'),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 11),
+    );
+    final event =
+        (await repo.calendarEventsForHousehold(HouseholdId('h1'))).single;
+    expect(event.title, 'Winner');
+    expect(event.linkedTreatmentPlanId, isNull);
+    final linked =
+        (await repo.treatmentPlansWithWrittenAt(PetId('pet1'))).single.linked;
+    expect(linked, isEmpty);
+  });
+
+  test('calendar-before-plan backfills links; null update preserves writtenAt',
+      () async {
+    await repo.saveCalendarEvent(
+      CalendarEvent(
+        id: CalendarEventId('e2'),
+        householdId: HouseholdId('h1'),
+        petId: PetId('pet1'),
+        kind: EventKind.medication,
+        title: 'Dose',
+        startsAt: DateTime.utc(2026, 12, 5),
+        status: CalendarEventStatus.pending,
+        linkedTreatmentPlanId: TreatmentPlanId('tp2'),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+    await repo.saveTreatmentPlan(
+      TreatmentPlanRecord(
+        id: TreatmentPlanId('tp2'),
+        petId: PetId('pet1'),
+        name: 'Late plan',
+        instructions: 'QD',
+        startsAt: DateTime.utc(2026, 12, 4),
+        status: TreatmentPlanStatus.active,
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 11),
+    );
+    var item =
+        (await repo.treatmentPlansWithWrittenAt(PetId('pet1'))).single;
+    expect(item.linked.map((e) => e.value), contains('e2'));
+    final planClock = item.writtenAt;
+
+    await repo.saveCalendarEvent(
+      CalendarEvent(
+        id: CalendarEventId('e3'),
+        householdId: HouseholdId('h1'),
+        petId: PetId('pet1'),
+        kind: EventKind.medication,
+        title: 'Dose 2',
+        startsAt: DateTime.utc(2026, 12, 6),
+        status: CalendarEventStatus.pending,
+        linkedTreatmentPlanId: TreatmentPlanId('tp2'),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 12),
+    );
+    item = (await repo.treatmentPlansWithWrittenAt(PetId('pet1'))).single;
+    expect(item.linked.map((e) => e.value), containsAll(['e2', 'e3']));
+    expect(item.writtenAt, planClock);
+  });
 }
