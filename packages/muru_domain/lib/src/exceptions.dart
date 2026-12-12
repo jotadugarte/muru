@@ -18,3 +18,35 @@ class SeatQuotaExceededException implements Exception {
   @override
   String toString() => 'SeatQuotaExceededException: $message';
 }
+
+class PetQuotaExceededException implements Exception {
+  PetQuotaExceededException([this.message = 'Active pet quota exceeded']);
+  final String message;
+  @override
+  String toString() => 'PetQuotaExceededException: $message';
+}
+
+class FeedingPetMismatchException implements Exception {
+  FeedingPetMismatchException([
+    this.message = 'Feeding schedule does not belong to this pet',
+  ]);
+  final String message;
+  @override
+  String toString() => 'FeedingPetMismatchException: $message';
+}
+
+class SaludGuardrailException implements Exception {
+  SaludGuardrailException([this.message = 'Salud guardrail violation']);
+  final String message;
+  @override
+  String toString() => 'SaludGuardrailException: $message';
+}
+
+class StorageLimitExceededException implements Exception {
+  StorageLimitExceededException([
+    this.message = 'Local storage plan limit exceeded',
+  ]);
+  final String message;
+  @override
+  String toString() => 'StorageLimitExceededException: $message';
+}

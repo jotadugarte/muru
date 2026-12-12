@@ -50,6 +50,10 @@ class PetId {
     if (value.trim().isEmpty) throw ArgumentError('PetId must be non-empty');
   }
   final String value;
+  @override
+  bool operator ==(Object other) => other is PetId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
 }
 
 class InviteId {

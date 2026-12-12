@@ -4,7 +4,7 @@
 
 ## Purpose & Vision
 
-**Müru** is a multi-pet, multi-caregiver household care app (not a marketplace; never diagnoses). Cimientos builds the platform and sync base: accounts, households, membership, invites, on-device store, sync API, and remote plan catalog — without Primer producto care flows.
+**Müru** is a multi-pet, multi-caregiver household care app (not a marketplace; never diagnoses). Cimientos built the platform and sync base. Primer producto adds full pet profile, multi-schedule feeding, in-app calendar (one-way Google/Apple create+update), minimal Salud, local docs/photos, and archive-on-downgrade.
 
 ## Domain Glossary
 
@@ -50,6 +50,22 @@
 
 ### Pet
 - **REQ-PET-001:** Pet skeleton belongs to exactly one Household (no feeding/calendar/docs flows in Cimientos).
+- **REQ-PET-002:** Full docx pet profile fields (photo local, species, physique without breed, age, personality, likes/fears, treats/toys/food, instructions, medical notes) — PP-4=A.
+- **REQ-PET-003:** Archive-on-downgrade never hard-deletes pets; chooser keeps active ≤ plan quota; any Participante may archive/restore when seats free — PP-3=A, PP-10.
+
+### Feeding
+- **REQ-FEED-001:** Multi-schedule feeding is pet-scoped; completing Pet A never completes Pet B; outcomes ate_all/left_some/did_not_eat + optional note with Participante attribution — PP-6=A.
+
+### Calendar
+- **REQ-CAL-001:** In-app calendar supports per-pet and household-only events; kinds medication|vet|vaccine|birthday|generic; statuses pending/done/overdue/cancelled — FC-4=A, PP-7=B.
+- **REQ-CAL-002:** Completing/cancelling a calendar reminder never hard-deletes MinimalSalud rows on the pet — PP-11=A.
+- **REQ-CAL-003:** One-way push to Google/Apple is create+update only (store external ids); no delete push; inbound deletes do not alter Müru; deny permission keeps in-app calendar working — PP-1=B, PP-8=A.
+
+### Minimal Salud
+- **REQ-SAL-001:** Active medications list and upcoming vaccines on pet are records/reminders only; app never diagnoses or changes treatments — PP-9=A+B.
+
+### Local documents
+- **REQ-DOC-001:** PDF/JPG/PNG and profile photo stay on device paths; plan StorageBytes limit blocks new adds without forced delete; binary bytes are not synced — PP-5=A, FC-2=B.
 
 ### Invite / Auth
 - **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats.
@@ -60,6 +76,7 @@
 
 ### Sync
 - **REQ-SYNC-001:** Revision pull/push with LWW per row for Cimientos entities; documented overwrite behaviour.
+- **REQ-SYNC-002:** LWW pull/push covers Primer producto structured entities (profile, feeding, calendar, minimal Salud, document metadata) — not document binary bytes.
 
 ---
 

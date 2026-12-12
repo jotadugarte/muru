@@ -40,10 +40,25 @@ Maps physical tables to SPEC entities. Semantic notes from locked Cimientos expl
 | id | text PK | `PetId` |
 | householdId | text | |
 | species | text | `SpeciesCode` |
-| name | text | Display only in Cimientos |
-| writtenAt | datetime | Client upsert uses LWW on this |
+| name | text | |
+| physique, ageLabel, personality, likes, fears, treatsToysFood, careInstructions, medicalNotes | text | Primer producto profile fields (defaults `''`) |
+| photoPath | text | Device-local path; empty means no photo (never invent a sentinel on sync) |
+| archived | bool | Soft-archive on plan downgrade (REQ-PET-003) |
+| writtenAt | datetime | LWW / CAS upsert |
 
-**Semantics:** Skeleton only — no feeding/calendar/docs flows here (REQ-PET-001).
+**Semantics:** Cimientos used skeleton fields; Primer producto extends the same table for full profile + archive (REQ-PET-001/002/003).
+
+## feeding_schedule_rows / feeding_log_rows
+Pet-scoped schedules and completion logs (`writtenAt` LWW). Log binary/content stays structured metadata only (REQ-FEED-001). `feeding_log` is a Primer producto sync entity type.
+
+## calendar_event_rows
+Household/pet events with `linkedMedicationId`, external Google/Apple ids, status, `writtenAt` (REQ-CAL-001/002/003).
+
+## medications / vaccines
+Minimal Salud records on pet; calendar complete/cancel never hard-deletes these rows (REQ-SAL-001, REQ-CAL-002).
+
+## local_document_rows
+On-device doc metadata only (mime, path, size, kind); binary bytes never sync (REQ-DOC-001, FC-2=B).
 
 ## invite_rows
 | Column | Type | Notes |
@@ -60,11 +75,13 @@ Maps physical tables to SPEC entities. Semantic notes from locked Cimientos expl
 |--------|------|-------|
 | tier | text PK | `PlanTier` name |
 | maxSeats | int | Configurable seat limit |
+| maxLocalDocumentBytes | int | Local doc byte ceiling (default 5 MiB Free smoke); FC-C1 |
 | cachedAt | datetime | Last successful catalog sync |
 
-**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001).
+**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001). Client document store limit comes from this cache, not a UI hard-code.
 
 ## PostgreSQL sync (API)
 - `sync_rows(entity_type, entity_id, payload jsonb, written_at, revision)` PK `(entity_type, entity_id)`
 - `sync_meta(id, revision_seq)` — shared sequence for multi-instance APIs
 - Upserts apply only when `written_at <= EXCLUDED.written_at` (atomic LWW)
+- Primer producto structured types: pet, feeding_schedule, feeding_log, calendar_event, medication, vaccine, local_document_meta (not binary bytes)

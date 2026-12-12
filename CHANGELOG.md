@@ -3,4 +3,9 @@
 ## Unreleased
 
 ### Added
+- **Primer producto** slice: full pet profile + archive-on-downgrade, pet-scoped feeding schedules/logs, in-app calendar with one-way Google/Apple push ports (in-memory fakes), minimal Salud (meds/vaccines), local document metadata with catalog byte limits, Drift LWW CAS sync (including `feeding_log` + calendar medication links), Flutter `PrimerProductoHome` entry.
+- Plan catalog cache field `maxLocalDocumentBytes` (FC-C1) so document store limits come from cache, not UI hard-codes.
 - **Cimientos** platform & sync base: Flutter/Dart monorepo (`apps/mobile`, `apps/api`), Drift on-device store, Dart Frog + PostgreSQL LWW sync, remote plan catalog cache (FC-C1), household invites (magic link email+SMS ports + on-screen codes), architecture ADR-0001 and core docs, QA profile.
+
+### Changed
+- Sync push emits persisted `writtenAt`; pull cursor advances only after successful apply. Empty photo paths round-trip without sentinel values.

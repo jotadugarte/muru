@@ -20,3 +20,4 @@ build/
 # QA temporary
 tmp/qa/
 tmp/qa-screenshots/
+apps/mobile/tmp/

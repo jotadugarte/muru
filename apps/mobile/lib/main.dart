@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:muru_auth/muru_auth.dart';
 import 'package:muru_data/muru_data.dart';
-import 'package:muru_mobile/cimientos_flow.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_sync/muru_sync.dart';
 
-void main() {
+/// Primer producto entry (profile, feeding, calendar, Salud, local docs).
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final db = MuruDatabase.memory();
   final repo = CimientosRepository(db);
-  final controller = CimientosFlowController(
+  final sync = SyncClient(repo: repo, api: FakeSyncApi());
+  // FC-C1: doc limit comes from cached plan catalog, not a UI hard-code.
+  await sync.syncPlanCatalog();
+  final docBytes = await repo.localDocumentByteLimit();
+  final controller = PrimerProductoController(
     repo: repo,
-    invites: InviteService(
-      repo: repo,
-      email: FakeEmailDelivery(),
-      sms: FakeSmsDelivery(),
+    calendarPush: ExternalCalendarPushService(
+      google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
+      apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
     ),
-    sync: SyncClient(repo: repo, api: FakeSyncApi()),
-    deepLinks: MagicLinkDeepLinkStub(),
+    documentStore: LocalDocumentStore(limit: StorageBytes(docBytes)),
   );
-  runApp(MaterialApp(home: CimientosHome(controller: controller)));
+  runApp(MaterialApp(home: PrimerProductoHome(controller: controller)));
 }

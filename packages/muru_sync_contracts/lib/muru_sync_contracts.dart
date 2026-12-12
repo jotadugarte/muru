@@ -1,4 +1,4 @@
-/// Sync contracts (expanded in later steps).
+/// Sync contracts for Cimientos + Primer producto. REQ-SYNC-001/002
 library;
 
 class RevisionToken {
@@ -17,4 +17,32 @@ class LwwDecision {
     final win = !incomingWrittenAt.isBefore(existingWrittenAt);
     return LwwDecision(winnerIsIncoming: win);
   }
+}
+
+/// Entity types that participate in LWW sync (structured rows only).
+abstract final class SyncEntityTypes {
+  static const household = 'household';
+  static const pet = 'pet';
+  static const feedingSchedule = 'feeding_schedule';
+  static const feedingLog = 'feeding_log';
+  static const calendarEvent = 'calendar_event';
+  static const medication = 'medication';
+  static const vaccine = 'vaccine';
+  static const localDocumentMeta = 'local_document_meta';
+
+  /// Binary document bytes are never synced (FC-2=B / REQ-DOC-001).
+  static const Set<String> neverSyncedBinary = {
+    'local_document_bytes',
+    'profile_photo_bytes',
+  };
+
+  static const Set<String> primerProductoStructured = {
+    pet,
+    feedingSchedule,
+    feedingLog,
+    calendarEvent,
+    medication,
+    vaccine,
+    localDocumentMeta,
+  };
 }
