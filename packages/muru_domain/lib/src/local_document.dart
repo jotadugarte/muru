@@ -3,7 +3,8 @@ import 'value_objects.dart';
 
 enum MimeType { pdf, jpeg, png }
 
-enum LocalDocKind { petDocument, profilePhoto }
+/// SC-2=A / REQ-SAL-007 — `petDocument` = general; `health` = vault filter.
+enum LocalDocKind { petDocument, health, profilePhoto }
 
 class DocumentId {
   DocumentId(this.value) {
@@ -99,6 +100,11 @@ class LocalDocumentStore {
 
   List<LocalDocument> documentsFor(PetId petId) =>
       _docs.values.where((d) => d.petId == petId).toList();
+
+  /// Health vault = filter over same store / byte budget (SC-2=A).
+  List<LocalDocument> healthVaultFor(PetId petId) => _docs.values
+      .where((d) => d.petId == petId && d.kind == LocalDocKind.health)
+      .toList();
 
   LocalDocument? profilePhoto(PetId petId) => _photos[petId.value];
 

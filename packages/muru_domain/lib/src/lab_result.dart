@@ -1,0 +1,76 @@
+import 'exceptions.dart';
+import 'local_document.dart';
+import 'value_objects.dart';
+
+class LabResultId {
+  LabResultId(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('LabResultId required');
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) => other is LabResultId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+/// SC-4=A / REQ-SAL-005 — name/value/unit as text; no interpretation.
+class LabAnalyte {
+  LabAnalyte({
+    required this.name,
+    required this.valueText,
+    required this.unitText,
+    this.note,
+  }) {
+    if (name.trim().isEmpty) throw ArgumentError('analyte name');
+  }
+  final String name;
+  final String valueText;
+  final String unitText;
+  final String? note;
+}
+
+class LabResult {
+  LabResult({
+    required this.id,
+    required this.petId,
+    required this.title,
+    required this.recordedAt,
+    required List<LabAnalyte> analytes,
+    this.clinic,
+    this.attachmentId,
+  }) : analytes = List.unmodifiable(analytes) {
+    assert(title.trim().isNotEmpty, 'pre: title');
+    assert(analytes.length <= 500, 'pre: analytes bounded');
+  }
+
+  final LabResultId id;
+  final PetId petId;
+  final String title;
+  final DateTime recordedAt;
+  final String? clinic;
+  final List<LabAnalyte> analytes;
+  final DocumentId? attachmentId;
+}
+
+/// Structured lab panels; records only. REQ-SAL-005
+class LabResultBook {
+  final Map<String, LabResult> _labs = {};
+  static const int _maxRows = 5000;
+
+  void add(LabResult lab) {
+    assert(_labs.length < _maxRows, 'pre: labs bounded');
+    _labs[lab.id.value] = lab;
+    assert(_labs.containsKey(lab.id.value), 'post: added');
+  }
+
+  List<LabResult> forPet(PetId petId) =>
+      _labs.values.where((l) => l.petId == petId).toList();
+
+  LabResult? get(LabResultId id) => _labs[id.value];
+
+  /// App never interprets high/low (SC-4=A).
+  Never interpretHighLow({required LabResultId id}) {
+    assert(id.value.isNotEmpty, 'pre: id');
+    throw SaludGuardrailException('App must never interpret lab results');
+  }
+}
