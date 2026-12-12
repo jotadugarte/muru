@@ -27,13 +27,16 @@
 * 🚫 **Object storage for documents in Cimientos:** Docs stay on-device (FC-2=B); no S3-style store in this slice.
 * 🚫 **Multi-household membership:** A User may belong to only one Hogar (FC-3=A).
 * 🚫 **Field-level merge pretending to be smarter than LWW:** Sync conflicts are LWW per row; document, do not invent CRDTs without an ADR.
-* 🚫 **Fat UI beyond locked slice scope:** Cimientos excluded Primer producto flows; Primer producto includes profile/feeding/calendar/minimal Salud/local docs only — not full Health, expenses, incidents, or tasks/cleaning.
+* 🚫 **Fat UI beyond locked slice scope:** Cimientos and Primer producto stay within their locked slices; Salud completa adds structured Health records/UI but not incidents, expenses, tasks/cleaning, IA advice, or object storage unless the owner promotes them via ROADMAP/ADR.
 
 * 🚫 **Client-trusted membership admin inputs:** Invite/revoke (and similar membership-admin) flows must load the actor's role and current seat usage from the store/API; never trust client-supplied role or seat-count fields.
 * 🚫 **Non-atomic LWW / process-local sync revisions:** Writes that claim last-write-wins must enforce the write-time comparison in the same persistence statement (or equivalent atomic compare-and-set). Do not mint sync revisions from process-local counters on multi-instance APIs — use a shared store sequence.
 * 🚫 **Minting push-time as LWW `writtenAt`:** When pushing synced rows, emit each row’s persisted `writtenAt`. Never substitute the clock time of the push for the stored write time.
 * 🚫 **Advancing the pull cursor before a successful apply:** Advance the client pull cursor only after that revision’s row has been applied successfully. On apply failure, leave the cursor so the poison row is retried.
 * 🚫 **Postgres without TLS in non-local settings:** API Postgres connections default to SSL required; `SslMode.disable` (or equivalent) is allowed only for explicit local/test configuration.
+* 🚫 **Dart `.name` as the sync wire for SPEC enums:** When a domain enum’s SPEC/wire value differs from the Dart identifier (e.g. `diagnosis_record` vs `diagnosisRecord`), encode/decode the explicit wire string everywhere (Drift + push/pull). Do not rely on `.name` alone.
+* 🚫 **Side effects after a rejected LWW upsert:** Do not run secondary merges or denormalized updates for a row whose compare-and-set write lost. Re-read the stored `writtenAt` (or equivalent) and only proceed when the upsert actually applied.
+* 🚫 **Advancing LWW `writtenAt` on link-only / secondary-index updates:** Updating denormalized link collections (e.g. plan↔event ids) must not rewrite the primary entity’s LWW clock with a related row’s timestamp. Prefer links-only updates that preserve the primary `writtenAt`, or an ADR’d alternative.
 
 ## 4. Environment & Infrastructure
 * **Deployment Target:** iOS/Android app stores for mobile; API on PaaS/container + managed PostgreSQL (vendor brand deferred C-D3)

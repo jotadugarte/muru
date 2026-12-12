@@ -2,14 +2,14 @@
 
 **Purpose:** Maps how entities mutate and propagate throughout the system. AI agents must consult this document to ensure they do not orphan data or bypass necessary side-effects.
 
-## 1. Primary Data Flow — Household sync (Cimientos + Primer producto)
+## 1. Primary Data Flow — Household sync (Cimientos + Primer producto + Salud completa)
 
-1. **Mobile (Drift/SQLite)** mutates a local row (User, Household, Participante, Pet profile, feeding, calendar, Salud, local-doc meta, Invite, PlanCatalog cache) and stores per-row `writtenAt`.
-2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Primer producto entity types include pet, feeding_schedule, feeding_log, calendar_event, medication, vaccine, local_document_meta.
+1. **Mobile (Drift/SQLite)** mutates a local row (User, Household, Participante, Pet profile, feeding, calendar, Salud completa entities, local-doc meta, Invite, PlanCatalog cache) and stores per-row `writtenAt`.
+2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan` (REQ-SYNC-002/003).
 3. **Dart Frog API** validates auth/session, applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
 4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners with atomic LWW (`DoUpdate` / CAS on `writtenAt`). The client advances its pull cursor **only after** a row applies successfully.
 5. **Plan catalog:** GET from API returns four configurable tiers (seats + local document byte limits); client stores a snapshot. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
-6. **Binary document / photo bytes** stay on-device paths and are never pushed (FC-2=B / REQ-DOC-001).
+6. **Binary document / photo bytes** stay on-device paths and are never pushed (FC-2=B / REQ-DOC-001/002). Health vault docs share the same byte budget; only metadata syncs.
 
 ## 2. Cascading Side Effects
 
@@ -21,7 +21,10 @@
 | Local row edited offline | Queued for push; on conflict LWW wins by stored `writtenAt` | Sync client + API LWW |
 | Catalog fetch failure | Retain previous PlanCatalog cache | Sync client cache policy |
 | Plan pet quota shrinks | Excess pets archived (not deleted); chooser keeps ≤ new max | `PlanDowngradeArchiveUseCase` + Drift `archived` |
-| Calendar complete/cancel | Event status updates; Minimal Salud rows retained | Calendar book + repo saves |
+| Calendar complete/cancel | Event status updates; Salud rows and treatment plans retained (not hard-deleted/mutated by completion) | Calendar book + repo saves |
+| Calendar saved with `linkedTreatmentPlanId` (LWW win) | Merge event id into plan `linkedEventIdsJson` without advancing plan `writtenAt` | `saveCalendarEvent` + links-only merge |
+| Treatment plan saved | Backfill link ids from calendar rows that already reference the plan | `saveTreatmentPlan` |
+| Salud write on archived pet | Rejected until restore | `SaludWriteGate` (REQ-SAL-008) |
 
 ## 3. Caching Invalidation Strategy
 * **Strategy:** Revision cursors for household entities; PlanCatalog uses last-successful snapshot until a newer GET succeeds.

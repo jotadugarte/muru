@@ -11,6 +11,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] Explore Müru app — discovery locked (session `task_muru-app-foundation`; CONFIRM PLAN / explore 2.1) — 2026-03-11
 - [x] Locked product & stack decisions (O1=B local-first+sync; O5=A Flutter/Dart+Drift+API Dart+Postgres; O2=A participant quota includes owner; O4=B four configurable plans; O3=B name **Müru**; FC-1=C magic link+codes; FC-2=B local docs; FC-3=A one household per member; FC-4=A household calendar events; FC-5=A remote plan catalog; FC-6=A TDD; TENSION-1=KEEP B) — 2026-03-11
 - [x] **Primer producto** — pet profile/archive, feeding, calendar (+ fake Google/Apple ports), minimal Salud, local docs, Drift+LWW sync, Flutter UI (REQ-PET/FEED/CAL/SAL/DOC/SYNC) — 2026-12-11 — Branch: cursor/primer-producto-555d — Depends on: Cimientos
+- [x] **Salud completa** — weight charts, clinical notes, labs, treatment plans, med/vaccine history, health vault, LWW sync (REQ-SAL-002…008 / REQ-SYNC-003) — 2026-12-11 — Branch: cursor/salud-completa-d4c9 — Depends on: Primer producto — PR #6
 
 ## In Progress
 *(none)*
@@ -18,10 +19,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 ## Pending (by priority)
 
 1. *(done — Primer producto)*
-2. [ ] **Salud completa** — full Health module beyond minimal Salud — Depends on: Primer producto
-   - Weight charts, diagnosis workflows (records only; never diagnose/change treatments autonomously), fuller vaccine/med history UI
-   - Labs + health-tagged local docs (explore SC-1=C, SC-2=A); incident↔Salud bridge out of this slice
-   - Explicitly out of Primer producto (PP-9=A+B minimal only)
+2. *(done — Salud completa)*
 3. [ ] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.) — Depends on: Salud completa
    - Promoted from Backlog during Salud completa explore (2026-12-11)
    - Incident↔Salud bridge to be decided in the Incidents explore (not in Salud completa unless owner promotes earlier)
