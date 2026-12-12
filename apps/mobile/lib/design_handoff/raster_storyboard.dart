@@ -122,6 +122,8 @@ class RasterStoryboard {
 
   String _title(ScreenCatalogEntry entry) {
     switch (entry.module) {
+      case 'cimientos':
+        return entry.locale == 'es' ? 'Muru - Cimientos' : 'Muru - Foundations';
       case 'primer':
         return 'Muru - Primer producto';
       case 'salud':
