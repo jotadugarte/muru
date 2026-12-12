@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_sync/muru_sync.dart';
@@ -13,6 +14,11 @@ void main() {
   late SharedFakeSyncApi api;
   late SyncClient clientA;
   late SyncClient clientB;
+
+  setUpAll(() {
+    // Two in-memory DBs in one test process (device A / device B).
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  });
 
   setUp(() async {
     dbA = MuruDatabase.memory();

@@ -169,7 +169,17 @@ class CimientosRepository {
     );
   }
 
-  Future<void> saveFeedingSchedule(FeedingSchedule schedule) async {
+  Future<void> saveFeedingSchedule(
+    FeedingSchedule schedule, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final existing = await (db.select(db.feedingScheduleRows)
+          ..where((t) => t.id.equals(schedule.id.value)))
+        .getSingleOrNull();
+    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
+      return; // LWW keep existing
+    }
     await db.into(db.feedingScheduleRows).insertOnConflictUpdate(
           FeedingScheduleRowsCompanion.insert(
             id: schedule.id.value,
@@ -177,7 +187,7 @@ class CimientosRepository {
             label: schedule.label,
             portionValue: schedule.portion.value.toDouble(),
             portionUnit: schedule.portion.unit,
-            writtenAt: DateTime.now().toUtc(),
+            writtenAt: at,
           ),
         );
   }
@@ -230,7 +240,17 @@ class CimientosRepository {
     ];
   }
 
-  Future<void> saveCalendarEvent(CalendarEvent event) async {
+  Future<void> saveCalendarEvent(
+    CalendarEvent event, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final existing = await (db.select(db.calendarEventRows)
+          ..where((t) => t.id.equals(event.id.value)))
+        .getSingleOrNull();
+    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
+      return; // LWW keep existing
+    }
     await db.into(db.calendarEventRows).insertOnConflictUpdate(
           CalendarEventRowsCompanion.insert(
             id: event.id.value,
@@ -243,7 +263,7 @@ class CimientosRepository {
             linkedMedicationId: Value(event.linkedMedicationId?.value),
             externalGoogleId: Value(event.externalGoogleId),
             externalAppleId: Value(event.externalAppleId),
-            writtenAt: DateTime.now().toUtc(),
+            writtenAt: at,
           ),
         );
   }
@@ -271,14 +291,24 @@ class CimientosRepository {
     ];
   }
 
-  Future<void> saveMedication(ActiveMedication med) async {
+  Future<void> saveMedication(
+    ActiveMedication med, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final existing = await (db.select(db.medications)
+          ..where((t) => t.id.equals(med.id.value)))
+        .getSingleOrNull();
+    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
+      return; // LWW keep existing
+    }
     await db.into(db.medications).insertOnConflictUpdate(
           MedicationsCompanion.insert(
             id: med.id.value,
             petId: med.petId.value,
             name: med.name,
             doseText: med.doseText,
-            writtenAt: DateTime.now().toUtc(),
+            writtenAt: at,
           ),
         );
   }
@@ -298,14 +328,24 @@ class CimientosRepository {
     ];
   }
 
-  Future<void> saveVaccine(VaccineRecord vaccine) async {
+  Future<void> saveVaccine(
+    VaccineRecord vaccine, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final existing = await (db.select(db.vaccines)
+          ..where((t) => t.id.equals(vaccine.id.value)))
+        .getSingleOrNull();
+    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
+      return; // LWW keep existing
+    }
     await db.into(db.vaccines).insertOnConflictUpdate(
           VaccinesCompanion.insert(
             id: vaccine.id.value,
             petId: vaccine.petId.value,
             name: vaccine.name,
             dueAt: vaccine.dueAt.toUtc(),
-            writtenAt: DateTime.now().toUtc(),
+            writtenAt: at,
           ),
         );
   }
@@ -324,7 +364,17 @@ class CimientosRepository {
     ];
   }
 
-  Future<void> saveLocalDocumentMeta(LocalDocument doc) async {
+  Future<void> saveLocalDocumentMeta(
+    LocalDocument doc, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final existing = await (db.select(db.localDocumentRows)
+          ..where((t) => t.id.equals(doc.id.value)))
+        .getSingleOrNull();
+    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
+      return; // LWW keep existing
+    }
     await db.into(db.localDocumentRows).insertOnConflictUpdate(
           LocalDocumentRowsCompanion.insert(
             id: doc.id.value,
@@ -333,7 +383,7 @@ class CimientosRepository {
             path: doc.path.value,
             sizeBytes: doc.size.value,
             kind: doc.kind.name,
-            writtenAt: DateTime.now().toUtc(),
+            writtenAt: at,
           ),
         );
   }
@@ -560,6 +610,7 @@ class CimientosRepository {
               unit: payload['portionUnit']! as String,
             ),
           ),
+          writtenAt: writtenAt,
         );
       case 'calendar_event':
         await saveCalendarEvent(
@@ -575,6 +626,7 @@ class CimientosRepository {
             externalGoogleId: payload['externalGoogleId'] as String?,
             externalAppleId: payload['externalAppleId'] as String?,
           ),
+          writtenAt: writtenAt,
         );
       case 'medication':
         await saveMedication(
@@ -584,6 +636,7 @@ class CimientosRepository {
             name: payload['name']! as String,
             doseText: payload['doseText']! as String,
           ),
+          writtenAt: writtenAt,
         );
       case 'vaccine':
         await saveVaccine(
@@ -593,6 +646,7 @@ class CimientosRepository {
             name: payload['name']! as String,
             dueAt: DateTime.parse(payload['dueAt']! as String),
           ),
+          writtenAt: writtenAt,
         );
       case 'local_document_meta':
         await saveLocalDocumentMeta(
@@ -604,6 +658,7 @@ class CimientosRepository {
             size: StorageBytes(payload['sizeBytes']! as int),
             kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
           ),
+          writtenAt: writtenAt,
         );
       default:
         // Cimientos pet skeleton path

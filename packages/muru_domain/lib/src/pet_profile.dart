@@ -109,6 +109,16 @@ class PetRoster {
     assert(contains(pet.id), 'post: added');
   }
 
+  /// Load an existing row (active or archived) without quota checks. REQ-PET-003
+  void seedExisting(PetProfile pet) {
+    assert(_pets.length < _maxPets, 'pre: pets bounded');
+    if (pet.householdId.value != householdId.value) {
+      throw ArgumentError('Pet household mismatch');
+    }
+    _pets[pet.id.value] = pet;
+    assert(contains(pet.id), 'post: seeded');
+  }
+
   /// Any Participante may archive (PP-10 archivo=todos). Never hard-deletes.
   void archive({required PetId petId, required ParticipantId actor}) {
     assert(actor.value.isNotEmpty, 'pre: actor');

@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:muru_auth/muru_auth.dart';
 import 'package:muru_data/muru_data.dart';
-import 'package:muru_mobile/cimientos_flow.dart';
-import 'package:muru_sync/muru_sync.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/primer_producto_flow.dart';
 
+/// Primer producto entry (profile, feeding, calendar, Salud, local docs).
 void main() {
   final db = MuruDatabase.memory();
-  final repo = CimientosRepository(db);
-  final controller = CimientosFlowController(
-    repo: repo,
-    invites: InviteService(
-      repo: repo,
-      email: FakeEmailDelivery(),
-      sms: FakeSmsDelivery(),
+  final controller = PrimerProductoController(
+    repo: CimientosRepository(db),
+    calendarPush: ExternalCalendarPushService(
+      google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
+      apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
     ),
-    sync: SyncClient(repo: repo, api: FakeSyncApi()),
-    deepLinks: MagicLinkDeepLinkStub(),
+    documentStore: LocalDocumentStore(limit: StorageBytes(5 * 1024 * 1024)),
   );
-  runApp(MaterialApp(home: CimientosHome(controller: controller)));
+  runApp(MaterialApp(home: PrimerProductoHome(controller: controller)));
 }

@@ -154,20 +154,40 @@ class PrimerProductoController {
 
   Future<void> archiveExcessKeeping(List<PetId> keep, {required int maxActive}) async {
     await ensureHousehold();
-    final roster = PetRoster(householdId: HouseholdId('h-pp'), maxActivePets: 4);
-    // Seed from DB names for UX path — tests drive roster directly when needed.
-    final useCase = PlanDowngradeArchiveUseCase(roster: roster);
-    // When roster empty, no-op safely for UI smoke.
     if (keep.isEmpty) {
       status = 'archive-noop';
       return;
     }
+    final roster = PetRoster(
+      householdId: HouseholdId('h-pp'),
+      maxActivePets: maxActive > 0 ? maxActive : 1,
+    );
+    final skeletons = await repo.petsFor(HouseholdId('h-pp'));
+    for (final skeleton in skeletons) {
+      final profile = await repo.getPetProfile(skeleton.id);
+      if (profile != null) {
+        roster.seedExisting(profile);
+      }
+    }
+    if (roster.activeCount == 0 && skeletons.isEmpty) {
+      status = 'archive-noop';
+      return;
+    }
+    final useCase = PlanDowngradeArchiveUseCase(roster: roster);
     try {
       useCase.run(
         keepActive: keep,
         newMaxActivePets: maxActive,
         actor: ParticipantId('p-pp'),
       );
+      for (final id in keep) {
+        await repo.setPetArchived(id, archived: false);
+      }
+      for (final skeleton in skeletons) {
+        if (!keep.any((k) => k.value == skeleton.id.value)) {
+          await repo.setPetArchived(skeleton.id, archived: true);
+        }
+      }
       status = 'archive-applied';
     } on PetQuotaExceededException {
       status = 'archive-quota-error';
