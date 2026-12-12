@@ -22,7 +22,10 @@ Things done and things left to do. Update this when finishing branches; use `roa
 2. *(done — Salud completa)*
 3. [ ] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.) — Depends on: Salud completa
    - Promoted from Backlog during Salud completa explore (2026-12-11)
-   - Incident↔Salud bridge to be decided in the Incidents explore (not in Salud completa unless owner promotes earlier)
+   - Incident↔Salud bridge decided in Incidents explore (INC-3=B optional also-save-to-Salud → ClinicalNote `note`)
+4. [ ] **Plan catalog admin + remote feature paywall flags** — admin-facing way to toggle which product features are paid vs free dynamically (server-driven catalog flags; clients honour on sync; no app-store release required for flag changes) — Depends on: remote PlanCatalog (done); preferably after Incidents explore lock
+   - Parked as Pending during Incidents explore (2026-12-11) as INC-PAY — **out of Incidents implementation slice**
+   - Related Backlog: D3 Web UI, D6 Real billing/IAP (this item is entitlement/flag admin, not store billing itself)
 
 ## Backlog
 Deferred from locked explore (D1–D7 and related outs):
