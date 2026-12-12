@@ -9,10 +9,12 @@ class PlanCatalogStore {
   PlanCatalogStore._(this._conn);
   final Connection _conn;
 
+  static const knownTierIds = {'free', 'family', 'familyAi', 'familyPlus'};
+
   static Future<PlanCatalogStore> attach(Connection conn) async {
     final store = PlanCatalogStore._(conn);
     await store._ensureSchema();
-    await store.seedFromDefaultsIfEmpty();
+    await store.ensureDefaultTiers();
     return store;
   }
 
@@ -37,15 +39,18 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
 
   Future<void> resetForTests() async {
     await _conn.execute('TRUNCATE plan_tiers');
-    await seedFromDefaultsIfEmpty();
+    await ensureDefaultTiers();
   }
 
-  Future<void> seedFromDefaultsIfEmpty() async {
-    final count = await _conn.execute('SELECT COUNT(*) FROM plan_tiers');
-    if ((count.first[0] as int) > 0) return;
+  /// Seed any missing O4=B tiers from defaults (idempotent). REQ-PLAN-002
+  Future<void> ensureDefaultTiers() async {
+    final existing = await _conn.execute('SELECT id FROM plan_tiers');
+    final have = {for (final row in existing) row[0] as String};
     final defaults = PlanCatalogService.defaultCatalog();
     for (final tier in defaults.tiers) {
-      await _upsertTier(tier, updatedBy: 'seed');
+      if (!have.contains(tier.id)) {
+        await _upsertTier(tier, updatedBy: 'seed');
+      }
     }
   }
 
@@ -56,6 +61,8 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
     );
     final tiers = <PlanTierConfig>[];
     for (final row in result) {
+      final id = row[0] as String;
+      if (!knownTierIds.contains(id)) continue;
       final featuresRaw = row[4];
       final features = featuresRaw is Map
           ? Map<String, bool>.from(
@@ -68,7 +75,7 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
             );
       tiers.add(
         PlanTierConfig(
-          id: row[0] as String,
+          id: id,
           maxSeats: row[1] as int,
           maxLocalDocumentBytes: row[2] as int,
           maxPets: row[3] as int,
@@ -88,9 +95,12 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
     required Map<String, bool> features,
     String? updatedBy,
   }) async {
-    assert(maxSeats > 0, 'pre: maxSeats');
-    assert(maxLocalDocumentBytes > 0, 'pre: maxLocalDocumentBytes');
-    assert(maxPets > 0, 'pre: maxPets');
+    if (!knownTierIds.contains(id)) {
+      throw ArgumentError('unknown_tier:$id');
+    }
+    if (maxSeats <= 0 || maxLocalDocumentBytes <= 0 || maxPets <= 0) {
+      throw ArgumentError('limits_must_be_positive');
+    }
     final sanitized = PlanCatalogService.sanitizeFeatures(features);
     final tier = PlanTierConfig(
       id: id,
@@ -105,6 +115,7 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
   }
 
   Future<void> _upsertTier(PlanTierConfig tier, {String? updatedBy}) async {
+    assert(knownTierIds.contains(tier.id), 'pre: known tier');
     await _conn.execute(
       Sql.named('''
 INSERT INTO plan_tiers (

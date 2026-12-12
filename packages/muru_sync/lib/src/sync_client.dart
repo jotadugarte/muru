@@ -112,13 +112,20 @@ class PlanCatalogJsonParser {
           features[key] = featuresRaw[key] == true;
         }
       }
+      final maxSeats = map['maxSeats'];
+      final maxBytes = map['maxLocalDocumentBytes'];
+      final maxPets = map['maxPets'];
+      if (maxSeats is! int || maxBytes is! int || maxPets is! int) {
+        throw FormatException(
+          'catalog tier $id missing maxSeats/maxLocalDocumentBytes/maxPets',
+        );
+      }
       out.add(
         CachedPlanTier(
           tier: PlanTier.values.firstWhere((e) => e.name == id),
-          maxSeats: map['maxSeats']! as int,
-          maxLocalDocumentBytes:
-              (map['maxLocalDocumentBytes'] as int?) ?? 5 * 1024 * 1024,
-          maxPets: (map['maxPets'] as int?) ?? 2,
+          maxSeats: maxSeats,
+          maxLocalDocumentBytes: maxBytes,
+          maxPets: maxPets,
           features: features,
         ),
       );

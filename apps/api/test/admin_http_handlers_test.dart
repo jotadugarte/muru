@@ -43,6 +43,41 @@ void main() {
     expect(result.status, 401);
   });
 
+  test('updateTier rejects unknown tier and non-positive limits', () async {
+    await store.adminAuth.createAdmin(
+      id: AdminUserId('adm-http-2'),
+      email: EmailAddress('http2@muru.test'),
+      password: 'http-secret2',
+    );
+    final login = await handlers.login(
+      email: 'http2@muru.test',
+      password: 'http-secret2',
+    );
+    final token = login.body['token']! as String;
+    final unknown = await handlers.updateTier(
+      bearerToken: token,
+      tierId: 'enterprise',
+      body: {
+        'maxSeats': 2,
+        'maxLocalDocumentBytes': 1024,
+        'maxPets': 1,
+        'features': {'ai': false, 'plusPermissions': false},
+      },
+    );
+    expect(unknown.status, 400);
+    final badLimits = await handlers.updateTier(
+      bearerToken: token,
+      tierId: 'free',
+      body: {
+        'maxSeats': 0,
+        'maxLocalDocumentBytes': 1024,
+        'maxPets': 1,
+        'features': {'ai': false, 'plusPermissions': false},
+      },
+    );
+    expect(badLimits.status, 400);
+  });
+
   test('login + updateTier succeeds [REQ-PLAN-002]', () async {
     await store.adminAuth.createAdmin(
       id: AdminUserId('adm-http'),

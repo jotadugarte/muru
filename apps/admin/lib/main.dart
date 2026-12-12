@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:muru_admin/catalog_console.dart';
 import 'package:muru_admin/admin_api.dart';
+import 'package:muru_admin/catalog_console.dart';
 
 void main() {
-  // Default to in-memory fake for local smoke; wire HTTP client in deploy env.
-  final controller = CatalogConsoleController(api: FakeAdminApiClient());
+  const apiBase = String.fromEnvironment(
+    'MURU_API_BASE',
+    defaultValue: 'http://localhost:8080',
+  );
+  final controller = CatalogConsoleController(
+    api: HttpAdminApiClient(baseUrl: apiBase),
+  );
   runApp(AdminApp(controller: controller));
 }

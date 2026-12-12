@@ -60,6 +60,12 @@ class AdminHttpHandlers {
         featuresRaw is! Map) {
       return (status: 400, body: {'error': 'invalid_body'});
     }
+    if (!PlanCatalogStore.knownTierIds.contains(tierId)) {
+      return (status: 400, body: {'error': 'unknown_tier'});
+    }
+    if (maxSeats <= 0 || maxBytes <= 0 || maxPets <= 0) {
+      return (status: 400, body: {'error': 'limits_must_be_positive'});
+    }
     final features = <String, bool>{
       for (final e in featuresRaw.entries) '${e.key}': e.value == true,
     };

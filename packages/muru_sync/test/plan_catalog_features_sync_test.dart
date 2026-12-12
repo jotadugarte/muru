@@ -5,6 +5,21 @@ import 'package:test/test.dart';
 
 /// REQ-PLAN-001…003 / FC-C1 — catalog parse + stale snapshot
 void main() {
+  test('rejects catalog JSON missing required limit fields', () {
+    expect(
+      () => PlanCatalogJsonParser.parse({
+        'tiers': [
+          {
+            'id': 'free',
+            'maxSeats': 2,
+            'features': {'ai': false, 'plusPermissions': false},
+          },
+        ],
+      }),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('parses API catalog JSON into CachedPlanTier with features', () {
     final tiers = PlanCatalogJsonParser.parse({
       'tiers': [

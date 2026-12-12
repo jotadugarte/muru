@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
 /// Admin API port for Flutter Web console. REQ-ADMIN-001 / REQ-PLAN-002
 class AdminTierDraft {
   AdminTierDraft({
@@ -123,5 +127,70 @@ class FakeAdminApiClient implements AdminApiClient {
     final idx = tiers.indexWhere((t) => t.id == tier.id);
     assert(idx >= 0, 'pre: known tier');
     tiers[idx] = tier;
+  }
+}
+
+/// Real HTTP client for Dart Frog admin + public catalog. REQ-ADMIN-001
+class HttpAdminApiClient implements AdminApiClient {
+  HttpAdminApiClient({
+    required this.baseUrl,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _client;
+
+  Uri _uri(String path) => Uri.parse('$baseUrl$path');
+
+  @override
+  Future<String> login({
+    required String email,
+    required String password,
+  }) async {
+    assert(email.isNotEmpty, 'pre: email');
+    final response = await _client.post(
+      _uri('/admin/login'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({'email': email, 'password': password}),
+    );
+    if (response.statusCode != 200) {
+      throw StateError('invalid_credentials');
+    }
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final token = body['token'] as String?;
+    if (token == null || token.isEmpty) {
+      throw StateError('missing_token');
+    }
+    return token;
+  }
+
+  @override
+  Future<List<AdminTierDraft>> fetchCatalog() async {
+    final response = await _client.get(_uri('/plan/catalog'));
+    if (response.statusCode != 200) {
+      throw StateError('catalog_fetch_failed');
+    }
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final tiers = body['tiers'] as List<dynamic>;
+    return [
+      for (final raw in tiers)
+        AdminTierDraft.fromJson(Map<String, Object?>.from(raw as Map)),
+    ];
+  }
+
+  @override
+  Future<void> saveTier(AdminTierDraft tier, {required String token}) async {
+    assert(token.isNotEmpty, 'pre: token');
+    final response = await _client.put(
+      _uri('/admin/plan/tiers/${tier.id}'),
+      headers: {
+        'content-type': 'application/json',
+        'authorization': 'Bearer $token',
+      },
+      body: jsonEncode(tier.toJson()),
+    );
+    if (response.statusCode != 200) {
+      throw StateError('save_failed');
+    }
   }
 }
