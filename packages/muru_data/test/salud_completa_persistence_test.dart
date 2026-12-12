@@ -20,7 +20,7 @@ PetProfile _pet(String id) => PetProfile(
       preferredWeightUnit: WeightUnit.lb,
     );
 
-/// Salud completa Drift persistence
+/// REQ-SAL-002…008 / REQ-SYNC-003 — Salud completa Drift persistence
 void main() {
   late MuruDatabase db;
   late CimientosRepository repo;
