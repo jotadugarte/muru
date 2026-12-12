@@ -112,6 +112,11 @@ class CimientosRepository {
 
   Future<void> upsertPetProfile(PetProfile pet, {required DateTime writtenAt}) async {
     assert(pet.name.isNotEmpty, 'pre: name');
+    final existing =
+        await (db.select(db.pets)..where((t) => t.id.equals(pet.id.value))).getSingleOrNull();
+    if (existing != null && writtenAt.isBefore(existing.writtenAt.toUtc())) {
+      return; // LWW keep existing
+    }
     await db.into(db.pets).insertOnConflictUpdate(
           PetsCompanion.insert(
             id: pet.id.value,

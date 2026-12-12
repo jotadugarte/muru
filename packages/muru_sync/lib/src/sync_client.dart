@@ -101,14 +101,35 @@ class SyncClient {
   Future<void> pullRemote() async {
     final rows = await api.pull(afterRevision: _cursor);
     for (final row in rows) {
-      if (row['entityType'] == 'pet') {
-        final payload = Map<String, Object?>.from(row['payload']! as Map);
-        final writtenAt = DateTime.parse(row['writtenAt']! as String).toUtc();
-        await repo.upsertPet(
-          petId: PetId(row['entityId']! as String),
-          householdId: HouseholdId(payload['householdId']! as String),
-          species: SpeciesCode(payload['species']! as String),
-          name: payload['name']! as String,
+      final type = row['entityType'] as String?;
+      final payload = Map<String, Object?>.from(row['payload']! as Map);
+      final writtenAt = DateTime.parse(row['writtenAt']! as String).toUtc();
+      final entityId = row['entityId']! as String;
+      if (type == SyncEntityTypes.pet) {
+        // Prefer full profile when payload carries Primer producto fields.
+        if (payload.containsKey('physique') || payload.containsKey('archived')) {
+          await repo.upsertSyncEntity(
+            entityType: SyncEntityTypes.pet,
+            entityId: entityId,
+            payload: payload,
+            writtenAt: writtenAt,
+          );
+        } else {
+          await repo.upsertPet(
+            petId: PetId(entityId),
+            householdId: HouseholdId(payload['householdId']! as String),
+            species: SpeciesCode(payload['species']! as String),
+            name: payload['name']! as String,
+            writtenAt: writtenAt,
+          );
+        }
+      } else if (type != null &&
+          SyncEntityTypes.primerProductoStructured.contains(type) &&
+          type != SyncEntityTypes.pet) {
+        await repo.upsertSyncEntity(
+          entityType: type,
+          entityId: entityId,
+          payload: payload,
           writtenAt: writtenAt,
         );
       }
@@ -116,6 +137,111 @@ class SyncClient {
       if (rev is int && rev > _cursor) {
         _cursor = rev;
       }
+    }
+  }
+
+  /// Push Primer producto structured entities for a household. REQ-SYNC-002
+  Future<void> pushPrimerProducto(HouseholdId householdId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = <Map<String, Object?>>[];
+    final pets = await repo.petsFor(householdId);
+    for (final skeleton in pets) {
+      final profile = await repo.getPetProfile(skeleton.id);
+      if (profile != null) {
+        rows.add({
+          'entityType': SyncEntityTypes.pet,
+          'entityId': profile.id.value,
+          'payload': {
+            'householdId': profile.householdId.value,
+            'species': profile.species.value,
+            'name': profile.name,
+            'physique': profile.physique,
+            'ageLabel': profile.ageLabel,
+            'personality': profile.personality,
+            'likes': profile.likes,
+            'fears': profile.fears,
+            'treatsToysFood': profile.treatsToysFood,
+            'careInstructions': profile.careInstructions,
+            'medicalNotes': profile.medicalNotes,
+            'photoPath': profile.photo.path,
+            'archived': profile.archived,
+          },
+          'writtenAt': now,
+        });
+        for (final schedule in await repo.feedingSchedulesFor(profile.id)) {
+          rows.add({
+            'entityType': SyncEntityTypes.feedingSchedule,
+            'entityId': schedule.id.value,
+            'payload': {
+              'petId': schedule.petId.value,
+              'label': schedule.label,
+              'portionValue': schedule.portion.value,
+              'portionUnit': schedule.portion.unit,
+            },
+            'writtenAt': now,
+          });
+        }
+        for (final med in await repo.medicationsFor(profile.id)) {
+          rows.add({
+            'entityType': SyncEntityTypes.medication,
+            'entityId': med.id.value,
+            'payload': {
+              'petId': med.petId.value,
+              'name': med.name,
+              'doseText': med.doseText,
+            },
+            'writtenAt': now,
+          });
+        }
+        for (final v in await repo.vaccinesFor(profile.id)) {
+          rows.add({
+            'entityType': SyncEntityTypes.vaccine,
+            'entityId': v.id.value,
+            'payload': {
+              'petId': v.petId.value,
+              'name': v.name,
+              'dueAt': v.dueAt.toIso8601String(),
+            },
+            'writtenAt': now,
+          });
+        }
+        for (final doc in await repo.documentsFor(profile.id)) {
+          rows.add({
+            'entityType': SyncEntityTypes.localDocumentMeta,
+            'entityId': doc.id.value,
+            'payload': {
+              'petId': doc.petId.value,
+              'mimeType': doc.mimeType.name,
+              'path': doc.path.value,
+              'sizeBytes': doc.size.value,
+              'kind': doc.kind.name,
+            },
+            'writtenAt': now,
+          });
+        }
+      }
+    }
+    for (final event in await repo.calendarEventsForHousehold(householdId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.calendarEvent,
+        'entityId': event.id.value,
+        'payload': {
+          'householdId': event.householdId.value,
+          'petId': event.petId?.value,
+          'kind': event.kind.name,
+          'title': event.title,
+          'startsAt': event.startsAt.toIso8601String(),
+          'status': event.status.name,
+          'externalGoogleId': event.externalGoogleId,
+          'externalAppleId': event.externalAppleId,
+        },
+        'writtenAt': now,
+      });
+    }
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(rows);
     }
   }
 
