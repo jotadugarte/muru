@@ -83,6 +83,12 @@
 
 ### Plan catalog
 - **REQ-PLAN-001:** Four configurable tiers from remote catalog; offline clients use last cached snapshot (not fail-closed).
+- **REQ-PLAN-002:** Plan catalog is mutable in PostgreSQL (seeded from former hard-coded defaults). Public `GET` plan catalog reads the DB without AdminUser auth. Admin write APIs update tier feature flags and numeric limits (`maxSeats`, `maxLocalDocumentBytes`, `maxPets`) — PAY-4=A, PAY-6=A, RISK-MAXPETS.
+- **REQ-PLAN-003:** Closed feature-key vocabulary for v1 is `{ai, plusPermissions}`. For keyed modules, a missing key in a valid catalog snapshot means the feature is off (false). Modules with no key in the vocabulary remain ungated (Salud FC-S3=A; Incidents INC-5d=A). The obsolete always-true `pets` stub is not part of the closed vocabulary — PAY-3=A, PAY-8=A.
+- **REQ-PLAN-004:** When a keyed feature flag becomes false, clients soft-gate: hide/disable entry to that surface and retain user data (no delete). Seat/pet/doc limit shrinks reuse existing archive-on-downgrade / doc-ceiling rules (REQ-PET-003, REQ-DOC-001). Clients observe catalog changes after the next successful sync; FC-C1 keeps the last snapshot if fetch fails — PAY-7=A.
+
+### Admin
+- **REQ-ADMIN-001:** Catalog mutation requires an **AdminUser** (ops operator), authenticated with email + password (hashed server-side). Household User / Dueño credentials must not authorize global catalog writes. First AdminUser is created via migration/env seed (RISK-BOOTSTRAP). Flutter Web ops console lives at `apps/admin` (catalog editor MVP only; no audit UI / admin RBAC screens) — PAY-5=B, PAY-5b=B, PAY-1=B, PAY-1b=A, PAY-2=A.
 
 
 ### Incidents
