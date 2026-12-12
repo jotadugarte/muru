@@ -172,29 +172,39 @@ class SyncClient {
     final profile = await repo.getPetProfile(petId);
     final petAt = await repo.petWrittenAt(petId);
     if (profile == null || petAt == null) return const [];
-    final rows = <Map<String, Object?>>[
-      {
-        'entityType': SyncEntityTypes.pet,
-        'entityId': profile.id.value,
-        'payload': {
-          'householdId': profile.householdId.value,
-          'species': profile.species.value,
-          'name': profile.name,
-          'physique': profile.physique,
-          'ageLabel': profile.ageLabel,
-          'personality': profile.personality,
-          'likes': profile.likes,
-          'fears': profile.fears,
-          'treatsToysFood': profile.treatsToysFood,
-          'careInstructions': profile.careInstructions,
-          'medicalNotes': profile.medicalNotes,
-          'photoPath': profile.photo.path,
-          'archived': profile.archived,
-        },
-        'writtenAt': petAt.toIso8601String(),
-      },
+    return [
+      _petPushRow(profile, petAt),
+      ...await _feedingPushRows(profile.id),
+      ...await _saludAndDocPushRows(profile.id),
     ];
-    for (final item in await repo.feedingSchedulesWithWrittenAt(profile.id)) {
+  }
+
+  Map<String, Object?> _petPushRow(PetProfile profile, DateTime petAt) {
+    return {
+      'entityType': SyncEntityTypes.pet,
+      'entityId': profile.id.value,
+      'payload': {
+        'householdId': profile.householdId.value,
+        'species': profile.species.value,
+        'name': profile.name,
+        'physique': profile.physique,
+        'ageLabel': profile.ageLabel,
+        'personality': profile.personality,
+        'likes': profile.likes,
+        'fears': profile.fears,
+        'treatsToysFood': profile.treatsToysFood,
+        'careInstructions': profile.careInstructions,
+        'medicalNotes': profile.medicalNotes,
+        'photoPath': profile.photo.path,
+        'archived': profile.archived,
+      },
+      'writtenAt': petAt.toIso8601String(),
+    };
+  }
+
+  Future<List<Map<String, Object?>>> _feedingPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    for (final item in await repo.feedingSchedulesWithWrittenAt(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.feedingSchedule,
         'entityId': item.schedule.id.value,
@@ -207,7 +217,7 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
-    for (final item in await repo.feedingLogsForPet(profile.id)) {
+    for (final item in await repo.feedingLogsForPet(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.feedingLog,
         'entityId': item.id,
@@ -222,7 +232,12 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
-    for (final item in await repo.medicationsWithWrittenAt(profile.id)) {
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _saludAndDocPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    for (final item in await repo.medicationsWithWrittenAt(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.medication,
         'entityId': item.med.id.value,
@@ -234,7 +249,7 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
-    for (final item in await repo.vaccinesWithWrittenAt(profile.id)) {
+    for (final item in await repo.vaccinesWithWrittenAt(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.vaccine,
         'entityId': item.vaccine.id.value,
@@ -246,7 +261,7 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
-    for (final item in await repo.documentsWithWrittenAt(profile.id)) {
+    for (final item in await repo.documentsWithWrittenAt(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.localDocumentMeta,
         'entityId': item.doc.id.value,
