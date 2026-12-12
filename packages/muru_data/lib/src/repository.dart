@@ -9,12 +9,23 @@ class CachedPlanTier {
     required this.tier,
     required this.maxSeats,
     this.maxLocalDocumentBytes = 5 * 1024 * 1024,
-  });
+    this.maxPets = 2,
+    Map<String, bool>? features,
+  }) : features = Map<String, bool>.unmodifiable(features ?? const {});
   final PlanTier tier;
   final int maxSeats;
 
   /// Plan local-doc byte ceiling (FC-C1 / REQ-DOC-001). Default is Free smoke.
   final int maxLocalDocumentBytes;
+
+  /// Remote active-pet quota (REQ-PLAN-002 / RISK-MAXPETS).
+  final int maxPets;
+
+  /// Closed feature map from catalog (REQ-PLAN-003).
+  final Map<String, bool> features;
+
+  PlanFeatureEntitlements entitlements() =>
+      PlanFeatureEntitlements(features: features);
 }
 
 class HouseholdRecord {
@@ -622,6 +633,8 @@ class CimientosRepository {
                 tier: t.tier.name,
                 maxSeats: t.maxSeats,
                 maxLocalDocumentBytes: Value(t.maxLocalDocumentBytes),
+                maxPets: Value(t.maxPets),
+                featuresJson: Value(jsonEncode(t.features)),
                 cachedAt: now,
               ),
             );
@@ -637,8 +650,19 @@ class CimientosRepository {
           tier: PlanTier.values.firstWhere((e) => e.name == row.tier),
           maxSeats: row.maxSeats,
           maxLocalDocumentBytes: row.maxLocalDocumentBytes,
+          maxPets: row.maxPets,
+          features: _decodeFeatures(row.featuresJson),
         ),
     ];
+  }
+
+  Map<String, bool> _decodeFeatures(String raw) {
+    if (raw.trim().isEmpty) return const {};
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return const {};
+    return {
+      for (final e in decoded.entries) '${e.key}': e.value == true,
+    };
   }
 
   /// Local document byte limit from cached Free tier (FC-C1). REQ-DOC-001

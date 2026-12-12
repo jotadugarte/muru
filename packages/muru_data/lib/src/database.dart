@@ -30,7 +30,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +81,10 @@ class MuruDatabase extends _$MuruDatabase {
           }
           if (from < 5) {
             await m.createTable(incidentRows);
+          }
+          if (from < 6) {
+            await m.addColumn(planCatalogCache, planCatalogCache.maxPets);
+            await m.addColumn(planCatalogCache, planCatalogCache.featuresJson);
           }
         },
       );

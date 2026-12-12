@@ -215,6 +215,9 @@ class PlanCatalogCache extends Table {
   IntColumn get maxSeats => integer()();
   IntColumn get maxLocalDocumentBytes =>
       integer().withDefault(const Constant(5242880))();
+  IntColumn get maxPets => integer().withDefault(const Constant(2))();
+  TextColumn get featuresJson =>
+      text().withDefault(const Constant('{}'))();
   DateTimeColumn get cachedAt => dateTime()();
 
   @override
