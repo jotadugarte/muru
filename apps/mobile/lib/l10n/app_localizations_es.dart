@@ -83,4 +83,56 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get attachPhotoMeta => 'Adjuntar metadatos de foto';
+
+  @override
+  String get appTitleCareTasks => 'Müru · Tareas de cuidado';
+
+  @override
+  String get completeCareTask => 'Completar tarea';
+
+  @override
+  String get appTitleHistory => 'Müru · Historial';
+
+  @override
+  String get historyClinicalFilter => 'Filtro clínico';
+
+  @override
+  String get historyShortcutWeight => 'Abrir peso';
+
+  @override
+  String get historyShortcutLabs => 'Abrir labs';
+
+  @override
+  String get historyEntryCount => 'Entradas';
+
+  @override
+  String get appTitleExpenses => 'Müru · Gastos';
+
+  @override
+  String get openHousehold => 'Abrir hogar';
+
+  @override
+  String get setHouseholdCurrency => 'Definir moneda del hogar';
+
+  @override
+  String get saveExpense => 'Guardar gasto compartido';
+
+  @override
+  String get appTitleServices => 'Müru · Servicios';
+
+  @override
+  String get servicesNoMarketplaceCopy =>
+      'Solo contactos y citas — sin reservas en la app.';
+
+  @override
+  String get saveServiceContact => 'Guardar contacto';
+
+  @override
+  String get openBookingUrl => 'Abrir URL de reserva';
+
+  @override
+  String get saveServiceAppointment => 'Guardar cita';
+
+  @override
+  String get attemptInAppBooking => 'Intentar reserva en la app';
 }

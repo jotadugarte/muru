@@ -247,6 +247,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Attach photo metadata'**
   String get attachPhotoMeta;
+
+  /// No description provided for @appTitleCareTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · Care tasks'**
+  String get appTitleCareTasks;
+
+  /// No description provided for @completeCareTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete care task'**
+  String get completeCareTask;
+
+  /// No description provided for @appTitleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · History'**
+  String get appTitleHistory;
+
+  /// No description provided for @historyClinicalFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinical filter'**
+  String get historyClinicalFilter;
+
+  /// No description provided for @historyShortcutWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Open weight'**
+  String get historyShortcutWeight;
+
+  /// No description provided for @historyShortcutLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Open labs'**
+  String get historyShortcutLabs;
+
+  /// No description provided for @historyEntryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries'**
+  String get historyEntryCount;
+
+  /// No description provided for @appTitleExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · Expenses'**
+  String get appTitleExpenses;
+
+  /// No description provided for @openHousehold.
+  ///
+  /// In en, this message translates to:
+  /// **'Open household'**
+  String get openHousehold;
+
+  /// No description provided for @setHouseholdCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Set household currency'**
+  String get setHouseholdCurrency;
+
+  /// No description provided for @saveExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Save shared expense'**
+  String get saveExpense;
+
+  /// No description provided for @appTitleServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · Services'**
+  String get appTitleServices;
+
+  /// No description provided for @servicesNoMarketplaceCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts and appointments only — no in-app booking.'**
+  String get servicesNoMarketplaceCopy;
+
+  /// No description provided for @saveServiceContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Save contact'**
+  String get saveServiceContact;
+
+  /// No description provided for @openBookingUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Open booking URL'**
+  String get openBookingUrl;
+
+  /// No description provided for @saveServiceAppointment.
+  ///
+  /// In en, this message translates to:
+  /// **'Save appointment'**
+  String get saveServiceAppointment;
+
+  /// No description provided for @attemptInAppBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt in-app booking'**
+  String get attemptInAppBooking;
 }
 
 class _AppLocalizationsDelegate

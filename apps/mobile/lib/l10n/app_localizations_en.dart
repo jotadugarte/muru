@@ -83,4 +83,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attachPhotoMeta => 'Attach photo metadata';
+
+  @override
+  String get appTitleCareTasks => 'Müru · Care tasks';
+
+  @override
+  String get completeCareTask => 'Complete care task';
+
+  @override
+  String get appTitleHistory => 'Müru · History';
+
+  @override
+  String get historyClinicalFilter => 'Clinical filter';
+
+  @override
+  String get historyShortcutWeight => 'Open weight';
+
+  @override
+  String get historyShortcutLabs => 'Open labs';
+
+  @override
+  String get historyEntryCount => 'Entries';
+
+  @override
+  String get appTitleExpenses => 'Müru · Expenses';
+
+  @override
+  String get openHousehold => 'Open household';
+
+  @override
+  String get setHouseholdCurrency => 'Set household currency';
+
+  @override
+  String get saveExpense => 'Save shared expense';
+
+  @override
+  String get appTitleServices => 'Müru · Services';
+
+  @override
+  String get servicesNoMarketplaceCopy =>
+      'Contacts and appointments only — no in-app booking.';
+
+  @override
+  String get saveServiceContact => 'Save contact';
+
+  @override
+  String get openBookingUrl => 'Open booking URL';
+
+  @override
+  String get saveServiceAppointment => 'Save appointment';
+
+  @override
+  String get attemptInAppBooking => 'Attempt in-app booking';
 }

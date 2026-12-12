@@ -24,5 +24,22 @@
   "otherNoteLabel": "Other note",
   "markDidNotEat": "Mark did not eat",
   "needOtherNote": "Other requires a note",
-  "attachPhotoMeta": "Attach photo metadata"
+  "attachPhotoMeta": "Attach photo metadata",
+  "appTitleCareTasks": "Müru · Care tasks",
+  "completeCareTask": "Complete care task",
+  "appTitleHistory": "Müru · History",
+  "historyClinicalFilter": "Clinical filter",
+  "historyShortcutWeight": "Open weight",
+  "historyShortcutLabs": "Open labs",
+  "historyEntryCount": "Entries",
+  "appTitleExpenses": "Müru · Expenses",
+  "openHousehold": "Open household",
+  "setHouseholdCurrency": "Set household currency",
+  "saveExpense": "Save shared expense",
+  "appTitleServices": "Müru · Services",
+  "servicesNoMarketplaceCopy": "Contacts and appointments only — no in-app booking.",
+  "saveServiceContact": "Save contact",
+  "openBookingUrl": "Open booking URL",
+  "saveServiceAppointment": "Save appointment",
+  "attemptInAppBooking": "Attempt in-app booking"
 }

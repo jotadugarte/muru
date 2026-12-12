@@ -24,5 +24,22 @@
   "otherNoteLabel": "Nota para otro",
   "markDidNotEat": "Marcar no comió",
   "needOtherNote": "Otro requiere una nota",
-  "attachPhotoMeta": "Adjuntar metadatos de foto"
+  "attachPhotoMeta": "Adjuntar metadatos de foto",
+  "appTitleCareTasks": "Müru · Tareas de cuidado",
+  "completeCareTask": "Completar tarea",
+  "appTitleHistory": "Müru · Historial",
+  "historyClinicalFilter": "Filtro clínico",
+  "historyShortcutWeight": "Abrir peso",
+  "historyShortcutLabs": "Abrir labs",
+  "historyEntryCount": "Entradas",
+  "appTitleExpenses": "Müru · Gastos",
+  "openHousehold": "Abrir hogar",
+  "setHouseholdCurrency": "Definir moneda del hogar",
+  "saveExpense": "Guardar gasto compartido",
+  "appTitleServices": "Müru · Servicios",
+  "servicesNoMarketplaceCopy": "Solo contactos y citas — sin reservas en la app.",
+  "saveServiceContact": "Guardar contacto",
+  "openBookingUrl": "Abrir URL de reserva",
+  "saveServiceAppointment": "Guardar cita",
+  "attemptInAppBooking": "Intentar reserva en la app"
 }
