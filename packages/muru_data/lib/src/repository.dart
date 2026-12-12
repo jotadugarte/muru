@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:muru_domain/muru_domain.dart';
 
@@ -135,6 +136,7 @@ class CimientosRepository {
       medicalNotes: Value(pet.medicalNotes),
       photoPath: Value(pet.photo.path),
       archived: Value(pet.archived),
+      preferredWeightUnit: Value(pet.preferredWeightUnit.name),
       writtenAt: at,
     );
     await db.into(db.pets).insert(
@@ -165,6 +167,10 @@ class CimientosRepository {
       medicalNotes: row.medicalNotes,
       photo: PhotoRef(row.photoPath),
       archived: row.archived,
+      preferredWeightUnit: WeightUnit.values.firstWhere(
+        (e) => e.name == row.preferredWeightUnit,
+        orElse: () => WeightUnit.kg,
+      ),
     );
   }
 
@@ -325,12 +331,7 @@ class CimientosRepository {
     return [
       for (final row in rows)
         (
-          med: ActiveMedication(
-            id: MedicationId(row.id),
-            petId: PetId(row.petId),
-            name: row.name,
-            doseText: row.doseText,
-          ),
+          med: _medFromRow(row),
           writtenAt: row.writtenAt.toUtc(),
         ),
     ];
@@ -344,12 +345,7 @@ class CimientosRepository {
     return [
       for (final row in rows)
         (
-          vaccine: VaccineRecord(
-            id: VaccineRecordId(row.id),
-            petId: PetId(row.petId),
-            name: row.name,
-            dueAt: row.dueAt.toUtc(),
-          ),
+          vaccine: _vaccineFromRow(row),
           writtenAt: row.writtenAt.toUtc(),
         ),
     ];
@@ -397,6 +393,7 @@ class CimientosRepository {
             linkedMedicationId: row.linkedMedicationId == null
                 ? null
                 : MedicationId(row.linkedMedicationId!),
+            linkedTreatmentPlanId: row.linkedTreatmentPlanId,
             externalGoogleId: row.externalGoogleId,
             externalAppleId: row.externalAppleId,
           ),
@@ -419,6 +416,7 @@ class CimientosRepository {
       startsAt: event.startsAt.toUtc(),
       status: event.status.name,
       linkedMedicationId: Value(event.linkedMedicationId?.value),
+      linkedTreatmentPlanId: Value(event.linkedTreatmentPlanId),
       externalGoogleId: Value(event.externalGoogleId),
       externalAppleId: Value(event.externalAppleId),
       writtenAt: at,
@@ -449,6 +447,7 @@ class CimientosRepository {
           linkedMedicationId: row.linkedMedicationId == null
               ? null
               : MedicationId(row.linkedMedicationId!),
+          linkedTreatmentPlanId: row.linkedTreatmentPlanId,
           externalGoogleId: row.externalGoogleId,
           externalAppleId: row.externalAppleId,
         ),
@@ -465,6 +464,10 @@ class CimientosRepository {
       petId: med.petId.value,
       name: med.name,
       doseText: med.doseText,
+      status: Value(med.status.name),
+      startedAt: Value(med.startedAt?.toUtc()),
+      endedAt: Value(med.endedAt?.toUtc()),
+      note: Value(med.note),
       writtenAt: at,
     );
     await db.into(db.medications).insert(
@@ -482,12 +485,7 @@ class CimientosRepository {
         .get();
     return [
       for (final row in rows)
-        ActiveMedication(
-          id: MedicationId(row.id),
-          petId: PetId(row.petId),
-          name: row.name,
-          doseText: row.doseText,
-        ),
+        _medFromRow(row),
     ];
   }
 
@@ -501,6 +499,8 @@ class CimientosRepository {
       petId: vaccine.petId.value,
       name: vaccine.name,
       dueAt: vaccine.dueAt.toUtc(),
+      status: Value(vaccine.status.name),
+      appliedAt: Value(vaccine.appliedAt?.toUtc()),
       writtenAt: at,
     );
     await db.into(db.vaccines).insert(
@@ -517,12 +517,7 @@ class CimientosRepository {
         await (db.select(db.vaccines)..where((t) => t.petId.equals(petId.value))).get();
     return [
       for (final row in rows)
-        VaccineRecord(
-          id: VaccineRecordId(row.id),
-          petId: PetId(row.petId),
-          name: row.name,
-          dueAt: row.dueAt.toUtc(),
-        ),
+        _vaccineFromRow(row),
     ];
   }
 
@@ -766,6 +761,14 @@ class CimientosRepository {
         await _upsertSyncedVaccine(entityId, payload, writtenAt);
       case 'local_document_meta':
         await _upsertSyncedDocumentMeta(entityId, payload, writtenAt);
+      case 'weight_entry':
+        await _upsertSyncedWeightEntry(entityId, payload, writtenAt);
+      case 'clinical_note':
+        await _upsertSyncedClinicalNote(entityId, payload, writtenAt);
+      case 'lab_result':
+        await _upsertSyncedLabResult(entityId, payload, writtenAt);
+      case 'treatment_plan':
+        await _upsertSyncedTreatmentPlan(entityId, payload, writtenAt);
       case 'pet_skeleton':
         await upsertPet(
           petId: PetId(entityId),
@@ -800,6 +803,10 @@ class CimientosRepository {
         medicalNotes: (payload['medicalNotes'] as String?) ?? '',
         photo: PhotoRef((payload['photoPath'] as String?) ?? ''),
         archived: (payload['archived'] as bool?) ?? false,
+        preferredWeightUnit: WeightUnit.values.firstWhere(
+          (e) => e.name == (payload['preferredWeightUnit'] as String? ?? 'kg'),
+          orElse: () => WeightUnit.kg,
+        ),
       ),
       writtenAt: writtenAt,
     );
@@ -860,6 +867,7 @@ class CimientosRepository {
         linkedMedicationId: payload['linkedMedicationId'] == null
             ? null
             : MedicationId(payload['linkedMedicationId']! as String),
+        linkedTreatmentPlanId: payload['linkedTreatmentPlanId'] as String?,
         externalGoogleId: payload['externalGoogleId'] as String?,
         externalAppleId: payload['externalAppleId'] as String?,
       ),
@@ -878,6 +886,17 @@ class CimientosRepository {
         petId: PetId(payload['petId']! as String),
         name: payload['name']! as String,
         doseText: payload['doseText']! as String,
+        status: MedicationStatus.values.firstWhere(
+          (e) => e.name == (payload['status'] as String? ?? 'active'),
+          orElse: () => MedicationStatus.active,
+        ),
+        startedAt: payload['startedAt'] == null
+            ? null
+            : DateTime.parse(payload['startedAt']! as String),
+        endedAt: payload['endedAt'] == null
+            ? null
+            : DateTime.parse(payload['endedAt']! as String),
+        note: payload['note'] as String?,
       ),
       writtenAt: writtenAt,
     );
@@ -894,6 +913,13 @@ class CimientosRepository {
         petId: PetId(payload['petId']! as String),
         name: payload['name']! as String,
         dueAt: DateTime.parse(payload['dueAt']! as String),
+        status: VaccineStatus.values.firstWhere(
+          (e) => e.name == (payload['status'] as String? ?? 'scheduled'),
+          orElse: () => VaccineStatus.scheduled,
+        ),
+        appliedAt: payload['appliedAt'] == null
+            ? null
+            : DateTime.parse(payload['appliedAt']! as String),
       ),
       writtenAt: writtenAt,
     );
@@ -913,6 +939,406 @@ class CimientosRepository {
         size: StorageBytes(payload['sizeBytes']! as int),
         kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
       ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  ActiveMedication _medFromRow(Medication row) {
+    return ActiveMedication(
+      id: MedicationId(row.id),
+      petId: PetId(row.petId),
+      name: row.name,
+      doseText: row.doseText,
+      status: MedicationStatus.values.firstWhere(
+        (e) => e.name == row.status,
+        orElse: () => MedicationStatus.active,
+      ),
+      startedAt: row.startedAt?.toUtc(),
+      endedAt: row.endedAt?.toUtc(),
+      note: row.note,
+    );
+  }
+
+  VaccineRecord _vaccineFromRow(Vaccine row) {
+    return VaccineRecord(
+      id: VaccineRecordId(row.id),
+      petId: PetId(row.petId),
+      name: row.name,
+      dueAt: row.dueAt.toUtc(),
+      status: VaccineStatus.values.firstWhere(
+        (e) => e.name == row.status,
+        orElse: () => VaccineStatus.scheduled,
+      ),
+      appliedAt: row.appliedAt?.toUtc(),
+    );
+  }
+
+  Future<void> saveWeightEntry(WeightEntry entry, {DateTime? writtenAt}) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final row = WeightEntryRowsCompanion.insert(
+      id: entry.id.value,
+      petId: entry.petId.value,
+      value: entry.amount.value,
+      unit: entry.amount.unit.name,
+      recordedAt: entry.recordedAt.toUtc(),
+      writtenAt: at,
+    );
+    await db.into(db.weightEntryRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+  }
+
+  Future<List<WeightEntry>> weightEntriesFor(PetId petId) async {
+    final rows = await (db.select(db.weightEntryRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        WeightEntry(
+          id: WeightEntryId(row.id),
+          petId: PetId(row.petId),
+          amount: WeightAmount(
+            value: row.value,
+            unit: WeightUnit.values.firstWhere((e) => e.name == row.unit),
+          ),
+          recordedAt: row.recordedAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<List<({WeightEntry entry, DateTime writtenAt})>> weightEntriesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.weightEntryRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          entry: WeightEntry(
+            id: WeightEntryId(row.id),
+            petId: PetId(row.petId),
+            amount: WeightAmount(
+              value: row.value,
+              unit: WeightUnit.values.firstWhere((e) => e.name == row.unit),
+            ),
+            recordedAt: row.recordedAt.toUtc(),
+          ),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<void> saveClinicalNote(ClinicalNote note, {DateTime? writtenAt}) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final row = ClinicalNoteRowsCompanion.insert(
+      id: note.id.value,
+      petId: note.petId.value,
+      authorId: note.author.value,
+      label: note.label.name,
+      title: Value(note.title),
+      body: note.body,
+      recordedAt: note.recordedAt.toUtc(),
+      linkedEventId: Value(note.linkedEventId?.value),
+      linkedLabResultId: Value(note.linkedLabResultId?.value),
+      writtenAt: at,
+    );
+    await db.into(db.clinicalNoteRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+  }
+
+  Future<List<ClinicalNote>> clinicalNotesFor(PetId petId) async {
+    final rows = await (db.select(db.clinicalNoteRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [for (final row in rows) _clinicalFromRow(row)];
+  }
+
+  Future<List<({ClinicalNote note, DateTime writtenAt})>> clinicalNotesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.clinicalNoteRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (note: _clinicalFromRow(row), writtenAt: row.writtenAt.toUtc()),
+    ];
+  }
+
+  ClinicalNote _clinicalFromRow(ClinicalNoteRow row) {
+    return ClinicalNote(
+      id: ClinicalNoteId(row.id),
+      petId: PetId(row.petId),
+      author: ParticipantId(row.authorId),
+      label: ClinicalNoteLabel.values.firstWhere((e) => e.name == row.label),
+      title: row.title,
+      body: row.body,
+      recordedAt: row.recordedAt.toUtc(),
+      linkedEventId:
+          row.linkedEventId == null ? null : CalendarEventId(row.linkedEventId!),
+      linkedLabResultId: row.linkedLabResultId == null
+          ? null
+          : LabResultId(row.linkedLabResultId!),
+    );
+  }
+
+  Future<void> saveLabResult(LabResult lab, {DateTime? writtenAt}) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final analytes = [
+      for (final a in lab.analytes)
+        {
+          'name': a.name,
+          'valueText': a.valueText,
+          'unitText': a.unitText,
+          'note': a.note,
+        },
+    ];
+    final row = LabResultRowsCompanion.insert(
+      id: lab.id.value,
+      petId: lab.petId.value,
+      title: lab.title,
+      recordedAt: lab.recordedAt.toUtc(),
+      clinic: Value(lab.clinic),
+      analytesJson: jsonEncode(analytes),
+      attachmentId: Value(lab.attachmentId?.value),
+      writtenAt: at,
+    );
+    await db.into(db.labResultRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+  }
+
+  Future<List<LabResult>> labResultsFor(PetId petId) async {
+    final rows = await (db.select(db.labResultRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [for (final row in rows) _labFromRow(row)];
+  }
+
+  Future<List<({LabResult lab, DateTime writtenAt})>> labResultsWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.labResultRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (lab: _labFromRow(row), writtenAt: row.writtenAt.toUtc()),
+    ];
+  }
+
+  LabResult _labFromRow(LabResultRow row) {
+    final raw = jsonDecode(row.analytesJson) as List<dynamic>;
+    final analytes = <LabAnalyte>[];
+    for (var i = 0; i < raw.length && i < 500; i++) {
+      final m = Map<String, Object?>.from(raw[i] as Map);
+      analytes.add(
+        LabAnalyte(
+          name: m['name']! as String,
+          valueText: m['valueText']! as String,
+          unitText: m['unitText']! as String,
+          note: m['note'] as String?,
+        ),
+      );
+    }
+    return LabResult(
+      id: LabResultId(row.id),
+      petId: PetId(row.petId),
+      title: row.title,
+      recordedAt: row.recordedAt.toUtc(),
+      clinic: row.clinic,
+      analytes: analytes,
+      attachmentId:
+          row.attachmentId == null ? null : DocumentId(row.attachmentId!),
+    );
+  }
+
+  Future<void> saveTreatmentPlan(
+    TreatmentPlanRecord plan, {
+    Set<CalendarEventId> linkedEventIds = const {},
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final ids = [for (final e in linkedEventIds) e.value];
+    final row = TreatmentPlanRowsCompanion.insert(
+      id: plan.id.value,
+      petId: plan.petId.value,
+      name: plan.name,
+      instructions: plan.instructions,
+      startsAt: plan.startsAt.toUtc(),
+      endsAt: Value(plan.endsAt?.toUtc()),
+      status: plan.status.name,
+      linkedEventIdsJson: Value(jsonEncode(ids)),
+      writtenAt: at,
+    );
+    await db.into(db.treatmentPlanRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+  }
+
+  Future<List<TreatmentPlanRecord>> treatmentPlansFor(PetId petId) async {
+    final rows = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [for (final row in rows) _planFromRow(row)];
+  }
+
+  Future<List<({TreatmentPlanRecord plan, Set<CalendarEventId> linked, DateTime writtenAt})>>
+      treatmentPlansWithWrittenAt(PetId petId) async {
+    final rows = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          plan: _planFromRow(row),
+          linked: _linkedEventsFromJson(row.linkedEventIdsJson),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  TreatmentPlanRecord _planFromRow(TreatmentPlanRow row) {
+    return TreatmentPlanRecord(
+      id: TreatmentPlanId(row.id),
+      petId: PetId(row.petId),
+      name: row.name,
+      instructions: row.instructions,
+      startsAt: row.startsAt.toUtc(),
+      endsAt: row.endsAt?.toUtc(),
+      status: TreatmentPlanStatus.values.firstWhere((e) => e.name == row.status),
+    );
+  }
+
+  Set<CalendarEventId> _linkedEventsFromJson(String raw) {
+    final list = jsonDecode(raw) as List<dynamic>;
+    return {for (final id in list) CalendarEventId(id as String)};
+  }
+
+  Future<void> _upsertSyncedWeightEntry(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveWeightEntry(
+      WeightEntry(
+        id: WeightEntryId(entityId),
+        petId: PetId(payload['petId']! as String),
+        amount: WeightAmount(
+          value: (payload['value'] as num).toDouble(),
+          unit: WeightUnit.values.firstWhere(
+            (e) => e.name == payload['unit'],
+            orElse: () => WeightUnit.kg,
+          ),
+        ),
+        recordedAt: DateTime.parse(payload['recordedAt']! as String),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedClinicalNote(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveClinicalNote(
+      ClinicalNote(
+        id: ClinicalNoteId(entityId),
+        petId: PetId(payload['petId']! as String),
+        author: ParticipantId(payload['authorId']! as String),
+        label: ClinicalNoteLabel.values.firstWhere(
+          (e) => e.name == payload['label'],
+        ),
+        title: payload['title'] as String?,
+        body: payload['body']! as String,
+        recordedAt: DateTime.parse(payload['recordedAt']! as String),
+        linkedEventId: payload['linkedEventId'] == null
+            ? null
+            : CalendarEventId(payload['linkedEventId']! as String),
+        linkedLabResultId: payload['linkedLabResultId'] == null
+            ? null
+            : LabResultId(payload['linkedLabResultId']! as String),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedLabResult(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    final raw = (payload['analytes'] as List<dynamic>?) ?? const [];
+    final analytes = <LabAnalyte>[];
+    for (var i = 0; i < raw.length && i < 500; i++) {
+      final m = Map<String, Object?>.from(raw[i] as Map);
+      analytes.add(
+        LabAnalyte(
+          name: m['name']! as String,
+          valueText: m['valueText']! as String,
+          unitText: m['unitText']! as String,
+          note: m['note'] as String?,
+        ),
+      );
+    }
+    await saveLabResult(
+      LabResult(
+        id: LabResultId(entityId),
+        petId: PetId(payload['petId']! as String),
+        title: payload['title']! as String,
+        recordedAt: DateTime.parse(payload['recordedAt']! as String),
+        clinic: payload['clinic'] as String?,
+        analytes: analytes,
+        attachmentId: payload['attachmentId'] == null
+            ? null
+            : DocumentId(payload['attachmentId']! as String),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedTreatmentPlan(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    final linkedRaw = (payload['linkedEventIds'] as List<dynamic>?) ?? const [];
+    await saveTreatmentPlan(
+      TreatmentPlanRecord(
+        id: TreatmentPlanId(entityId),
+        petId: PetId(payload['petId']! as String),
+        name: payload['name']! as String,
+        instructions: payload['instructions']! as String,
+        startsAt: DateTime.parse(payload['startsAt']! as String),
+        endsAt: payload['endsAt'] == null
+            ? null
+            : DateTime.parse(payload['endsAt']! as String),
+        status: TreatmentPlanStatus.values.firstWhere(
+          (e) => e.name == payload['status'],
+        ),
+      ),
+      linkedEventIds: {
+        for (final id in linkedRaw) CalendarEventId(id as String),
+      },
       writtenAt: writtenAt,
     );
   }
