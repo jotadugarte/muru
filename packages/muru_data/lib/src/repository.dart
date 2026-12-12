@@ -828,8 +828,6 @@ class CimientosRepository {
         await _upsertSyncedHouseholdCurrency(entityId, payload, writtenAt);
       case 'expense':
         await _upsertSyncedExpense(entityId, payload, writtenAt);
-      case 'expense_share':
-        await _upsertSyncedExpenseShare(entityId, payload, writtenAt);
       case 'service_contact':
         await _upsertSyncedServiceContact(entityId, payload, writtenAt);
       case 'service_appointment':
@@ -1622,9 +1620,9 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    assert(completion.id.isNotEmpty, 'pre: completion id');
+    assert(completion.id.value.isNotEmpty, 'pre: completion id');
     final row = CareTaskCompletionRowsCompanion.insert(
-      id: completion.id,
+      id: completion.id.value,
       taskId: completion.taskId.value,
       petId: completion.petId.value,
       completedBy: completion.completedBy.value,
@@ -1664,7 +1662,7 @@ class CimientosRepository {
 
   CareTaskCompletion _careTaskCompletionFromRow(CareTaskCompletionRow row) {
     return CareTaskCompletion(
-      id: row.id,
+      id: CareTaskCompletionId(row.id),
       taskId: CareTaskId(row.taskId),
       petId: PetId(row.petId),
       completedBy: ParticipantId(row.completedBy),
@@ -1699,7 +1697,7 @@ class CimientosRepository {
   ) async {
     await saveCareTaskCompletion(
       CareTaskCompletion(
-        id: entityId,
+        id: CareTaskCompletionId(entityId),
         taskId: CareTaskId(payload['taskId']! as String),
         petId: PetId(payload['petId']! as String),
         completedBy: ParticipantId(payload['completedBy']! as String),
@@ -1795,6 +1793,12 @@ class CimientosRepository {
               where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
             ),
           );
+      final stored = await (db.select(db.expenseRows)
+            ..where((t) => t.id.equals(expense.id.value)))
+          .getSingleOrNull();
+      // LWW win stores `at`; rejected older write leaves newer writtenAt.
+      final applied = stored != null && !stored.writtenAt.isAfter(at);
+      if (!applied) return;
       await (db.delete(db.expenseShareRows)
             ..where((t) => t.expenseId.equals(expense.id.value)))
           .go();
@@ -1922,28 +1926,6 @@ class CimientosRepository {
       ),
       writtenAt: writtenAt,
     );
-  }
-
-  Future<void> _upsertSyncedExpenseShare(
-    String entityId,
-    Map<String, Object?> payload,
-    DateTime writtenAt,
-  ) async {
-    final at = writtenAt.toUtc();
-    final row = ExpenseShareRowsCompanion.insert(
-      id: entityId,
-      expenseId: payload['expenseId']! as String,
-      participantId: payload['participantId']! as String,
-      amount: (payload['amount'] as num).toDouble(),
-      writtenAt: at,
-    );
-    await db.into(db.expenseShareRows).insert(
-          row,
-          onConflict: DoUpdate(
-            (_) => row,
-            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
-          ),
-        );
   }
 
   Future<void> saveServiceContact(

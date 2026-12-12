@@ -37,7 +37,7 @@ void main() {
         ],
         careTaskCompletions: [
           CareTaskCompletion(
-            id: 'c1',
+            id: CareTaskCompletionId('c1'),
             taskId: CareTaskId('t1'),
             petId: PetId('a'),
             completedBy: ParticipantId('p1'),
@@ -100,7 +100,7 @@ void main() {
       final feed = HouseholdHistoryFeed(
         careTaskCompletions: [
           CareTaskCompletion(
-            id: 'c-arch',
+            id: CareTaskCompletionId('c-arch'),
             taskId: CareTaskId('t1'),
             petId: PetId('archived-pet'),
             completedBy: ParticipantId('p1'),

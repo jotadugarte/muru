@@ -39,7 +39,6 @@ abstract final class SyncEntityTypes {
   static const careTaskCompletion = 'care_task_completion';
   static const householdCurrency = 'household_currency';
   static const expense = 'expense';
-  static const expenseShare = 'expense_share';
   static const serviceContact = 'service_contact';
   static const serviceAppointment = 'service_appointment';
 
@@ -87,7 +86,6 @@ abstract final class SyncEntityTypes {
     careTaskCompletion,
     householdCurrency,
     expense,
-    expenseShare,
     serviceContact,
     serviceAppointment,
     pet,

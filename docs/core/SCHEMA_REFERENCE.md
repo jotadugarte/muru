@@ -119,7 +119,7 @@ Pet-scoped CareTask + completion attribution. Sync entity types `care_task`, `ca
 
 ## household_currency_rows / expense_rows / expense_share_rows
 
-Single household currency; Expense principal + share lines. Sync: `household_currency`, `expense` (shares embedded), `expense_share`. REQ-EXP-001…003, REQ-SYNC-005.
+Single household currency; Expense principal + share lines. Sync: `household_currency`, `expense` with **shares embedded** (no separate `expense_share` wire type). Local `expense_share_rows` rewritten only when the expense LWW upsert applies. REQ-EXP-001…003, REQ-SYNC-005.
 
 ## service_contact_rows / service_appointment_rows
 

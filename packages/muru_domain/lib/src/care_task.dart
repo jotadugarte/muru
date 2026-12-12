@@ -42,6 +42,21 @@ class CareTask {
   final CareTaskScheduleHint? scheduleHint;
 }
 
+/// Branded completion id. REQ-CARE-001
+class CareTaskCompletionId {
+  CareTaskCompletionId(this.value) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError('CareTaskCompletionId required');
+    }
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) =>
+      other is CareTaskCompletionId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
 /// Completion attributed to a Participante. REQ-CARE-001
 class CareTaskCompletion {
   CareTaskCompletion({
@@ -55,7 +70,7 @@ class CareTaskCompletion {
     assert(completedBy.value.isNotEmpty, 'pre: completedBy Participante');
   }
 
-  final String id;
+  final CareTaskCompletionId id;
   final CareTaskId taskId;
   final PetId petId;
   final ParticipantId completedBy;
@@ -107,7 +122,7 @@ class CareTaskBook {
     required ParticipantId completedBy,
     required DateTime at,
     String? note,
-    String? completionId,
+    CareTaskCompletionId? completionId,
   }) {
     final task = _tasks[taskId.value];
     if (task == null) throw ArgumentError('CareTask not found');
@@ -118,7 +133,8 @@ class CareTaskBook {
     assert(list.length < _maxCompletionsPerTask, 'pre: completions bounded');
     list.add(
       CareTaskCompletion(
-        id: completionId ?? 'c-${taskId.value}-${list.length}',
+        id: completionId ??
+            CareTaskCompletionId('c-${taskId.value}-${list.length}'),
         taskId: taskId,
         petId: petId,
         completedBy: completedBy,

@@ -183,14 +183,14 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'care-${entry.id}',
+          id: 'care-${entry.id.value}',
           sourceKind: HistorySourceKind.careTaskCompletion,
           occurredAt: entry.at,
           author: entry.completedBy,
           summary: entry.taskId.value,
           petId: entry.petId,
           notes: entry.note,
-          sourceId: entry.id,
+          sourceId: entry.id.value,
         ),
       );
     }

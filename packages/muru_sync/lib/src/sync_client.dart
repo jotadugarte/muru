@@ -259,16 +259,38 @@ class SyncClient {
   /// Push Hogar structured entities. REQ-SYNC-005
   Future<void> pushHogar(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    final rows = <Map<String, Object?>>[];
+    final rows = <Map<String, Object?>>[
+      ...await _hogarCurrencyPushRows(householdId),
+      ...await _hogarCareTaskPushRows(householdId),
+      ...await _hogarCareCompletionPushRows(),
+      ...await _hogarExpensePushRows(householdId),
+      ...await _hogarServicePushRows(householdId),
+    ];
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(rows);
+    }
+  }
+
+  Future<List<Map<String, Object?>>> _hogarCurrencyPushRows(
+    HouseholdId householdId,
+  ) async {
     final currency = await repo.householdCurrencyWithWrittenAt(householdId);
-    if (currency != null) {
-      rows.add({
+    if (currency == null) return const [];
+    return [
+      {
         'entityType': SyncEntityTypes.householdCurrency,
         'entityId': householdId.value,
         'payload': {'currency': currency.setting.currency},
         'writtenAt': currency.writtenAt.toIso8601String(),
-      });
-    }
+      },
+    ];
+  }
+
+  Future<List<Map<String, Object?>>> _hogarCareTaskPushRows(
+    HouseholdId householdId,
+  ) async {
+    final rows = <Map<String, Object?>>[];
     for (final skeleton in await repo.petsFor(householdId)) {
       for (final item in await repo.careTasksWithWrittenAt(skeleton.id)) {
         rows.add({
@@ -283,10 +305,15 @@ class SyncClient {
         });
       }
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _hogarCareCompletionPushRows() async {
+    final rows = <Map<String, Object?>>[];
     for (final item in await repo.careTaskCompletionsWithWrittenAt()) {
       rows.add({
         'entityType': SyncEntityTypes.careTaskCompletion,
-        'entityId': item.completion.id,
+        'entityId': item.completion.id.value,
         'payload': {
           'taskId': item.completion.taskId.value,
           'petId': item.completion.petId.value,
@@ -297,6 +324,13 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _hogarExpensePushRows(
+    HouseholdId householdId,
+  ) async {
+    final rows = <Map<String, Object?>>[];
     for (final item in await repo.expensesWithWrittenAt(householdId)) {
       rows.add({
         'entityType': SyncEntityTypes.expense,
@@ -322,6 +356,13 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _hogarServicePushRows(
+    HouseholdId householdId,
+  ) async {
+    final rows = <Map<String, Object?>>[];
     for (final item in await repo.serviceContactsWithWrittenAt(householdId)) {
       rows.add({
         'entityType': SyncEntityTypes.serviceContact,
@@ -354,10 +395,7 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(rows);
-    }
+    return rows;
   }
 
   Future<List<Map<String, Object?>>> _pushRowsForPet(PetId petId) async {

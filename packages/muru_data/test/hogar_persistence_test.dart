@@ -52,7 +52,7 @@ void main() {
     );
     await repo.saveCareTaskCompletion(
       CareTaskCompletion(
-        id: 'c1',
+        id: CareTaskCompletionId('c1'),
         taskId: CareTaskId('t1'),
         petId: PetId('pet1'),
         completedBy: ParticipantId('p1'),
@@ -95,6 +95,45 @@ void main() {
     expect(loaded.shares.length, 2);
     await repo.deleteExpense(ExpenseId('e1'));
     expect(await repo.getExpense(ExpenseId('e1')), isNull);
+  });
+
+  test('stale expense LWW does not rewrite winning shares', () async {
+    await repo.saveHouseholdCurrency(
+      HouseholdCurrencySetting(householdId: HouseholdId('h1'), currency: 'CRC'),
+      writtenAt: DateTime.utc(2026, 12, 12),
+    );
+    await repo.saveExpense(
+      Expense(
+        id: ExpenseId('e-lww'),
+        householdId: HouseholdId('h1'),
+        principal: MoneyAmount(amount: 100, currency: 'CRC'),
+        shares: [
+          ExpenseShare(participantId: ParticipantId('p1'), amount: 60),
+          ExpenseShare(participantId: ParticipantId('p2'), amount: 40),
+        ],
+        category: ExpenseCategory('food'),
+        recordedBy: ParticipantId('p1'),
+        occurredAt: DateTime.utc(2026, 12, 12),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 12, 12),
+    );
+    await repo.saveExpense(
+      Expense(
+        id: ExpenseId('e-lww'),
+        householdId: HouseholdId('h1'),
+        principal: MoneyAmount(amount: 100, currency: 'CRC'),
+        shares: [
+          ExpenseShare(participantId: ParticipantId('p1'), amount: 100),
+        ],
+        category: ExpenseCategory('food'),
+        recordedBy: ParticipantId('p1'),
+        occurredAt: DateTime.utc(2026, 12, 12),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 12, 10),
+    );
+    final loaded = (await repo.getExpense(ExpenseId('e-lww')))!;
+    expect(loaded.shares.length, 2);
+    expect(loaded.shares.map((s) => s.amount).toList(), [60.0, 40.0]);
   });
 
   test('Service contact + appointment round-trip', () async {

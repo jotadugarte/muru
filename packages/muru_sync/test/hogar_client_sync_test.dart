@@ -71,7 +71,7 @@ void main() {
     );
     await repoA.saveCareTaskCompletion(
       CareTaskCompletion(
-        id: 'c1',
+        id: CareTaskCompletionId('c1'),
         taskId: CareTaskId('t1'),
         petId: PetId('pet1'),
         completedBy: ParticipantId('p1'),
