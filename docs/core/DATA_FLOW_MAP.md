@@ -36,3 +36,10 @@
 ## 3. Caching Invalidation Strategy
 * **Strategy:** Revision cursors for household entities; PlanCatalog uses last-successful snapshot until a newer GET succeeds.
 * **Critical Nodes:** Sync pull/push endpoints; plan-catalog GET; invite accept (must re-check one-household rule); Primer producto push batch bound (≤1000).
+
+## Hogar product flows (Pending #5)
+
+1. Mobile mutates CareTask / Expense / ServiceContact / ServiceAppointment via Drift (`CimientosRepository`).
+2. `SyncClient.pushHogar` / pull applies LWW for `hogarStructured` entity types (REQ-SYNC-005). History feed aggregates local source rows (read-only; not pushed).
+3. Expense delete removes shares in one local transaction before sync of remaining state.
+

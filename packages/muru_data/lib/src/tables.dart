@@ -241,3 +241,95 @@ class IncidentRows extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Hogar CareTask. REQ-CARE-001 / schemaVersion 7
+class CareTaskRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get petId => text()();
+  TextColumn get title => text()();
+  TextColumn get scheduleHint => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class CareTaskCompletionRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get taskId => text()();
+  TextColumn get petId => text()();
+  TextColumn get completedBy => text()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class HouseholdCurrencyRows extends Table {
+  TextColumn get householdId => text()();
+  TextColumn get currency => text()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {householdId};
+}
+
+class ExpenseRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get householdId => text()();
+  RealColumn get principalAmount => real()();
+  TextColumn get currency => text()();
+  TextColumn get categoryCode => text()();
+  BoolColumn get categoryCustom =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get recordedBy => text()();
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get petId => text().nullable()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class ExpenseShareRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get expenseId => text()();
+  TextColumn get participantId => text()();
+  RealColumn get amount => real()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class ServiceContactRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get householdId => text()();
+  TextColumn get name => text()();
+  TextColumn get role => text()();
+  TextColumn get phone => text().nullable()();
+  TextColumn get email => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  TextColumn get bookingUrl => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class ServiceAppointmentRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get contactId => text()();
+  TextColumn get householdId => text()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get recordedBy => text()();
+  TextColumn get petId => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

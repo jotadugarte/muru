@@ -26,6 +26,10 @@ Things done and things left to do. Update this when finishing branches; use `roa
 4. *(done — Plan catalog admin + remote feature paywall flags; see Done)*
    - Parked as Pending during Incidents explore (2026-12-11) as INC-PAY; delivered as Pending #4
    - Related Backlog: D3 household Web UI, D6 Real billing/IAP (this item is entitlement/flag admin + ops Flutter Web, not store billing / household Web)
+5. [ ] **Hogar product flows** — tasks & cleaning UI, history attribution UI, shared expenses without double-counting, external service contacts (no in-app booking) — Depends on: Plan catalog admin / paywall (Done) — Explore session: `task_hogar-product-flows`
+   - Promoted from Backlog on explore framing lock (2026-12-11); whole §2 bundle stays one Pending item
+   - Must-exclude: reopening calendar / feeding / Salud / Incidents / paywall except minimal links
+   - Related outs stay Backlog: D1–D7, object storage, in-app booking / marketplace
 
 ## Backlog
 Deferred from locked explore (D1–D7 and related outs):
@@ -37,8 +41,7 @@ Deferred from locked explore (D1–D7 and related outs):
 - [ ] D5 — Price validation (docx prices are seed/tentative only)
 - [ ] D6 — Real billing / IAP (StoreKit + Play Billing); quota rules already locked without payments
 - [ ] D7 — Backup / export of local documents (OS backup and/or in-app export) — parked for v1
-- [ ] Post-foundation product flows from locked explore §2 (not in start-task plan): tasks & cleaning UI, history attribution UI, shared expenses without double-counting, external service contacts (no in-app booking)
-  *(full health → Done Salud completa; incidents → Done Incidents; INC-PAY → Pending #4)*
+- [ ] *(promoted → Pending #5)* Post-foundation product flows from locked explore §2: tasks & cleaning UI, history attribution UI, shared expenses without double-counting, external service contacts (no in-app booking)
 - [ ] Object storage for documents — out of v1 by FC-2=B
 - [ ] Finish-branch / Draft PR / QA skill / merge — explicit outs of the explore implementation plan (run only when owner asks)
 

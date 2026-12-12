@@ -820,6 +820,18 @@ class CimientosRepository {
         await _upsertSyncedTreatmentPlan(entityId, payload, writtenAt);
       case 'incident':
         await _upsertSyncedIncident(entityId, payload, writtenAt);
+      case 'care_task':
+        await _upsertSyncedCareTask(entityId, payload, writtenAt);
+      case 'care_task_completion':
+        await _upsertSyncedCareTaskCompletion(entityId, payload, writtenAt);
+      case 'household_currency':
+        await _upsertSyncedHouseholdCurrency(entityId, payload, writtenAt);
+      case 'expense':
+        await _upsertSyncedExpense(entityId, payload, writtenAt);
+      case 'service_contact':
+        await _upsertSyncedServiceContact(entityId, payload, writtenAt);
+      case 'service_appointment':
+        await _upsertSyncedServiceAppointment(entityId, payload, writtenAt);
       case 'pet_skeleton':
         await upsertPet(
           petId: PetId(entityId),
@@ -1538,6 +1550,569 @@ class CimientosRepository {
         clinicalNoteId: payload['clinicalNoteId'] == null
             ? null
             : ClinicalNoteId(payload['clinicalNoteId']! as String),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  // --- Hogar product flows (REQ-CARE / REQ-EXP / REQ-SVC / REQ-SYNC-005) ---
+
+  Future<void> saveCareTask(CareTask task, {DateTime? writtenAt}) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(task.id.value.isNotEmpty, 'pre: care task id');
+    final row = CareTaskRowsCompanion.insert(
+      id: task.id.value,
+      petId: task.petId.value,
+      title: task.title,
+      scheduleHint: Value(task.scheduleHint?.value),
+      writtenAt: at,
+    );
+    await db.into(db.careTaskRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    assert((await getCareTask(task.id)) != null, 'post: care task saved');
+  }
+
+  Future<CareTask?> getCareTask(CareTaskId id) async {
+    final row = await (db.select(db.careTaskRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    return row == null ? null : _careTaskFromRow(row);
+  }
+
+  Future<List<CareTask>> careTasksFor(PetId petId) async {
+    final rows = await (db.select(db.careTaskRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [for (final row in rows) _careTaskFromRow(row)];
+  }
+
+  Future<List<({CareTask task, DateTime writtenAt})>> careTasksWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.careTaskRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (task: _careTaskFromRow(row), writtenAt: row.writtenAt.toUtc()),
+    ];
+  }
+
+  CareTask _careTaskFromRow(CareTaskRow row) {
+    final hint = row.scheduleHint;
+    return CareTask(
+      id: CareTaskId(row.id),
+      petId: PetId(row.petId),
+      title: row.title,
+      scheduleHint: (hint == null || hint.trim().isEmpty)
+          ? null
+          : CareTaskScheduleHint(hint),
+    );
+  }
+
+  Future<void> saveCareTaskCompletion(
+    CareTaskCompletion completion, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(completion.id.value.isNotEmpty, 'pre: completion id');
+    final row = CareTaskCompletionRowsCompanion.insert(
+      id: completion.id.value,
+      taskId: completion.taskId.value,
+      petId: completion.petId.value,
+      completedBy: completion.completedBy.value,
+      at: completion.at.toUtc(),
+      note: Value(completion.note),
+      writtenAt: at,
+    );
+    await db.into(db.careTaskCompletionRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    assert(
+      (await careTaskCompletionsFor(completion.taskId))
+          .any((c) => c.id.value == completion.id.value),
+      'post: completion saved',
+    );
+  }
+
+  Future<List<CareTaskCompletion>> careTaskCompletionsFor(
+    CareTaskId taskId,
+  ) async {
+    final rows = await (db.select(db.careTaskCompletionRows)
+          ..where((t) => t.taskId.equals(taskId.value)))
+        .get();
+    return [for (final row in rows) _careTaskCompletionFromRow(row)];
+  }
+
+  Future<List<({CareTaskCompletion completion, DateTime writtenAt})>>
+      careTaskCompletionsWithWrittenAt() async {
+    final rows = await db.select(db.careTaskCompletionRows).get();
+    return [
+      for (final row in rows)
+        (
+          completion: _careTaskCompletionFromRow(row),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  CareTaskCompletion _careTaskCompletionFromRow(CareTaskCompletionRow row) {
+    return CareTaskCompletion(
+      id: CareTaskCompletionId(row.id),
+      taskId: CareTaskId(row.taskId),
+      petId: PetId(row.petId),
+      completedBy: ParticipantId(row.completedBy),
+      at: row.at.toUtc(),
+      note: row.note,
+    );
+  }
+
+  Future<void> _upsertSyncedCareTask(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    final hint = payload['scheduleHint'] as String?;
+    await saveCareTask(
+      CareTask(
+        id: CareTaskId(entityId),
+        petId: PetId(payload['petId']! as String),
+        title: payload['title']! as String,
+        scheduleHint: (hint == null || hint.trim().isEmpty)
+            ? null
+            : CareTaskScheduleHint(hint),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> _upsertSyncedCareTaskCompletion(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveCareTaskCompletion(
+      CareTaskCompletion(
+        id: CareTaskCompletionId(entityId),
+        taskId: CareTaskId(payload['taskId']! as String),
+        petId: PetId(payload['petId']! as String),
+        completedBy: ParticipantId(payload['completedBy']! as String),
+        at: DateTime.parse(payload['at']! as String),
+        note: payload['note'] as String?,
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> saveHouseholdCurrency(
+    HouseholdCurrencySetting setting, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(setting.householdId.value.isNotEmpty, 'pre: household id');
+    assert(setting.currency.trim().isNotEmpty, 'pre: currency');
+    final row = HouseholdCurrencyRowsCompanion.insert(
+      householdId: setting.householdId.value,
+      currency: setting.currency,
+      writtenAt: at,
+    );
+    await db.into(db.householdCurrencyRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    assert(
+      (await getHouseholdCurrency(setting.householdId)) != null,
+      'post: currency saved',
+    );
+  }
+
+  Future<HouseholdCurrencySetting?> getHouseholdCurrency(
+    HouseholdId householdId,
+  ) async {
+    final row = await (db.select(db.householdCurrencyRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return HouseholdCurrencySetting(
+      householdId: HouseholdId(row.householdId),
+      currency: row.currency,
+    );
+  }
+
+  Future<({HouseholdCurrencySetting setting, DateTime writtenAt})?>
+      householdCurrencyWithWrittenAt(HouseholdId householdId) async {
+    final row = await (db.select(db.householdCurrencyRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return (
+      setting: HouseholdCurrencySetting(
+        householdId: HouseholdId(row.householdId),
+        currency: row.currency,
+      ),
+      writtenAt: row.writtenAt.toUtc(),
+    );
+  }
+
+  Future<void> _upsertSyncedHouseholdCurrency(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveHouseholdCurrency(
+      HouseholdCurrencySetting(
+        householdId: HouseholdId(entityId),
+        currency: payload['currency']! as String,
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> saveExpense(Expense expense, {DateTime? writtenAt}) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(expense.id.value.isNotEmpty, 'pre: expense id');
+    await db.transaction(() async {
+      final row = ExpenseRowsCompanion.insert(
+        id: expense.id.value,
+        householdId: expense.householdId.value,
+        principalAmount: expense.principal.amount.toDouble(),
+        currency: expense.principal.currency,
+        categoryCode: expense.category.code,
+        categoryCustom: Value(expense.category.custom),
+        recordedBy: expense.recordedBy.value,
+        occurredAt: expense.occurredAt.toUtc(),
+        petId: Value(expense.petId?.value),
+        note: Value(expense.note),
+        writtenAt: at,
+      );
+      await db.into(db.expenseRows).insert(
+            row,
+            onConflict: DoUpdate(
+              (_) => row,
+              where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+            ),
+          );
+      final stored = await (db.select(db.expenseRows)
+            ..where((t) => t.id.equals(expense.id.value)))
+          .getSingleOrNull();
+      // LWW win stores `at`; rejected older write leaves newer writtenAt.
+      final applied = stored != null && !stored.writtenAt.isAfter(at);
+      if (!applied) return;
+      await (db.delete(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(expense.id.value)))
+          .go();
+      var i = 0;
+      for (final share in expense.shares) {
+        if (i >= 100) break;
+        i++;
+        final shareRow = ExpenseShareRowsCompanion.insert(
+          id: '${expense.id.value}-s$i',
+          expenseId: expense.id.value,
+          participantId: share.participantId.value,
+          amount: share.amount.toDouble(),
+          writtenAt: at,
+        );
+        await db.into(db.expenseShareRows).insert(shareRow);
+      }
+    });
+    assert((await getExpense(expense.id)) != null, 'post: expense saved');
+  }
+
+  Future<void> deleteExpense(ExpenseId id) async {
+    await db.transaction(() async {
+      await (db.delete(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(id.value)))
+          .go();
+      await (db.delete(db.expenseRows)..where((t) => t.id.equals(id.value)))
+          .go();
+    });
+    assert(await getExpense(id) == null, 'post: expense deleted');
+  }
+
+  Future<Expense?> getExpense(ExpenseId id) async {
+    final row = await (db.select(db.expenseRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    final shares = await (db.select(db.expenseShareRows)
+          ..where((t) => t.expenseId.equals(id.value)))
+        .get();
+    return _expenseFromRow(row, shares);
+  }
+
+  Future<List<Expense>> expensesForHousehold(HouseholdId householdId) async {
+    final rows = await (db.select(db.expenseRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
+    final result = <Expense>[];
+    final limit = rows.length < 5000 ? rows.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final row = rows[i];
+      final shares = await (db.select(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(row.id)))
+          .get();
+      result.add(_expenseFromRow(row, shares));
+    }
+    return result;
+  }
+
+  Future<List<({Expense expense, DateTime writtenAt})>>
+      expensesWithWrittenAt(HouseholdId householdId) async {
+    final rows = await (db.select(db.expenseRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
+    final result = <({Expense expense, DateTime writtenAt})>[];
+    final limit = rows.length < 5000 ? rows.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final row = rows[i];
+      final shares = await (db.select(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(row.id)))
+          .get();
+      result.add((
+        expense: _expenseFromRow(row, shares),
+        writtenAt: row.writtenAt.toUtc(),
+      ));
+    }
+    return result;
+  }
+
+  Expense _expenseFromRow(ExpenseRow row, List<ExpenseShareRow> shares) {
+    return Expense(
+      id: ExpenseId(row.id),
+      householdId: HouseholdId(row.householdId),
+      principal: MoneyAmount(amount: row.principalAmount, currency: row.currency),
+      shares: [
+        for (final s in shares)
+          ExpenseShare(
+            participantId: ParticipantId(s.participantId),
+            amount: s.amount,
+          ),
+      ],
+      category: ExpenseCategory(row.categoryCode, custom: row.categoryCustom),
+      recordedBy: ParticipantId(row.recordedBy),
+      occurredAt: row.occurredAt.toUtc(),
+      petId: row.petId == null ? null : PetId(row.petId!),
+      note: row.note,
+    );
+  }
+
+  Future<void> _upsertSyncedExpense(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    final sharePayload = (payload['shares'] as List<dynamic>? ?? const [])
+        .cast<Map<String, Object?>>();
+    await saveExpense(
+      Expense(
+        id: ExpenseId(entityId),
+        householdId: HouseholdId(payload['householdId']! as String),
+        principal: MoneyAmount(
+          amount: (payload['principalAmount'] as num).toDouble(),
+          currency: payload['currency']! as String,
+        ),
+        shares: [
+          for (final s in sharePayload)
+            ExpenseShare(
+              participantId: ParticipantId(s['participantId']! as String),
+              amount: (s['amount'] as num).toDouble(),
+            ),
+        ],
+        category: ExpenseCategory(
+          payload['categoryCode']! as String,
+          custom: payload['categoryCustom'] as bool? ?? false,
+        ),
+        recordedBy: ParticipantId(payload['recordedBy']! as String),
+        occurredAt: DateTime.parse(payload['occurredAt']! as String),
+        petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
+        note: payload['note'] as String?,
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> saveServiceContact(
+    ExternalServiceContact contact, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(contact.id.value.isNotEmpty, 'pre: contact id');
+    final row = ServiceContactRowsCompanion.insert(
+      id: contact.id.value,
+      householdId: contact.householdId.value,
+      name: contact.name,
+      role: contact.role,
+      phone: Value(contact.phone),
+      email: Value(contact.email),
+      notes: Value(contact.notes),
+      bookingUrl: Value(contact.bookingUrl?.value),
+      writtenAt: at,
+    );
+    await db.into(db.serviceContactRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    assert(
+      (await getServiceContact(contact.id)) != null,
+      'post: contact saved',
+    );
+  }
+
+  Future<ExternalServiceContact?> getServiceContact(
+    ServiceContactId id,
+  ) async {
+    final row = await (db.select(db.serviceContactRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    return row == null ? null : _serviceContactFromRow(row);
+  }
+
+  Future<List<({ExternalServiceContact contact, DateTime writtenAt})>>
+      serviceContactsWithWrittenAt(HouseholdId householdId) async {
+    final rows = await (db.select(db.serviceContactRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          contact: _serviceContactFromRow(row),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  ExternalServiceContact _serviceContactFromRow(ServiceContactRow row) {
+    final url = row.bookingUrl;
+    return ExternalServiceContact(
+      id: ServiceContactId(row.id),
+      householdId: HouseholdId(row.householdId),
+      name: row.name,
+      role: row.role,
+      phone: row.phone,
+      email: row.email,
+      notes: row.notes,
+      bookingUrl: (url == null || url.trim().isEmpty)
+          ? null
+          : OutboundBookingUrl(url),
+    );
+  }
+
+  Future<void> _upsertSyncedServiceContact(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    final url = payload['bookingUrl'] as String?;
+    await saveServiceContact(
+      ExternalServiceContact(
+        id: ServiceContactId(entityId),
+        householdId: HouseholdId(payload['householdId']! as String),
+        name: payload['name']! as String,
+        role: payload['role']! as String,
+        phone: payload['phone'] as String?,
+        email: payload['email'] as String?,
+        notes: payload['notes'] as String?,
+        bookingUrl: (url == null || url.trim().isEmpty)
+            ? null
+            : OutboundBookingUrl(url),
+      ),
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> saveServiceAppointment(
+    ServiceAppointment appointment, {
+    DateTime? writtenAt,
+  }) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(appointment.id.value.isNotEmpty, 'pre: appointment id');
+    final row = ServiceAppointmentRowsCompanion.insert(
+      id: appointment.id.value,
+      contactId: appointment.contactId.value,
+      householdId: appointment.householdId.value,
+      at: appointment.at.toUtc(),
+      recordedBy: appointment.recordedBy.value,
+      petId: Value(appointment.petId?.value),
+      notes: Value(appointment.notes),
+      writtenAt: at,
+    );
+    await db.into(db.serviceAppointmentRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    assert(
+      (await getServiceAppointment(appointment.id)) != null,
+      'post: appointment saved',
+    );
+  }
+
+  Future<ServiceAppointment?> getServiceAppointment(
+    ServiceAppointmentId id,
+  ) async {
+    final row = await (db.select(db.serviceAppointmentRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    return row == null ? null : _serviceAppointmentFromRow(row);
+  }
+
+  Future<List<({ServiceAppointment appointment, DateTime writtenAt})>>
+      serviceAppointmentsWithWrittenAt(HouseholdId householdId) async {
+    final rows = await (db.select(db.serviceAppointmentRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          appointment: _serviceAppointmentFromRow(row),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  ServiceAppointment _serviceAppointmentFromRow(ServiceAppointmentRow row) {
+    return ServiceAppointment(
+      id: ServiceAppointmentId(row.id),
+      contactId: ServiceContactId(row.contactId),
+      householdId: HouseholdId(row.householdId),
+      at: row.at.toUtc(),
+      recordedBy: ParticipantId(row.recordedBy),
+      petId: row.petId == null ? null : PetId(row.petId!),
+      notes: row.notes,
+    );
+  }
+
+  Future<void> _upsertSyncedServiceAppointment(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveServiceAppointment(
+      ServiceAppointment(
+        id: ServiceAppointmentId(entityId),
+        contactId: ServiceContactId(payload['contactId']! as String),
+        householdId: HouseholdId(payload['householdId']! as String),
+        at: DateTime.parse(payload['at']! as String),
+        recordedBy: ParticipantId(payload['recordedBy']! as String),
+        petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
+        notes: payload['notes'] as String?,
       ),
       writtenAt: writtenAt,
     );

@@ -35,6 +35,12 @@ abstract final class SyncEntityTypes {
   static const labResult = 'lab_result';
   static const treatmentPlan = 'treatment_plan';
   static const incident = 'incident';
+  static const careTask = 'care_task';
+  static const careTaskCompletion = 'care_task_completion';
+  static const householdCurrency = 'household_currency';
+  static const expense = 'expense';
+  static const serviceContact = 'service_contact';
+  static const serviceAppointment = 'service_appointment';
 
   /// Binary document bytes are never synced (FC-2=B / REQ-DOC-001).
   static const Set<String> neverSyncedBinary = {
@@ -70,6 +76,18 @@ abstract final class SyncEntityTypes {
     incident,
     clinicalNote,
     localDocumentMeta,
+    pet,
+  };
+
+  /// Hogar product-flow structured entities (History is local read-model).
+  /// REQ-SYNC-005
+  static const Set<String> hogarStructured = {
+    careTask,
+    careTaskCompletion,
+    householdCurrency,
+    expense,
+    serviceContact,
+    serviceAppointment,
     pet,
   };
 }

@@ -201,7 +201,8 @@ class SyncClient {
     if (type != null &&
         (SyncEntityTypes.primerProductoStructured.contains(type) ||
             SyncEntityTypes.saludCompletaStructured.contains(type) ||
-            SyncEntityTypes.incidentsStructured.contains(type)) &&
+            SyncEntityTypes.incidentsStructured.contains(type) ||
+            SyncEntityTypes.hogarStructured.contains(type)) &&
         type != SyncEntityTypes.pet) {
       await repo.upsertSyncEntity(
         entityType: type,
@@ -253,6 +254,166 @@ class SyncClient {
     if (rows.isNotEmpty) {
       await api.push(rows);
     }
+  }
+
+  /// Push Hogar structured entities. REQ-SYNC-005
+  Future<void> pushHogar(HouseholdId householdId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final rows = <Map<String, Object?>>[
+      ...await _hogarCurrencyPushRows(householdId),
+      ...await _hogarCareTaskPushRows(householdId),
+      ...await _hogarCareCompletionPushRows(),
+      ...await _hogarExpensePushRows(householdId),
+      ...await _hogarServicePushRows(householdId),
+    ];
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(rows);
+    }
+  }
+
+  Future<List<Map<String, Object?>>> _hogarCurrencyPushRows(
+    HouseholdId householdId,
+  ) async {
+    final currency = await repo.householdCurrencyWithWrittenAt(householdId);
+    if (currency == null) return const [];
+    return [
+      {
+        'entityType': SyncEntityTypes.householdCurrency,
+        'entityId': householdId.value,
+        'payload': {'currency': currency.setting.currency},
+        'writtenAt': currency.writtenAt.toIso8601String(),
+      },
+    ];
+  }
+
+  Future<List<Map<String, Object?>>> _hogarCareTaskPushRows(
+    HouseholdId householdId,
+  ) async {
+    final rows = <Map<String, Object?>>[];
+    final pets = await repo.petsFor(householdId);
+    final petLimit = pets.length < 500 ? pets.length : 500;
+    for (var p = 0; p < petLimit; p++) {
+      final items = await repo.careTasksWithWrittenAt(pets[p].id);
+      final itemLimit = items.length < 5000 ? items.length : 5000;
+      for (var i = 0; i < itemLimit; i++) {
+        final item = items[i];
+        rows.add({
+          'entityType': SyncEntityTypes.careTask,
+          'entityId': item.task.id.value,
+          'payload': {
+            'petId': item.task.petId.value,
+            'title': item.task.title,
+            'scheduleHint': item.task.scheduleHint?.value,
+          },
+          'writtenAt': item.writtenAt.toIso8601String(),
+        });
+      }
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _hogarCareCompletionPushRows() async {
+    final rows = <Map<String, Object?>>[];
+    final items = await repo.careTaskCompletionsWithWrittenAt();
+    final limit = items.length < 5000 ? items.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final item = items[i];
+      rows.add({
+        'entityType': SyncEntityTypes.careTaskCompletion,
+        'entityId': item.completion.id.value,
+        'payload': {
+          'taskId': item.completion.taskId.value,
+          'petId': item.completion.petId.value,
+          'completedBy': item.completion.completedBy.value,
+          'at': item.completion.at.toIso8601String(),
+          'note': item.completion.note,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _hogarExpensePushRows(
+    HouseholdId householdId,
+  ) async {
+    final rows = <Map<String, Object?>>[];
+    final items = await repo.expensesWithWrittenAt(householdId);
+    final limit = items.length < 5000 ? items.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final item = items[i];
+      final shares = item.expense.shares;
+      final shareLimit = shares.length < 100 ? shares.length : 100;
+      rows.add({
+        'entityType': SyncEntityTypes.expense,
+        'entityId': item.expense.id.value,
+        'payload': {
+          'householdId': item.expense.householdId.value,
+          'principalAmount': item.expense.principal.amount,
+          'currency': item.expense.principal.currency,
+          'categoryCode': item.expense.category.code,
+          'categoryCustom': item.expense.category.custom,
+          'recordedBy': item.expense.recordedBy.value,
+          'occurredAt': item.expense.occurredAt.toIso8601String(),
+          'petId': item.expense.petId?.value,
+          'note': item.expense.note,
+          'shares': [
+            for (var s = 0; s < shareLimit; s++)
+              {
+                'participantId': shares[s].participantId.value,
+                'amount': shares[s].amount,
+              },
+          ],
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _hogarServicePushRows(
+    HouseholdId householdId,
+  ) async {
+    final rows = <Map<String, Object?>>[];
+    final contacts = await repo.serviceContactsWithWrittenAt(householdId);
+    final cLimit = contacts.length < 5000 ? contacts.length : 5000;
+    for (var i = 0; i < cLimit; i++) {
+      final item = contacts[i];
+      rows.add({
+        'entityType': SyncEntityTypes.serviceContact,
+        'entityId': item.contact.id.value,
+        'payload': {
+          'householdId': item.contact.householdId.value,
+          'name': item.contact.name,
+          'role': item.contact.role,
+          'phone': item.contact.phone,
+          'email': item.contact.email,
+          'notes': item.contact.notes,
+          'bookingUrl': item.contact.bookingUrl?.value,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    final appts = await repo.serviceAppointmentsWithWrittenAt(householdId);
+    final aLimit = appts.length < 5000 ? appts.length : 5000;
+    for (var i = 0; i < aLimit; i++) {
+      final item = appts[i];
+      rows.add({
+        'entityType': SyncEntityTypes.serviceAppointment,
+        'entityId': item.appointment.id.value,
+        'payload': {
+          'contactId': item.appointment.contactId.value,
+          'householdId': item.appointment.householdId.value,
+          'at': item.appointment.at.toIso8601String(),
+          'recordedBy': item.appointment.recordedBy.value,
+          'petId': item.appointment.petId?.value,
+          'notes': item.appointment.notes,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
   }
 
   Future<List<Map<String, Object?>>> _pushRowsForPet(PetId petId) async {

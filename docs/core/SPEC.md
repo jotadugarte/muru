@@ -98,11 +98,31 @@
 - **REQ-INC-004:** When a feeding log outcome is `didNotEat`, the UI may prompt to also create an Incident kind `did_not_eat`; acceptance creates the incident; declining leaves only the feeding log; never silent auto-create — INC-4=D, REQ-FEED-001.
 - **REQ-INC-005:** Any Participante may create/edit/delete Incidents on active pets (PP-10). Archived pets: reads OK; writes and INC-3 bridge rejected until restore (FC-S1). No plan-tier Incidents paywall in this slice (INC-5d=A; INC-PAY deferred). L10n message keys for kinds/severity/UI in locales `es`+`en` — INC-5a=A, INC-5b=A, INC-L10N=A, LOCALES.
 
+
+### Care tasks (Hogar product flows)
+- **REQ-CARE-001:** CareTask is pet-scoped with required PetId, optional schedule hint, and completion log attributed to a Participante; completing pet A never completes pet B; suggestion chips are optional and never required — HF-2=A, HF-FC-5=A.
+- **REQ-CARE-002:** Any Participante may create/edit/complete/delete CareTasks on active pets; archived pets reject CareTask writes; reads of past completions remain allowed — HF-6=A.
+
+### History attribution (Hogar product flows)
+- **REQ-HIST-001:** HouseholdHistoryEntry is a cross-cutting **read-only** feed aggregating day-to-day household events (feeding completions, incident creates/updates, calendar completions, CareTask completions, Expense records, service appointments) with what/who/when/notes attribution from source author fields — HF-3=A, HF-FC-8.
+- **REQ-HIST-002:** Default History feed excludes bulk Salud chart/labs/treatment-plan edit noise; opt-in clinical filter returns ClinicalNote notes only; shortcuts to weight/labs are navigation hooks, not feed dumps; never diagnoses — HF-3b=A, HF-FC-10, PP-9.
+
+### Expenses (Hogar product flows)
+- **REQ-EXP-001:** Expense has one principal MoneyAmount (amount + currency) counted **once** in household totals; explicit ExpenseShare lines must sum to the principal; optional pet link; seed + custom categories; one-time expenses only in this slice (recurrence deferred) — HF-4=A, HF-FC-2, HF-FC-4=A, HF-FC-6=defer.
+- **REQ-EXP-002:** Household currency setting is required before the first Expense; MVP enforces a single active household currency (currency field kept future-ready; no multi-currency/FX) — HF-4b=A, HF-FC-3=A.
+- **REQ-EXP-003:** Any Participante may CRUD Expenses; archived pets reject pet-linked Expense writes; deleting an Expense removes its shares in one local transaction — HF-6=A, HF-FC-2.
+
+### External services (Hogar product flows)
+- **REQ-SVC-001:** ExternalServiceContact stores name, role/type, phone/email/notes; optional ServiceAppointment (datetime, optional pet, notes); optional booking URL is outbound-only (no in-app booking/checkout/marketplace) — HF-5=A, HF-FC-1=park.
+- **REQ-SVC-002:** Any Participante may CRUD contacts/appointments; archived pets reject pet-linked appointment writes; appointments may appear in History; never auto-sync appointments to CalendarEvent in this slice — HF-6=A, HF-FC-1=park.
+
+### Sync
 ### Sync
 - **REQ-SYNC-001:** Revision pull/push with LWW per row for Cimientos entities; documented overwrite behaviour.
 - **REQ-SYNC-002:** LWW pull/push covers Primer producto structured entities (profile, feeding, calendar, minimal Salud, document metadata) — not document binary bytes.
 - **REQ-SYNC-003:** LWW pull/push covers Salud completa structured entities (weight entries, clinical notes, lab results/analytes, treatment plans + event links, extended med/vaccine state, health document metadata) — not document binary bytes.
 - **REQ-SYNC-004:** LWW pull/push covers Incident structured rows (kind/severity wire codes, optional clinicalNoteId, photo metadata only) — never photo/document binary bytes (FC-2=B, INC-5c=A).
+- **REQ-SYNC-005:** LWW pull/push covers Hogar product-flow structured entities (CareTask + completions, Expense + shares, household currency setting, ExternalServiceContact, ServiceAppointment) — History is a local read-model (not a synced table); never document binary bytes (FC-2=B, HF-7=A).
 
 ---
 
