@@ -4,7 +4,7 @@
 
 ## Purpose & Vision
 
-**Müru** is a multi-pet, multi-caregiver household care app (not a marketplace; never diagnoses). Cimientos builds the platform and sync base: accounts, households, membership, invites, on-device store, sync API, and remote plan catalog — without Primer producto care flows.
+**Müru** is a multi-pet, multi-caregiver household care app (not a marketplace; never diagnoses). Cimientos built the platform and sync base. Primer producto adds full pet profile, multi-schedule feeding, in-app calendar (one-way Google/Apple create+update), minimal Salud, local docs/photos, and archive-on-downgrade.
 
 ## Domain Glossary
 

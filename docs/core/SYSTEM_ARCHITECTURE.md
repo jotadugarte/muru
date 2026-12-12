@@ -27,7 +27,7 @@
 * 🚫 **Object storage for documents in Cimientos:** Docs stay on-device (FC-2=B); no S3-style store in this slice.
 * 🚫 **Multi-household membership:** A User may belong to only one Hogar (FC-3=A).
 * 🚫 **Field-level merge pretending to be smarter than LWW:** Sync conflicts are LWW per row; document, do not invent CRDTs without an ADR.
-* 🚫 **Fat UI with Primer producto flows in Cimientos:** No feeding, calendar UI, health, expenses, or docs UI in this slice.
+* 🚫 **Fat UI beyond locked slice scope:** Cimientos excluded Primer producto flows; Primer producto includes profile/feeding/calendar/minimal Salud/local docs only — not full Health, expenses, incidents, or tasks/cleaning.
 
 * 🚫 **Client-trusted membership admin inputs:** Invite/revoke (and similar membership-admin) flows must load the actor's role and current seat usage from the store/API; never trust client-supplied role or seat-count fields.
 * 🚫 **Non-atomic LWW / process-local sync revisions:** Writes that claim last-write-wins must enforce the write-time comparison in the same persistence statement (or equivalent atomic compare-and-set). Do not mint sync revisions from process-local counters on multi-instance APIs — use a shared store sequence.
