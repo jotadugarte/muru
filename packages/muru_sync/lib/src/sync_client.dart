@@ -144,7 +144,8 @@ class SyncClient {
     }
     if (type != null &&
         (SyncEntityTypes.primerProductoStructured.contains(type) ||
-            SyncEntityTypes.saludCompletaStructured.contains(type)) &&
+            SyncEntityTypes.saludCompletaStructured.contains(type) ||
+            SyncEntityTypes.incidentsStructured.contains(type)) &&
         type != SyncEntityTypes.pet) {
       await repo.upsertSyncEntity(
         entityType: type,
@@ -178,6 +179,20 @@ class SyncClient {
       rows.addAll(await _saludCompletaPushRows(skeleton.id));
     }
     rows.addAll(await _pushCalendarRows(householdId));
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(rows);
+    }
+  }
+
+  /// Push Incidents structured entities (+ optional clinical note). REQ-SYNC-004
+  Future<void> pushIncidents(HouseholdId householdId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final rows = <Map<String, Object?>>[];
+    for (final skeleton in await repo.petsFor(householdId)) {
+      rows.addAll(await _incidentPushRows(skeleton.id));
+      rows.addAll(await _clinicalNotePushRows(skeleton.id));
+    }
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
       await api.push(rows);
@@ -343,6 +358,30 @@ class SyncClient {
           'recordedAt': item.note.recordedAt.toIso8601String(),
           'linkedEventId': item.note.linkedEventId?.value,
           'linkedLabResultId': item.note.linkedLabResultId?.value,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _incidentPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    for (final item in await repo.incidentsWithWrittenAt(petId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.incident,
+        'entityId': item.incident.id.value,
+        'payload': {
+          'petId': item.incident.petId.value,
+          'authorId': item.incident.author.value,
+          'kind': item.incident.kind.wire,
+          'occurredAt': item.incident.occurredAt.toIso8601String(),
+          'note': item.incident.note?.value,
+          'severity': item.incident.severity?.wire,
+          'durationMinutes': item.incident.durationMinutes,
+          'durationText': item.incident.durationText,
+          'photoDocumentId': item.incident.photoDocumentId?.value,
+          'clinicalNoteId': item.incident.clinicalNoteId?.value,
         },
         'writtenAt': item.writtenAt.toIso8601String(),
       });

@@ -2,10 +2,10 @@
 
 **Purpose:** Maps how entities mutate and propagate throughout the system. AI agents must consult this document to ensure they do not orphan data or bypass necessary side-effects.
 
-## 1. Primary Data Flow — Household sync (Cimientos + Primer producto + Salud completa)
+## 1. Primary Data Flow — Household sync (Cimientos + Primer producto + Salud completa + Incidents)
 
 1. **Mobile (Drift/SQLite)** mutates a local row (User, Household, Participante, Pet profile, feeding, calendar, Salud completa entities, local-doc meta, Invite, PlanCatalog cache) and stores per-row `writtenAt`.
-2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan` (REQ-SYNC-002/003).
+2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan`, and `incident` (REQ-SYNC-002/003/004).
 3. **Dart Frog API** validates auth/session, applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
 4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners with atomic LWW (`DoUpdate` / CAS on `writtenAt`). The client advances its pull cursor **only after** a row applies successfully.
 5. **Plan catalog:** GET from API returns four configurable tiers (seats + local document byte limits); client stores a snapshot. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
@@ -25,6 +25,9 @@
 | Calendar saved with `linkedTreatmentPlanId` (LWW win) | Merge event id into plan `linkedEventIdsJson` without advancing plan `writtenAt` | `saveCalendarEvent` + links-only merge |
 | Treatment plan saved | Backfill link ids from calendar rows that already reference the plan | `saveTreatmentPlan` |
 | Salud write on archived pet | Rejected until restore | `SaludWriteGate` (REQ-SAL-008) |
+| Incident write / INC-3 bridge on archived pet | Rejected until restore | `IncidentWriteGate` → Salud gate (REQ-INC-005) |
+| Incident delete with linked ClinicalNote | Unlink `clinicalNoteId`; keep note | Domain `IncidentBook.delete` (REQ-INC-003) |
+| Feeding `didNotEat` | Optional dismissible prompt to create `did_not_eat` Incident | `FeedingDidNotEatIncidentPrompt` (REQ-INC-004) |
 
 ## 3. Caching Invalidation Strategy
 * **Strategy:** Revision cursors for household entities; PlanCatalog uses last-successful snapshot until a newer GET succeeds.

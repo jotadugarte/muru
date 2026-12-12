@@ -22,6 +22,7 @@ part 'database.g.dart';
   ClinicalNoteRows,
   LabResultRows,
   TreatmentPlanRows,
+  IncidentRows,
 ])
 class MuruDatabase extends _$MuruDatabase {
   MuruDatabase(super.e);
@@ -29,7 +30,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -77,6 +78,9 @@ class MuruDatabase extends _$MuruDatabase {
             await m.createTable(clinicalNoteRows);
             await m.createTable(labResultRows);
             await m.createTable(treatmentPlanRows);
+          }
+          if (from < 5) {
+            await m.createTable(incidentRows);
           }
         },
       );

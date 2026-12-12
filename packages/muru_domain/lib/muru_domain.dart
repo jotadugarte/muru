@@ -14,6 +14,7 @@ export 'src/clinical_note.dart';
 export 'src/lab_result.dart';
 export 'src/treatment_plan.dart';
 export 'src/salud_write_gate.dart';
+export 'src/incident.dart';
 export 'src/local_document.dart';
 export 'src/external_calendar.dart';
 export 'src/plan_downgrade.dart';

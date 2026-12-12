@@ -84,10 +84,19 @@
 ### Plan catalog
 - **REQ-PLAN-001:** Four configurable tiers from remote catalog; offline clients use last cached snapshot (not fail-closed).
 
+
+### Incidents
+- **REQ-INC-001:** Incident is a pet-scoped, time-stamped caregiver observation with required `occurredAt`, author Participante, and kind wire code from `{vomit, diarrhea, did_not_eat, cough, lethargy, other}`; kind `other` requires a note. Observational only — never diagnoses or mutates Medication / Vaccine / TreatmentPlan / LabResult / WeightEntry as a side effect of create/edit/delete — INC-2=A′, KINDS, PP-9 / REQ-SAL-001.
+- **REQ-INC-002:** Core save is valid without advanced fields. Optional advanced: severity `mild`|`moderate`|`severe`, durationMinutes and/or durationText, optional photo LocalDocument/PhotoRef under FC-2=B (bytes on device) — INC-1=AB, SEV, DURATION.
+- **REQ-INC-003:** Optional “también en Salud” (default unchecked) creates a human ClinicalNote with label `note` only (never `diagnosis_record`) and soft-links `clinicalNoteId`; deleting the Incident unlinks and **keeps** the note; never auto-writes meds/plans/labs/weight — INC-3=B, INC-5b=A, REQ-SAL-004.
+- **REQ-INC-004:** When a feeding log outcome is `didNotEat`, the UI may prompt to also create an Incident kind `did_not_eat`; acceptance creates the incident; declining leaves only the feeding log; never silent auto-create — INC-4=D, REQ-FEED-001.
+- **REQ-INC-005:** Any Participante may create/edit/delete Incidents on active pets (PP-10). Archived pets: reads OK; writes and INC-3 bridge rejected until restore (FC-S1). No plan-tier Incidents paywall in this slice (INC-5d=A; INC-PAY deferred). L10n message keys for kinds/severity/UI in locales `es`+`en` — INC-5a=A, INC-5b=A, INC-L10N=A, LOCALES.
+
 ### Sync
 - **REQ-SYNC-001:** Revision pull/push with LWW per row for Cimientos entities; documented overwrite behaviour.
 - **REQ-SYNC-002:** LWW pull/push covers Primer producto structured entities (profile, feeding, calendar, minimal Salud, document metadata) — not document binary bytes.
 - **REQ-SYNC-003:** LWW pull/push covers Salud completa structured entities (weight entries, clinical notes, lab results/analytes, treatment plans + event links, extended med/vaccine state, health document metadata) — not document binary bytes.
+- **REQ-SYNC-004:** LWW pull/push covers Incident structured rows (kind/severity wire codes, optional clinicalNoteId, photo metadata only) — never photo/document binary bytes (FC-2=B, INC-5c=A).
 
 ---
 
