@@ -8,8 +8,10 @@
 2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan`, and `incident` (REQ-SYNC-002/003/004).
 3. **Dart Frog API** validates auth/session, applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
 4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners with atomic LWW (`DoUpdate` / CAS on `writtenAt`). The client advances its pull cursor **only after** a row applies successfully.
-5. **Plan catalog:** GET from API returns four configurable tiers (seats + local document byte limits); client stores a snapshot. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
-6. **Binary document / photo bytes** stay on-device paths and are never pushed (FC-2=B / REQ-DOC-001/002). Health vault docs share the same byte budget; only metadata syncs.
+5. **Plan catalog:** Public GET from API returns four configurable tiers from PostgreSQL (`maxSeats`, `maxLocalDocumentBytes`, `maxPets`, closed `features` map). Client stores a snapshot including features. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
+6. **Admin catalog mutate:** Flutter Web `apps/admin` authenticates as AdminUser (email+password) → admin session token → PUT tier flags/limits. Household User/Dueño paths never write the global catalog (REQ-ADMIN-001).
+7. **Soft-gate:** After a successful catalog sync, mobile reads cached features; keyed `ai` / `plusPermissions` false ⇒ hide/disable entry and keep data (REQ-PLAN-004). Unkeyed Salud/Incidents stay open.
+8. **Binary document / photo bytes** stay on-device paths and are never pushed (FC-2=B / REQ-DOC-001/002). Health vault docs share the same byte budget; only metadata syncs.
 
 ## 2. Cascading Side Effects
 
@@ -19,7 +21,9 @@
 | Invite issued | Magic-link token; delivery ports for email **and** SMS/WhatsApp; code visible on screen | Invite service + delivery ports |
 | Invite accepted | Create Participante `member` if User has no household; reject if already in one | Domain invariants + API |
 | Local row edited offline | Queued for push; on conflict LWW wins by stored `writtenAt` | Sync client + API LWW |
-| Catalog fetch failure | Retain previous PlanCatalog cache | Sync client cache policy |
+| Catalog fetch failure | Retain previous PlanCatalog cache (features + limits) | Sync client cache policy (FC-C1) |
+| Admin updates tier flags/limits | Postgres `plan_tiers` row updated; next public GET / client sync observes | AdminAuth session + PlanCatalogStore |
+| Keyed feature flag → false | Soft-gate entry; retain local payloads; no delete | `FeatureSoftGate` / mobile flow (REQ-PLAN-004) |
 | Plan pet quota shrinks | Excess pets archived (not deleted); chooser keeps ≤ new max | `PlanDowngradeArchiveUseCase` + Drift `archived` |
 | Calendar complete/cancel | Event status updates; Salud rows and treatment plans retained (not hard-deleted/mutated by completion) | Calendar book + repo saves |
 | Calendar saved with `linkedTreatmentPlanId` (LWW win) | Merge event id into plan `linkedEventIdsJson` without advancing plan `writtenAt` | `saveCalendarEvent` + links-only merge |

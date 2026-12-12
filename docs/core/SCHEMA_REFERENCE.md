@@ -3,7 +3,7 @@
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall).
 
 ## users
 | Column | Type | Notes |
@@ -93,9 +93,11 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 | tier | text PK | `PlanTier` name |
 | maxSeats | int | Configurable seat limit |
 | maxLocalDocumentBytes | int | Local doc byte ceiling (default 5 MiB Free smoke); FC-C1 |
+| maxPets | int | Remote active-pet quota (REQ-PLAN-002 / RISK-MAXPETS); default 2 |
+| featuresJson | text | JSON map of closed keys `ai` / `plusPermissions` (REQ-PLAN-003); no `pets` stub |
 | cachedAt | datetime | Last successful catalog sync |
 
-**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001). Client document store limit comes from this cache, not a UI hard-code.
+**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001/004). Client document store limit and feature soft-gates come from this cache, not UI hard-codes. Missing keyed flag ⇒ false; Salud/Incidents stay unkeyed.
 
 ## PostgreSQL sync (API)
 - `sync_rows(entity_type, entity_id, payload jsonb, written_at, revision)` PK `(entity_type, entity_id)`
@@ -103,3 +105,10 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 - Upserts apply only when `written_at <= EXCLUDED.written_at` (atomic LWW)
 - Primer producto structured types: pet, feeding_schedule, feeding_log, calendar_event, medication, vaccine, local_document_meta (not binary bytes)
 - Salud completa structured types: weight_entry, clinical_note, lab_result, treatment_plan (plus extended medication/vaccine/pet/calendar/local_document_meta payloads); never document binary bytes (REQ-SYNC-003)
+
+## PostgreSQL plan catalog + AdminUser (API)
+- `plan_tiers(id, max_seats, max_local_document_bytes, max_pets, features jsonb, updated_by, updated_at)` — mutable O4=B catalog; seeded from former hard-coded defaults (REQ-PLAN-002)
+- `admin_users(id, email UNIQUE, password_hash, created_at)` — ops operators; passwords salted SHA-256 iterated hashes (REQ-ADMIN-001)
+- `admin_sessions(token, admin_user_id FK, created_at)` — bearer tokens for admin write routes
+- Public `GET /plan/catalog` reads `plan_tiers` without AdminUser auth
+- Admin `POST /admin/login` + `PUT /admin/plan/tiers/:id` require AdminUser session; household Dueño credentials never authorize
