@@ -1,9 +1,9 @@
-# Schema Reference — Cimientos (on-device Drift)
+# Schema Reference — Cimientos + Primer producto + Salud completa (on-device Drift)
 
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)
 
-Maps physical tables to SPEC entities. Semantic notes from locked Cimientos explore.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables.
 
 ## users
 | Column | Type | Notes |
@@ -43,22 +43,35 @@ Maps physical tables to SPEC entities. Semantic notes from locked Cimientos expl
 | name | text | |
 | physique, ageLabel, personality, likes, fears, treatsToysFood, careInstructions, medicalNotes | text | Primer producto profile fields (defaults `''`) |
 | photoPath | text | Device-local path; empty means no photo (never invent a sentinel on sync) |
-| archived | bool | Soft-archive on plan downgrade (REQ-PET-003) |
+| archived | bool | Soft-archive on plan downgrade (REQ-PET-003); Salud writes rejected while archived (REQ-SAL-008) |
+| preferredWeightUnit | text | `kg` (default) \| `lb` — chart conversion target (REQ-SAL-003, FC-S4=A) |
 | writtenAt | datetime | LWW / CAS upsert |
 
-**Semantics:** Cimientos used skeleton fields; Primer producto extends the same table for full profile + archive (REQ-PET-001/002/003).
+**Semantics:** Cimientos used skeleton fields; Primer producto extends the same table for full profile + archive (REQ-PET-001/002/003); Salud completa adds preferred weight unit.
 
 ## feeding_schedule_rows / feeding_log_rows
 Pet-scoped schedules and completion logs (`writtenAt` LWW). Log binary/content stays structured metadata only (REQ-FEED-001). `feeding_log` is a Primer producto sync entity type.
 
 ## calendar_event_rows
-Household/pet events with `linkedMedicationId`, external Google/Apple ids, status, `writtenAt` (REQ-CAL-001/002/003).
+Household/pet events with `linkedMedicationId`, optional `linkedTreatmentPlanId`, external Google/Apple ids, status, `writtenAt` (REQ-CAL-001/002/003, REQ-SAL-006). Saving an applied calendar row may merge the event id onto the plan’s link JSON without advancing the plan’s LWW clock.
 
 ## medications / vaccines
-Minimal Salud records on pet; calendar complete/cancel never hard-deletes these rows (REQ-SAL-001, REQ-CAL-002).
+Salud records on pet with history states: med `active`\|`suspended`\|`completed` (+ optional dates/note); vaccine `scheduled`\|`applied`\|`skipped` (+ optional `appliedAt`). Active/upcoming lists are filters. Calendar complete/cancel never hard-deletes these rows (REQ-SAL-001/002, REQ-CAL-002).
+
+## weight_entry_rows
+Dated weight samples (`value`, `unit`, `recordedAt`, `writtenAt`) per pet (REQ-SAL-003). Sync entity `weight_entry`.
+
+## clinical_note_rows
+Human-authored notes with label wire `note`\|`diagnosis_record`\|`procedure`, required `authorId`, optional calendar/lab links (REQ-SAL-004). Sync entity `clinical_note`.
+
+## lab_result_rows
+Lab header + `analytesJson` (name/value/unit text rows); optional clinic and health-doc `attachmentId` (REQ-SAL-005). Sync entity `lab_result`. App never interprets high/low.
+
+## treatment_plan_rows
+Durable vet-ordered plans (`instructions`, start/end, status) with `linkedEventIdsJson` (REQ-SAL-006). Sync entity `treatment_plan`. Link-only updates preserve `writtenAt`.
 
 ## local_document_rows
-On-device doc metadata only (mime, path, size, kind); binary bytes never sync (REQ-DOC-001, FC-2=B).
+On-device doc metadata only (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`); binary bytes never sync (REQ-DOC-001/002, FC-2=B, SC-2=A). Health vault = filter on `kind=health`.
 
 ## invite_rows
 | Column | Type | Notes |
@@ -85,3 +98,4 @@ On-device doc metadata only (mime, path, size, kind); binary bytes never sync (R
 - `sync_meta(id, revision_seq)` — shared sequence for multi-instance APIs
 - Upserts apply only when `written_at <= EXCLUDED.written_at` (atomic LWW)
 - Primer producto structured types: pet, feeding_schedule, feeding_log, calendar_event, medication, vaccine, local_document_meta (not binary bytes)
+- Salud completa structured types: weight_entry, clinical_note, lab_result, treatment_plan (plus extended medication/vaccine/pet/calendar/local_document_meta payloads); never document binary bytes (REQ-SYNC-003)

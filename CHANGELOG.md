@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Salud completa** slice: med/vaccine history states, weight entries + preferred-unit custom line chart (no chart package), clinical notes (`diagnosis_record` wire), structured labs, treatment plans with LWW-safe calendar links, health-tagged local document vault, archived-pet Salud read-only, Drift schema v4, client/API LWW for new structured entity types (`REQ-SYNC-003`), Flutter `SaludCompletaHome`.
 - **Primer producto** slice: full pet profile + archive-on-downgrade, pet-scoped feeding schedules/logs, in-app calendar with one-way Google/Apple push ports (in-memory fakes), minimal Salud (meds/vaccines), local document metadata with catalog byte limits, Drift LWW CAS sync (including `feeding_log` + calendar medication links), Flutter `PrimerProductoHome` entry.
 - Plan catalog cache field `maxLocalDocumentBytes` (FC-C1) so document store limits come from cache, not UI hard-codes.
 - **Cimientos** platform & sync base: Flutter/Dart monorepo (`apps/mobile`, `apps/api`), Drift on-device store, Dart Frog + PostgreSQL LWW sync, remote plan catalog cache (FC-C1), household invites (magic link email+SMS ports + on-screen codes), architecture ADR-0001 and core docs, QA profile.
