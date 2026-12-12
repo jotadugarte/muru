@@ -135,4 +135,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get attemptInAppBooking => 'Intentar reserva en la app';
+
+  @override
+  String get appTitleRoot => 'Müru';
+
+  @override
+  String get appTitlePrimerProducto => 'Müru · Primer producto';
+
+  @override
+  String get appTitleSaludCompleta => 'Müru · Salud completa';
+
+  @override
+  String get appTitleSoftGate => 'Feature soft-gate';
+
+  @override
+  String get handoffEmptyPlaceholder =>
+      'Estado vacío — aún no hay datos para mostrar.';
+
+  @override
+  String get handoffErrorPlaceholder =>
+      'Estado de error — no se pudo completar la acción.';
 }

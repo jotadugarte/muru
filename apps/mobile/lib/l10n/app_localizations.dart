@@ -349,6 +349,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Attempt in-app booking'**
   String get attemptInAppBooking;
+
+  /// No description provided for @appTitleRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru'**
+  String get appTitleRoot;
+
+  /// No description provided for @appTitlePrimerProducto.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · Primer producto'**
+  String get appTitlePrimerProducto;
+
+  /// No description provided for @appTitleSaludCompleta.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · Salud completa'**
+  String get appTitleSaludCompleta;
+
+  /// No description provided for @appTitleSoftGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature soft-gate'**
+  String get appTitleSoftGate;
+
+  /// No description provided for @handoffEmptyPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty state — nothing to show yet.'**
+  String get handoffEmptyPlaceholder;
+
+  /// No description provided for @handoffErrorPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Error state — the action could not be completed.'**
+  String get handoffErrorPlaceholder;
 }
 
 class _AppLocalizationsDelegate

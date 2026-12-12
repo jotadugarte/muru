@@ -62,3 +62,10 @@
 | BM-058 | Two devices edit CareTask/Expense/Service rows | Push/pull LWW | Devices converge; share integrity holds; missing optional links tolerated | sync / api | REQ-SYNC-005 | packages/muru_sync/test/hogar_client_sync_test.dart; apps/api/test/hogar_sync_test.dart | automated |
 | BM-059 | Hogar Flutter surfaces | CareTask complete, History filter, Expense shares, Services | Status transitions; es/en labels; no marketplace copy | mobile | REQ-CARE-001; REQ-HIST-002; REQ-EXP-001; REQ-SVC-001 | apps/mobile/test/care_tasks_flow_test.dart; apps/mobile/test/history_flow_test.dart; apps/mobile/test/expenses_flow_test.dart; apps/mobile/test/services_flow_test.dart | automated |
 
+
+| BM-060 | Design handoff ScreenCatalog locked | Inspect catalog fixtures | All Done mobile modules + admin + prompt/stub extras; n/a cells excluded from capture | docs / mobile | Pending #6 | apps/mobile/test/design_handoff/screen_catalog_test.dart | automated |
+| BM-061 | Caregiver titles previously hard-coded | Pump Primer/Salud/Cimientos/soft-gate with es/en | Titles resolve via arb / AppLocalizations | mobile | Pending #6 / DH-FC-1 | apps/mobile/test/design_handoff/l10n_titles_test.dart | automated |
+| BM-062 | Empty or error handoff state | Show HandoffStateBanner | Minimal EMPTY/ERROR placeholder with l10n copy | mobile | Pending #6 / DH-5=B | apps/mobile/test/design_handoff/placeholders_test.dart | automated |
+| BM-063 | ScreenCatalog capturable mobile rows | Run PNG capture harness | PNG files written under docs/design-handoff/png | mobile | Pending #6 / DH-2=A | apps/mobile/test/design_handoff/png_capture_test.dart | automated |
+| BM-064 | Admin login/catalog states | Run admin handoff capture | Admin PNGs for login empty/error/happy + catalog happy/error | admin | Pending #6 / DH-FC-2=B | apps/admin/test/design_handoff_png_test.dart | automated |
+| BM-065 | Capturable PNGs present | Build design handoff PDF | muru-design-handoff.pdf embeds images + ES descriptions | mobile / docs | Pending #6 / DH-7 | apps/mobile/test/design_handoff/pdf_catalog_test.dart | automated |

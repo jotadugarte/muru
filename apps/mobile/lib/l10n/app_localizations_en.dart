@@ -135,4 +135,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attemptInAppBooking => 'Attempt in-app booking';
+
+  @override
+  String get appTitleRoot => 'Müru';
+
+  @override
+  String get appTitlePrimerProducto => 'Müru · Primer producto';
+
+  @override
+  String get appTitleSaludCompleta => 'Müru · Salud completa';
+
+  @override
+  String get appTitleSoftGate => 'Feature soft-gate';
+
+  @override
+  String get handoffEmptyPlaceholder => 'Empty state — nothing to show yet.';
+
+  @override
+  String get handoffErrorPlaceholder =>
+      'Error state — the action could not be completed.';
 }

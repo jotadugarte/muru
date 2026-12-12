@@ -41,5 +41,11 @@
   "saveServiceContact": "Save contact",
   "openBookingUrl": "Open booking URL",
   "saveServiceAppointment": "Save appointment",
-  "attemptInAppBooking": "Attempt in-app booking"
+  "attemptInAppBooking": "Attempt in-app booking",
+  "appTitleRoot": "Müru",
+  "appTitlePrimerProducto": "Müru · Primer producto",
+  "appTitleSaludCompleta": "Müru · Salud completa",
+  "appTitleSoftGate": "Feature soft-gate",
+  "handoffEmptyPlaceholder": "Empty state — nothing to show yet.",
+  "handoffErrorPlaceholder": "Error state — the action could not be completed."
 }
