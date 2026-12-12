@@ -8501,6 +8501,3221 @@ class IncidentRowsCompanion extends UpdateCompanion<IncidentRow> {
   }
 }
 
+class $CareTaskRowsTable extends CareTaskRows
+    with TableInfo<$CareTaskRowsTable, CareTaskRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CareTaskRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scheduleHintMeta = const VerificationMeta(
+    'scheduleHint',
+  );
+  @override
+  late final GeneratedColumn<String> scheduleHint = GeneratedColumn<String>(
+    'schedule_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    petId,
+    title,
+    scheduleHint,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'care_task_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CareTaskRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('schedule_hint')) {
+      context.handle(
+        _scheduleHintMeta,
+        scheduleHint.isAcceptableOrUnknown(
+          data['schedule_hint']!,
+          _scheduleHintMeta,
+        ),
+      );
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CareTaskRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CareTaskRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      scheduleHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schedule_hint'],
+      ),
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CareTaskRowsTable createAlias(String alias) {
+    return $CareTaskRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CareTaskRow extends DataClass implements Insertable<CareTaskRow> {
+  final String id;
+  final String petId;
+  final String title;
+  final String? scheduleHint;
+  final DateTime writtenAt;
+  const CareTaskRow({
+    required this.id,
+    required this.petId,
+    required this.title,
+    this.scheduleHint,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pet_id'] = Variable<String>(petId);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || scheduleHint != null) {
+      map['schedule_hint'] = Variable<String>(scheduleHint);
+    }
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  CareTaskRowsCompanion toCompanion(bool nullToAbsent) {
+    return CareTaskRowsCompanion(
+      id: Value(id),
+      petId: Value(petId),
+      title: Value(title),
+      scheduleHint: scheduleHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scheduleHint),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory CareTaskRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CareTaskRow(
+      id: serializer.fromJson<String>(json['id']),
+      petId: serializer.fromJson<String>(json['petId']),
+      title: serializer.fromJson<String>(json['title']),
+      scheduleHint: serializer.fromJson<String?>(json['scheduleHint']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'petId': serializer.toJson<String>(petId),
+      'title': serializer.toJson<String>(title),
+      'scheduleHint': serializer.toJson<String?>(scheduleHint),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  CareTaskRow copyWith({
+    String? id,
+    String? petId,
+    String? title,
+    Value<String?> scheduleHint = const Value.absent(),
+    DateTime? writtenAt,
+  }) => CareTaskRow(
+    id: id ?? this.id,
+    petId: petId ?? this.petId,
+    title: title ?? this.title,
+    scheduleHint: scheduleHint.present ? scheduleHint.value : this.scheduleHint,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  CareTaskRow copyWithCompanion(CareTaskRowsCompanion data) {
+    return CareTaskRow(
+      id: data.id.present ? data.id.value : this.id,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      title: data.title.present ? data.title.value : this.title,
+      scheduleHint: data.scheduleHint.present
+          ? data.scheduleHint.value
+          : this.scheduleHint,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CareTaskRow(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('title: $title, ')
+          ..write('scheduleHint: $scheduleHint, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, petId, title, scheduleHint, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CareTaskRow &&
+          other.id == this.id &&
+          other.petId == this.petId &&
+          other.title == this.title &&
+          other.scheduleHint == this.scheduleHint &&
+          other.writtenAt == this.writtenAt);
+}
+
+class CareTaskRowsCompanion extends UpdateCompanion<CareTaskRow> {
+  final Value<String> id;
+  final Value<String> petId;
+  final Value<String> title;
+  final Value<String?> scheduleHint;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const CareTaskRowsCompanion({
+    this.id = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.scheduleHint = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CareTaskRowsCompanion.insert({
+    required String id,
+    required String petId,
+    required String title,
+    this.scheduleHint = const Value.absent(),
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       petId = Value(petId),
+       title = Value(title),
+       writtenAt = Value(writtenAt);
+  static Insertable<CareTaskRow> custom({
+    Expression<String>? id,
+    Expression<String>? petId,
+    Expression<String>? title,
+    Expression<String>? scheduleHint,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petId != null) 'pet_id': petId,
+      if (title != null) 'title': title,
+      if (scheduleHint != null) 'schedule_hint': scheduleHint,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CareTaskRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? petId,
+    Value<String>? title,
+    Value<String?>? scheduleHint,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return CareTaskRowsCompanion(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      title: title ?? this.title,
+      scheduleHint: scheduleHint ?? this.scheduleHint,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (scheduleHint.present) {
+      map['schedule_hint'] = Variable<String>(scheduleHint.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CareTaskRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('title: $title, ')
+          ..write('scheduleHint: $scheduleHint, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CareTaskCompletionRowsTable extends CareTaskCompletionRows
+    with TableInfo<$CareTaskCompletionRowsTable, CareTaskCompletionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CareTaskCompletionRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedByMeta = const VerificationMeta(
+    'completedBy',
+  );
+  @override
+  late final GeneratedColumn<String> completedBy = GeneratedColumn<String>(
+    'completed_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    taskId,
+    petId,
+    completedBy,
+    at,
+    note,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'care_task_completion_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CareTaskCompletionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taskIdMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('completed_by')) {
+      context.handle(
+        _completedByMeta,
+        completedBy.isAcceptableOrUnknown(
+          data['completed_by']!,
+          _completedByMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedByMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CareTaskCompletionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CareTaskCompletionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      completedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completed_by'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CareTaskCompletionRowsTable createAlias(String alias) {
+    return $CareTaskCompletionRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CareTaskCompletionRow extends DataClass
+    implements Insertable<CareTaskCompletionRow> {
+  final String id;
+  final String taskId;
+  final String petId;
+  final String completedBy;
+  final DateTime at;
+  final String? note;
+  final DateTime writtenAt;
+  const CareTaskCompletionRow({
+    required this.id,
+    required this.taskId,
+    required this.petId,
+    required this.completedBy,
+    required this.at,
+    this.note,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['task_id'] = Variable<String>(taskId);
+    map['pet_id'] = Variable<String>(petId);
+    map['completed_by'] = Variable<String>(completedBy);
+    map['at'] = Variable<DateTime>(at);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  CareTaskCompletionRowsCompanion toCompanion(bool nullToAbsent) {
+    return CareTaskCompletionRowsCompanion(
+      id: Value(id),
+      taskId: Value(taskId),
+      petId: Value(petId),
+      completedBy: Value(completedBy),
+      at: Value(at),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory CareTaskCompletionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CareTaskCompletionRow(
+      id: serializer.fromJson<String>(json['id']),
+      taskId: serializer.fromJson<String>(json['taskId']),
+      petId: serializer.fromJson<String>(json['petId']),
+      completedBy: serializer.fromJson<String>(json['completedBy']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      note: serializer.fromJson<String?>(json['note']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'taskId': serializer.toJson<String>(taskId),
+      'petId': serializer.toJson<String>(petId),
+      'completedBy': serializer.toJson<String>(completedBy),
+      'at': serializer.toJson<DateTime>(at),
+      'note': serializer.toJson<String?>(note),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  CareTaskCompletionRow copyWith({
+    String? id,
+    String? taskId,
+    String? petId,
+    String? completedBy,
+    DateTime? at,
+    Value<String?> note = const Value.absent(),
+    DateTime? writtenAt,
+  }) => CareTaskCompletionRow(
+    id: id ?? this.id,
+    taskId: taskId ?? this.taskId,
+    petId: petId ?? this.petId,
+    completedBy: completedBy ?? this.completedBy,
+    at: at ?? this.at,
+    note: note.present ? note.value : this.note,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  CareTaskCompletionRow copyWithCompanion(
+    CareTaskCompletionRowsCompanion data,
+  ) {
+    return CareTaskCompletionRow(
+      id: data.id.present ? data.id.value : this.id,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      completedBy: data.completedBy.present
+          ? data.completedBy.value
+          : this.completedBy,
+      at: data.at.present ? data.at.value : this.at,
+      note: data.note.present ? data.note.value : this.note,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CareTaskCompletionRow(')
+          ..write('id: $id, ')
+          ..write('taskId: $taskId, ')
+          ..write('petId: $petId, ')
+          ..write('completedBy: $completedBy, ')
+          ..write('at: $at, ')
+          ..write('note: $note, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, taskId, petId, completedBy, at, note, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CareTaskCompletionRow &&
+          other.id == this.id &&
+          other.taskId == this.taskId &&
+          other.petId == this.petId &&
+          other.completedBy == this.completedBy &&
+          other.at == this.at &&
+          other.note == this.note &&
+          other.writtenAt == this.writtenAt);
+}
+
+class CareTaskCompletionRowsCompanion
+    extends UpdateCompanion<CareTaskCompletionRow> {
+  final Value<String> id;
+  final Value<String> taskId;
+  final Value<String> petId;
+  final Value<String> completedBy;
+  final Value<DateTime> at;
+  final Value<String?> note;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const CareTaskCompletionRowsCompanion({
+    this.id = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.completedBy = const Value.absent(),
+    this.at = const Value.absent(),
+    this.note = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CareTaskCompletionRowsCompanion.insert({
+    required String id,
+    required String taskId,
+    required String petId,
+    required String completedBy,
+    required DateTime at,
+    this.note = const Value.absent(),
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       taskId = Value(taskId),
+       petId = Value(petId),
+       completedBy = Value(completedBy),
+       at = Value(at),
+       writtenAt = Value(writtenAt);
+  static Insertable<CareTaskCompletionRow> custom({
+    Expression<String>? id,
+    Expression<String>? taskId,
+    Expression<String>? petId,
+    Expression<String>? completedBy,
+    Expression<DateTime>? at,
+    Expression<String>? note,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (taskId != null) 'task_id': taskId,
+      if (petId != null) 'pet_id': petId,
+      if (completedBy != null) 'completed_by': completedBy,
+      if (at != null) 'at': at,
+      if (note != null) 'note': note,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CareTaskCompletionRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? taskId,
+    Value<String>? petId,
+    Value<String>? completedBy,
+    Value<DateTime>? at,
+    Value<String?>? note,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return CareTaskCompletionRowsCompanion(
+      id: id ?? this.id,
+      taskId: taskId ?? this.taskId,
+      petId: petId ?? this.petId,
+      completedBy: completedBy ?? this.completedBy,
+      at: at ?? this.at,
+      note: note ?? this.note,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (completedBy.present) {
+      map['completed_by'] = Variable<String>(completedBy.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CareTaskCompletionRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('taskId: $taskId, ')
+          ..write('petId: $petId, ')
+          ..write('completedBy: $completedBy, ')
+          ..write('at: $at, ')
+          ..write('note: $note, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HouseholdCurrencyRowsTable extends HouseholdCurrencyRows
+    with TableInfo<$HouseholdCurrencyRowsTable, HouseholdCurrencyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HouseholdCurrencyRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [householdId, currency, writtenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'household_currency_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HouseholdCurrencyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {householdId};
+  @override
+  HouseholdCurrencyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HouseholdCurrencyRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $HouseholdCurrencyRowsTable createAlias(String alias) {
+    return $HouseholdCurrencyRowsTable(attachedDatabase, alias);
+  }
+}
+
+class HouseholdCurrencyRow extends DataClass
+    implements Insertable<HouseholdCurrencyRow> {
+  final String householdId;
+  final String currency;
+  final DateTime writtenAt;
+  const HouseholdCurrencyRow({
+    required this.householdId,
+    required this.currency,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['currency'] = Variable<String>(currency);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  HouseholdCurrencyRowsCompanion toCompanion(bool nullToAbsent) {
+    return HouseholdCurrencyRowsCompanion(
+      householdId: Value(householdId),
+      currency: Value(currency),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory HouseholdCurrencyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HouseholdCurrencyRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      currency: serializer.fromJson<String>(json['currency']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'currency': serializer.toJson<String>(currency),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  HouseholdCurrencyRow copyWith({
+    String? householdId,
+    String? currency,
+    DateTime? writtenAt,
+  }) => HouseholdCurrencyRow(
+    householdId: householdId ?? this.householdId,
+    currency: currency ?? this.currency,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  HouseholdCurrencyRow copyWithCompanion(HouseholdCurrencyRowsCompanion data) {
+    return HouseholdCurrencyRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HouseholdCurrencyRow(')
+          ..write('householdId: $householdId, ')
+          ..write('currency: $currency, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(householdId, currency, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HouseholdCurrencyRow &&
+          other.householdId == this.householdId &&
+          other.currency == this.currency &&
+          other.writtenAt == this.writtenAt);
+}
+
+class HouseholdCurrencyRowsCompanion
+    extends UpdateCompanion<HouseholdCurrencyRow> {
+  final Value<String> householdId;
+  final Value<String> currency;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const HouseholdCurrencyRowsCompanion({
+    this.householdId = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HouseholdCurrencyRowsCompanion.insert({
+    required String householdId,
+    required String currency,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       currency = Value(currency),
+       writtenAt = Value(writtenAt);
+  static Insertable<HouseholdCurrencyRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? currency,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (currency != null) 'currency': currency,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HouseholdCurrencyRowsCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? currency,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return HouseholdCurrencyRowsCompanion(
+      householdId: householdId ?? this.householdId,
+      currency: currency ?? this.currency,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HouseholdCurrencyRowsCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('currency: $currency, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ExpenseRowsTable extends ExpenseRows
+    with TableInfo<$ExpenseRowsTable, ExpenseRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpenseRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _principalAmountMeta = const VerificationMeta(
+    'principalAmount',
+  );
+  @override
+  late final GeneratedColumn<double> principalAmount = GeneratedColumn<double>(
+    'principal_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryCodeMeta = const VerificationMeta(
+    'categoryCode',
+  );
+  @override
+  late final GeneratedColumn<String> categoryCode = GeneratedColumn<String>(
+    'category_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryCustomMeta = const VerificationMeta(
+    'categoryCustom',
+  );
+  @override
+  late final GeneratedColumn<bool> categoryCustom = GeneratedColumn<bool>(
+    'category_custom',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("category_custom" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _recordedByMeta = const VerificationMeta(
+    'recordedBy',
+  );
+  @override
+  late final GeneratedColumn<String> recordedBy = GeneratedColumn<String>(
+    'recorded_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    householdId,
+    principalAmount,
+    currency,
+    categoryCode,
+    categoryCustom,
+    recordedBy,
+    occurredAt,
+    petId,
+    note,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'expense_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExpenseRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('principal_amount')) {
+      context.handle(
+        _principalAmountMeta,
+        principalAmount.isAcceptableOrUnknown(
+          data['principal_amount']!,
+          _principalAmountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_principalAmountMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('category_code')) {
+      context.handle(
+        _categoryCodeMeta,
+        categoryCode.isAcceptableOrUnknown(
+          data['category_code']!,
+          _categoryCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryCodeMeta);
+    }
+    if (data.containsKey('category_custom')) {
+      context.handle(
+        _categoryCustomMeta,
+        categoryCustom.isAcceptableOrUnknown(
+          data['category_custom']!,
+          _categoryCustomMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recorded_by')) {
+      context.handle(
+        _recordedByMeta,
+        recordedBy.isAcceptableOrUnknown(data['recorded_by']!, _recordedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedByMeta);
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExpenseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExpenseRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      principalAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}principal_amount'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      categoryCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_code'],
+      )!,
+      categoryCustom: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}category_custom'],
+      )!,
+      recordedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recorded_by'],
+      )!,
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ExpenseRowsTable createAlias(String alias) {
+    return $ExpenseRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
+  final String id;
+  final String householdId;
+  final double principalAmount;
+  final String currency;
+  final String categoryCode;
+  final bool categoryCustom;
+  final String recordedBy;
+  final DateTime occurredAt;
+  final String? petId;
+  final String? note;
+  final DateTime writtenAt;
+  const ExpenseRow({
+    required this.id,
+    required this.householdId,
+    required this.principalAmount,
+    required this.currency,
+    required this.categoryCode,
+    required this.categoryCustom,
+    required this.recordedBy,
+    required this.occurredAt,
+    this.petId,
+    this.note,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['household_id'] = Variable<String>(householdId);
+    map['principal_amount'] = Variable<double>(principalAmount);
+    map['currency'] = Variable<String>(currency);
+    map['category_code'] = Variable<String>(categoryCode);
+    map['category_custom'] = Variable<bool>(categoryCustom);
+    map['recorded_by'] = Variable<String>(recordedBy);
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    if (!nullToAbsent || petId != null) {
+      map['pet_id'] = Variable<String>(petId);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  ExpenseRowsCompanion toCompanion(bool nullToAbsent) {
+    return ExpenseRowsCompanion(
+      id: Value(id),
+      householdId: Value(householdId),
+      principalAmount: Value(principalAmount),
+      currency: Value(currency),
+      categoryCode: Value(categoryCode),
+      categoryCustom: Value(categoryCustom),
+      recordedBy: Value(recordedBy),
+      occurredAt: Value(occurredAt),
+      petId: petId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(petId),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory ExpenseRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExpenseRow(
+      id: serializer.fromJson<String>(json['id']),
+      householdId: serializer.fromJson<String>(json['householdId']),
+      principalAmount: serializer.fromJson<double>(json['principalAmount']),
+      currency: serializer.fromJson<String>(json['currency']),
+      categoryCode: serializer.fromJson<String>(json['categoryCode']),
+      categoryCustom: serializer.fromJson<bool>(json['categoryCustom']),
+      recordedBy: serializer.fromJson<String>(json['recordedBy']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      petId: serializer.fromJson<String?>(json['petId']),
+      note: serializer.fromJson<String?>(json['note']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'householdId': serializer.toJson<String>(householdId),
+      'principalAmount': serializer.toJson<double>(principalAmount),
+      'currency': serializer.toJson<String>(currency),
+      'categoryCode': serializer.toJson<String>(categoryCode),
+      'categoryCustom': serializer.toJson<bool>(categoryCustom),
+      'recordedBy': serializer.toJson<String>(recordedBy),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'petId': serializer.toJson<String?>(petId),
+      'note': serializer.toJson<String?>(note),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  ExpenseRow copyWith({
+    String? id,
+    String? householdId,
+    double? principalAmount,
+    String? currency,
+    String? categoryCode,
+    bool? categoryCustom,
+    String? recordedBy,
+    DateTime? occurredAt,
+    Value<String?> petId = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    DateTime? writtenAt,
+  }) => ExpenseRow(
+    id: id ?? this.id,
+    householdId: householdId ?? this.householdId,
+    principalAmount: principalAmount ?? this.principalAmount,
+    currency: currency ?? this.currency,
+    categoryCode: categoryCode ?? this.categoryCode,
+    categoryCustom: categoryCustom ?? this.categoryCustom,
+    recordedBy: recordedBy ?? this.recordedBy,
+    occurredAt: occurredAt ?? this.occurredAt,
+    petId: petId.present ? petId.value : this.petId,
+    note: note.present ? note.value : this.note,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  ExpenseRow copyWithCompanion(ExpenseRowsCompanion data) {
+    return ExpenseRow(
+      id: data.id.present ? data.id.value : this.id,
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      principalAmount: data.principalAmount.present
+          ? data.principalAmount.value
+          : this.principalAmount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      categoryCode: data.categoryCode.present
+          ? data.categoryCode.value
+          : this.categoryCode,
+      categoryCustom: data.categoryCustom.present
+          ? data.categoryCustom.value
+          : this.categoryCustom,
+      recordedBy: data.recordedBy.present
+          ? data.recordedBy.value
+          : this.recordedBy,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      note: data.note.present ? data.note.value : this.note,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpenseRow(')
+          ..write('id: $id, ')
+          ..write('householdId: $householdId, ')
+          ..write('principalAmount: $principalAmount, ')
+          ..write('currency: $currency, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('categoryCustom: $categoryCustom, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('petId: $petId, ')
+          ..write('note: $note, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    householdId,
+    principalAmount,
+    currency,
+    categoryCode,
+    categoryCustom,
+    recordedBy,
+    occurredAt,
+    petId,
+    note,
+    writtenAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExpenseRow &&
+          other.id == this.id &&
+          other.householdId == this.householdId &&
+          other.principalAmount == this.principalAmount &&
+          other.currency == this.currency &&
+          other.categoryCode == this.categoryCode &&
+          other.categoryCustom == this.categoryCustom &&
+          other.recordedBy == this.recordedBy &&
+          other.occurredAt == this.occurredAt &&
+          other.petId == this.petId &&
+          other.note == this.note &&
+          other.writtenAt == this.writtenAt);
+}
+
+class ExpenseRowsCompanion extends UpdateCompanion<ExpenseRow> {
+  final Value<String> id;
+  final Value<String> householdId;
+  final Value<double> principalAmount;
+  final Value<String> currency;
+  final Value<String> categoryCode;
+  final Value<bool> categoryCustom;
+  final Value<String> recordedBy;
+  final Value<DateTime> occurredAt;
+  final Value<String?> petId;
+  final Value<String?> note;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const ExpenseRowsCompanion({
+    this.id = const Value.absent(),
+    this.householdId = const Value.absent(),
+    this.principalAmount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.categoryCode = const Value.absent(),
+    this.categoryCustom = const Value.absent(),
+    this.recordedBy = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.note = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExpenseRowsCompanion.insert({
+    required String id,
+    required String householdId,
+    required double principalAmount,
+    required String currency,
+    required String categoryCode,
+    this.categoryCustom = const Value.absent(),
+    required String recordedBy,
+    required DateTime occurredAt,
+    this.petId = const Value.absent(),
+    this.note = const Value.absent(),
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       householdId = Value(householdId),
+       principalAmount = Value(principalAmount),
+       currency = Value(currency),
+       categoryCode = Value(categoryCode),
+       recordedBy = Value(recordedBy),
+       occurredAt = Value(occurredAt),
+       writtenAt = Value(writtenAt);
+  static Insertable<ExpenseRow> custom({
+    Expression<String>? id,
+    Expression<String>? householdId,
+    Expression<double>? principalAmount,
+    Expression<String>? currency,
+    Expression<String>? categoryCode,
+    Expression<bool>? categoryCustom,
+    Expression<String>? recordedBy,
+    Expression<DateTime>? occurredAt,
+    Expression<String>? petId,
+    Expression<String>? note,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (householdId != null) 'household_id': householdId,
+      if (principalAmount != null) 'principal_amount': principalAmount,
+      if (currency != null) 'currency': currency,
+      if (categoryCode != null) 'category_code': categoryCode,
+      if (categoryCustom != null) 'category_custom': categoryCustom,
+      if (recordedBy != null) 'recorded_by': recordedBy,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (petId != null) 'pet_id': petId,
+      if (note != null) 'note': note,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExpenseRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? householdId,
+    Value<double>? principalAmount,
+    Value<String>? currency,
+    Value<String>? categoryCode,
+    Value<bool>? categoryCustom,
+    Value<String>? recordedBy,
+    Value<DateTime>? occurredAt,
+    Value<String?>? petId,
+    Value<String?>? note,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return ExpenseRowsCompanion(
+      id: id ?? this.id,
+      householdId: householdId ?? this.householdId,
+      principalAmount: principalAmount ?? this.principalAmount,
+      currency: currency ?? this.currency,
+      categoryCode: categoryCode ?? this.categoryCode,
+      categoryCustom: categoryCustom ?? this.categoryCustom,
+      recordedBy: recordedBy ?? this.recordedBy,
+      occurredAt: occurredAt ?? this.occurredAt,
+      petId: petId ?? this.petId,
+      note: note ?? this.note,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (principalAmount.present) {
+      map['principal_amount'] = Variable<double>(principalAmount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (categoryCode.present) {
+      map['category_code'] = Variable<String>(categoryCode.value);
+    }
+    if (categoryCustom.present) {
+      map['category_custom'] = Variable<bool>(categoryCustom.value);
+    }
+    if (recordedBy.present) {
+      map['recorded_by'] = Variable<String>(recordedBy.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpenseRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('householdId: $householdId, ')
+          ..write('principalAmount: $principalAmount, ')
+          ..write('currency: $currency, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('categoryCustom: $categoryCustom, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('petId: $petId, ')
+          ..write('note: $note, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ExpenseShareRowsTable extends ExpenseShareRows
+    with TableInfo<$ExpenseShareRowsTable, ExpenseShareRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpenseShareRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expenseIdMeta = const VerificationMeta(
+    'expenseId',
+  );
+  @override
+  late final GeneratedColumn<String> expenseId = GeneratedColumn<String>(
+    'expense_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _participantIdMeta = const VerificationMeta(
+    'participantId',
+  );
+  @override
+  late final GeneratedColumn<String> participantId = GeneratedColumn<String>(
+    'participant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    expenseId,
+    participantId,
+    amount,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'expense_share_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExpenseShareRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('expense_id')) {
+      context.handle(
+        _expenseIdMeta,
+        expenseId.isAcceptableOrUnknown(data['expense_id']!, _expenseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_expenseIdMeta);
+    }
+    if (data.containsKey('participant_id')) {
+      context.handle(
+        _participantIdMeta,
+        participantId.isAcceptableOrUnknown(
+          data['participant_id']!,
+          _participantIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_participantIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExpenseShareRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExpenseShareRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      expenseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expense_id'],
+      )!,
+      participantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}participant_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ExpenseShareRowsTable createAlias(String alias) {
+    return $ExpenseShareRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ExpenseShareRow extends DataClass implements Insertable<ExpenseShareRow> {
+  final String id;
+  final String expenseId;
+  final String participantId;
+  final double amount;
+  final DateTime writtenAt;
+  const ExpenseShareRow({
+    required this.id,
+    required this.expenseId,
+    required this.participantId,
+    required this.amount,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['expense_id'] = Variable<String>(expenseId);
+    map['participant_id'] = Variable<String>(participantId);
+    map['amount'] = Variable<double>(amount);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  ExpenseShareRowsCompanion toCompanion(bool nullToAbsent) {
+    return ExpenseShareRowsCompanion(
+      id: Value(id),
+      expenseId: Value(expenseId),
+      participantId: Value(participantId),
+      amount: Value(amount),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory ExpenseShareRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExpenseShareRow(
+      id: serializer.fromJson<String>(json['id']),
+      expenseId: serializer.fromJson<String>(json['expenseId']),
+      participantId: serializer.fromJson<String>(json['participantId']),
+      amount: serializer.fromJson<double>(json['amount']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'expenseId': serializer.toJson<String>(expenseId),
+      'participantId': serializer.toJson<String>(participantId),
+      'amount': serializer.toJson<double>(amount),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  ExpenseShareRow copyWith({
+    String? id,
+    String? expenseId,
+    String? participantId,
+    double? amount,
+    DateTime? writtenAt,
+  }) => ExpenseShareRow(
+    id: id ?? this.id,
+    expenseId: expenseId ?? this.expenseId,
+    participantId: participantId ?? this.participantId,
+    amount: amount ?? this.amount,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  ExpenseShareRow copyWithCompanion(ExpenseShareRowsCompanion data) {
+    return ExpenseShareRow(
+      id: data.id.present ? data.id.value : this.id,
+      expenseId: data.expenseId.present ? data.expenseId.value : this.expenseId,
+      participantId: data.participantId.present
+          ? data.participantId.value
+          : this.participantId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpenseShareRow(')
+          ..write('id: $id, ')
+          ..write('expenseId: $expenseId, ')
+          ..write('participantId: $participantId, ')
+          ..write('amount: $amount, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, expenseId, participantId, amount, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExpenseShareRow &&
+          other.id == this.id &&
+          other.expenseId == this.expenseId &&
+          other.participantId == this.participantId &&
+          other.amount == this.amount &&
+          other.writtenAt == this.writtenAt);
+}
+
+class ExpenseShareRowsCompanion extends UpdateCompanion<ExpenseShareRow> {
+  final Value<String> id;
+  final Value<String> expenseId;
+  final Value<String> participantId;
+  final Value<double> amount;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const ExpenseShareRowsCompanion({
+    this.id = const Value.absent(),
+    this.expenseId = const Value.absent(),
+    this.participantId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExpenseShareRowsCompanion.insert({
+    required String id,
+    required String expenseId,
+    required String participantId,
+    required double amount,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       expenseId = Value(expenseId),
+       participantId = Value(participantId),
+       amount = Value(amount),
+       writtenAt = Value(writtenAt);
+  static Insertable<ExpenseShareRow> custom({
+    Expression<String>? id,
+    Expression<String>? expenseId,
+    Expression<String>? participantId,
+    Expression<double>? amount,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (expenseId != null) 'expense_id': expenseId,
+      if (participantId != null) 'participant_id': participantId,
+      if (amount != null) 'amount': amount,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExpenseShareRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? expenseId,
+    Value<String>? participantId,
+    Value<double>? amount,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return ExpenseShareRowsCompanion(
+      id: id ?? this.id,
+      expenseId: expenseId ?? this.expenseId,
+      participantId: participantId ?? this.participantId,
+      amount: amount ?? this.amount,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (expenseId.present) {
+      map['expense_id'] = Variable<String>(expenseId.value);
+    }
+    if (participantId.present) {
+      map['participant_id'] = Variable<String>(participantId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpenseShareRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('expenseId: $expenseId, ')
+          ..write('participantId: $participantId, ')
+          ..write('amount: $amount, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ServiceContactRowsTable extends ServiceContactRows
+    with TableInfo<$ServiceContactRowsTable, ServiceContactRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServiceContactRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bookingUrlMeta = const VerificationMeta(
+    'bookingUrl',
+  );
+  @override
+  late final GeneratedColumn<String> bookingUrl = GeneratedColumn<String>(
+    'booking_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    householdId,
+    name,
+    role,
+    phone,
+    email,
+    notes,
+    bookingUrl,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'service_contact_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ServiceContactRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('booking_url')) {
+      context.handle(
+        _bookingUrlMeta,
+        bookingUrl.isAcceptableOrUnknown(data['booking_url']!, _bookingUrlMeta),
+      );
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ServiceContactRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ServiceContactRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      ),
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      bookingUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}booking_url'],
+      ),
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ServiceContactRowsTable createAlias(String alias) {
+    return $ServiceContactRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ServiceContactRow extends DataClass
+    implements Insertable<ServiceContactRow> {
+  final String id;
+  final String householdId;
+  final String name;
+  final String role;
+  final String? phone;
+  final String? email;
+  final String? notes;
+  final String? bookingUrl;
+  final DateTime writtenAt;
+  const ServiceContactRow({
+    required this.id,
+    required this.householdId,
+    required this.name,
+    required this.role,
+    this.phone,
+    this.email,
+    this.notes,
+    this.bookingUrl,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['household_id'] = Variable<String>(householdId);
+    map['name'] = Variable<String>(name);
+    map['role'] = Variable<String>(role);
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || bookingUrl != null) {
+      map['booking_url'] = Variable<String>(bookingUrl);
+    }
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  ServiceContactRowsCompanion toCompanion(bool nullToAbsent) {
+    return ServiceContactRowsCompanion(
+      id: Value(id),
+      householdId: Value(householdId),
+      name: Value(name),
+      role: Value(role),
+      phone: phone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      bookingUrl: bookingUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bookingUrl),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory ServiceContactRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ServiceContactRow(
+      id: serializer.fromJson<String>(json['id']),
+      householdId: serializer.fromJson<String>(json['householdId']),
+      name: serializer.fromJson<String>(json['name']),
+      role: serializer.fromJson<String>(json['role']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      email: serializer.fromJson<String?>(json['email']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      bookingUrl: serializer.fromJson<String?>(json['bookingUrl']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'householdId': serializer.toJson<String>(householdId),
+      'name': serializer.toJson<String>(name),
+      'role': serializer.toJson<String>(role),
+      'phone': serializer.toJson<String?>(phone),
+      'email': serializer.toJson<String?>(email),
+      'notes': serializer.toJson<String?>(notes),
+      'bookingUrl': serializer.toJson<String?>(bookingUrl),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  ServiceContactRow copyWith({
+    String? id,
+    String? householdId,
+    String? name,
+    String? role,
+    Value<String?> phone = const Value.absent(),
+    Value<String?> email = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    Value<String?> bookingUrl = const Value.absent(),
+    DateTime? writtenAt,
+  }) => ServiceContactRow(
+    id: id ?? this.id,
+    householdId: householdId ?? this.householdId,
+    name: name ?? this.name,
+    role: role ?? this.role,
+    phone: phone.present ? phone.value : this.phone,
+    email: email.present ? email.value : this.email,
+    notes: notes.present ? notes.value : this.notes,
+    bookingUrl: bookingUrl.present ? bookingUrl.value : this.bookingUrl,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  ServiceContactRow copyWithCompanion(ServiceContactRowsCompanion data) {
+    return ServiceContactRow(
+      id: data.id.present ? data.id.value : this.id,
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      name: data.name.present ? data.name.value : this.name,
+      role: data.role.present ? data.role.value : this.role,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      email: data.email.present ? data.email.value : this.email,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      bookingUrl: data.bookingUrl.present
+          ? data.bookingUrl.value
+          : this.bookingUrl,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServiceContactRow(')
+          ..write('id: $id, ')
+          ..write('householdId: $householdId, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('phone: $phone, ')
+          ..write('email: $email, ')
+          ..write('notes: $notes, ')
+          ..write('bookingUrl: $bookingUrl, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    householdId,
+    name,
+    role,
+    phone,
+    email,
+    notes,
+    bookingUrl,
+    writtenAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ServiceContactRow &&
+          other.id == this.id &&
+          other.householdId == this.householdId &&
+          other.name == this.name &&
+          other.role == this.role &&
+          other.phone == this.phone &&
+          other.email == this.email &&
+          other.notes == this.notes &&
+          other.bookingUrl == this.bookingUrl &&
+          other.writtenAt == this.writtenAt);
+}
+
+class ServiceContactRowsCompanion extends UpdateCompanion<ServiceContactRow> {
+  final Value<String> id;
+  final Value<String> householdId;
+  final Value<String> name;
+  final Value<String> role;
+  final Value<String?> phone;
+  final Value<String?> email;
+  final Value<String?> notes;
+  final Value<String?> bookingUrl;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const ServiceContactRowsCompanion({
+    this.id = const Value.absent(),
+    this.householdId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.role = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.email = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.bookingUrl = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ServiceContactRowsCompanion.insert({
+    required String id,
+    required String householdId,
+    required String name,
+    required String role,
+    this.phone = const Value.absent(),
+    this.email = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.bookingUrl = const Value.absent(),
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       householdId = Value(householdId),
+       name = Value(name),
+       role = Value(role),
+       writtenAt = Value(writtenAt);
+  static Insertable<ServiceContactRow> custom({
+    Expression<String>? id,
+    Expression<String>? householdId,
+    Expression<String>? name,
+    Expression<String>? role,
+    Expression<String>? phone,
+    Expression<String>? email,
+    Expression<String>? notes,
+    Expression<String>? bookingUrl,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (householdId != null) 'household_id': householdId,
+      if (name != null) 'name': name,
+      if (role != null) 'role': role,
+      if (phone != null) 'phone': phone,
+      if (email != null) 'email': email,
+      if (notes != null) 'notes': notes,
+      if (bookingUrl != null) 'booking_url': bookingUrl,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ServiceContactRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? householdId,
+    Value<String>? name,
+    Value<String>? role,
+    Value<String?>? phone,
+    Value<String?>? email,
+    Value<String?>? notes,
+    Value<String?>? bookingUrl,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return ServiceContactRowsCompanion(
+      id: id ?? this.id,
+      householdId: householdId ?? this.householdId,
+      name: name ?? this.name,
+      role: role ?? this.role,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      notes: notes ?? this.notes,
+      bookingUrl: bookingUrl ?? this.bookingUrl,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (bookingUrl.present) {
+      map['booking_url'] = Variable<String>(bookingUrl.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServiceContactRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('householdId: $householdId, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('phone: $phone, ')
+          ..write('email: $email, ')
+          ..write('notes: $notes, ')
+          ..write('bookingUrl: $bookingUrl, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ServiceAppointmentRowsTable extends ServiceAppointmentRows
+    with TableInfo<$ServiceAppointmentRowsTable, ServiceAppointmentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServiceAppointmentRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contactIdMeta = const VerificationMeta(
+    'contactId',
+  );
+  @override
+  late final GeneratedColumn<String> contactId = GeneratedColumn<String>(
+    'contact_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordedByMeta = const VerificationMeta(
+    'recordedBy',
+  );
+  @override
+  late final GeneratedColumn<String> recordedBy = GeneratedColumn<String>(
+    'recorded_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    contactId,
+    householdId,
+    at,
+    recordedBy,
+    petId,
+    notes,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'service_appointment_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ServiceAppointmentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('contact_id')) {
+      context.handle(
+        _contactIdMeta,
+        contactId.isAcceptableOrUnknown(data['contact_id']!, _contactIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contactIdMeta);
+    }
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('recorded_by')) {
+      context.handle(
+        _recordedByMeta,
+        recordedBy.isAcceptableOrUnknown(data['recorded_by']!, _recordedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedByMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ServiceAppointmentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ServiceAppointmentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      contactId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contact_id'],
+      )!,
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      recordedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recorded_by'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ServiceAppointmentRowsTable createAlias(String alias) {
+    return $ServiceAppointmentRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ServiceAppointmentRow extends DataClass
+    implements Insertable<ServiceAppointmentRow> {
+  final String id;
+  final String contactId;
+  final String householdId;
+  final DateTime at;
+  final String recordedBy;
+  final String? petId;
+  final String? notes;
+  final DateTime writtenAt;
+  const ServiceAppointmentRow({
+    required this.id,
+    required this.contactId,
+    required this.householdId,
+    required this.at,
+    required this.recordedBy,
+    this.petId,
+    this.notes,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['contact_id'] = Variable<String>(contactId);
+    map['household_id'] = Variable<String>(householdId);
+    map['at'] = Variable<DateTime>(at);
+    map['recorded_by'] = Variable<String>(recordedBy);
+    if (!nullToAbsent || petId != null) {
+      map['pet_id'] = Variable<String>(petId);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  ServiceAppointmentRowsCompanion toCompanion(bool nullToAbsent) {
+    return ServiceAppointmentRowsCompanion(
+      id: Value(id),
+      contactId: Value(contactId),
+      householdId: Value(householdId),
+      at: Value(at),
+      recordedBy: Value(recordedBy),
+      petId: petId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(petId),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory ServiceAppointmentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ServiceAppointmentRow(
+      id: serializer.fromJson<String>(json['id']),
+      contactId: serializer.fromJson<String>(json['contactId']),
+      householdId: serializer.fromJson<String>(json['householdId']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      recordedBy: serializer.fromJson<String>(json['recordedBy']),
+      petId: serializer.fromJson<String?>(json['petId']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'contactId': serializer.toJson<String>(contactId),
+      'householdId': serializer.toJson<String>(householdId),
+      'at': serializer.toJson<DateTime>(at),
+      'recordedBy': serializer.toJson<String>(recordedBy),
+      'petId': serializer.toJson<String?>(petId),
+      'notes': serializer.toJson<String?>(notes),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  ServiceAppointmentRow copyWith({
+    String? id,
+    String? contactId,
+    String? householdId,
+    DateTime? at,
+    String? recordedBy,
+    Value<String?> petId = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    DateTime? writtenAt,
+  }) => ServiceAppointmentRow(
+    id: id ?? this.id,
+    contactId: contactId ?? this.contactId,
+    householdId: householdId ?? this.householdId,
+    at: at ?? this.at,
+    recordedBy: recordedBy ?? this.recordedBy,
+    petId: petId.present ? petId.value : this.petId,
+    notes: notes.present ? notes.value : this.notes,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  ServiceAppointmentRow copyWithCompanion(
+    ServiceAppointmentRowsCompanion data,
+  ) {
+    return ServiceAppointmentRow(
+      id: data.id.present ? data.id.value : this.id,
+      contactId: data.contactId.present ? data.contactId.value : this.contactId,
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      at: data.at.present ? data.at.value : this.at,
+      recordedBy: data.recordedBy.present
+          ? data.recordedBy.value
+          : this.recordedBy,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServiceAppointmentRow(')
+          ..write('id: $id, ')
+          ..write('contactId: $contactId, ')
+          ..write('householdId: $householdId, ')
+          ..write('at: $at, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('petId: $petId, ')
+          ..write('notes: $notes, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    contactId,
+    householdId,
+    at,
+    recordedBy,
+    petId,
+    notes,
+    writtenAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ServiceAppointmentRow &&
+          other.id == this.id &&
+          other.contactId == this.contactId &&
+          other.householdId == this.householdId &&
+          other.at == this.at &&
+          other.recordedBy == this.recordedBy &&
+          other.petId == this.petId &&
+          other.notes == this.notes &&
+          other.writtenAt == this.writtenAt);
+}
+
+class ServiceAppointmentRowsCompanion
+    extends UpdateCompanion<ServiceAppointmentRow> {
+  final Value<String> id;
+  final Value<String> contactId;
+  final Value<String> householdId;
+  final Value<DateTime> at;
+  final Value<String> recordedBy;
+  final Value<String?> petId;
+  final Value<String?> notes;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const ServiceAppointmentRowsCompanion({
+    this.id = const Value.absent(),
+    this.contactId = const Value.absent(),
+    this.householdId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.recordedBy = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ServiceAppointmentRowsCompanion.insert({
+    required String id,
+    required String contactId,
+    required String householdId,
+    required DateTime at,
+    required String recordedBy,
+    this.petId = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       contactId = Value(contactId),
+       householdId = Value(householdId),
+       at = Value(at),
+       recordedBy = Value(recordedBy),
+       writtenAt = Value(writtenAt);
+  static Insertable<ServiceAppointmentRow> custom({
+    Expression<String>? id,
+    Expression<String>? contactId,
+    Expression<String>? householdId,
+    Expression<DateTime>? at,
+    Expression<String>? recordedBy,
+    Expression<String>? petId,
+    Expression<String>? notes,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (contactId != null) 'contact_id': contactId,
+      if (householdId != null) 'household_id': householdId,
+      if (at != null) 'at': at,
+      if (recordedBy != null) 'recorded_by': recordedBy,
+      if (petId != null) 'pet_id': petId,
+      if (notes != null) 'notes': notes,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ServiceAppointmentRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? contactId,
+    Value<String>? householdId,
+    Value<DateTime>? at,
+    Value<String>? recordedBy,
+    Value<String?>? petId,
+    Value<String?>? notes,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return ServiceAppointmentRowsCompanion(
+      id: id ?? this.id,
+      contactId: contactId ?? this.contactId,
+      householdId: householdId ?? this.householdId,
+      at: at ?? this.at,
+      recordedBy: recordedBy ?? this.recordedBy,
+      petId: petId ?? this.petId,
+      notes: notes ?? this.notes,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (contactId.present) {
+      map['contact_id'] = Variable<String>(contactId.value);
+    }
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (recordedBy.present) {
+      map['recorded_by'] = Variable<String>(recordedBy.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServiceAppointmentRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('contactId: $contactId, ')
+          ..write('householdId: $householdId, ')
+          ..write('at: $at, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('petId: $petId, ')
+          ..write('notes: $notes, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$MuruDatabase extends GeneratedDatabase {
   _$MuruDatabase(QueryExecutor e) : super(e);
   $MuruDatabaseManager get managers => $MuruDatabaseManager(this);
@@ -8531,6 +11746,19 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
   late final $TreatmentPlanRowsTable treatmentPlanRows =
       $TreatmentPlanRowsTable(this);
   late final $IncidentRowsTable incidentRows = $IncidentRowsTable(this);
+  late final $CareTaskRowsTable careTaskRows = $CareTaskRowsTable(this);
+  late final $CareTaskCompletionRowsTable careTaskCompletionRows =
+      $CareTaskCompletionRowsTable(this);
+  late final $HouseholdCurrencyRowsTable householdCurrencyRows =
+      $HouseholdCurrencyRowsTable(this);
+  late final $ExpenseRowsTable expenseRows = $ExpenseRowsTable(this);
+  late final $ExpenseShareRowsTable expenseShareRows = $ExpenseShareRowsTable(
+    this,
+  );
+  late final $ServiceContactRowsTable serviceContactRows =
+      $ServiceContactRowsTable(this);
+  late final $ServiceAppointmentRowsTable serviceAppointmentRows =
+      $ServiceAppointmentRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8553,6 +11781,13 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
     labResultRows,
     treatmentPlanRows,
     incidentRows,
+    careTaskRows,
+    careTaskCompletionRows,
+    householdCurrencyRows,
+    expenseRows,
+    expenseShareRows,
+    serviceContactRows,
+    serviceAppointmentRows,
   ];
 }
 
@@ -12950,6 +16185,1757 @@ typedef $$IncidentRowsTableProcessedTableManager =
       IncidentRow,
       PrefetchHooks Function()
     >;
+typedef $$CareTaskRowsTableCreateCompanionBuilder =
+    CareTaskRowsCompanion Function({
+      required String id,
+      required String petId,
+      required String title,
+      Value<String?> scheduleHint,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$CareTaskRowsTableUpdateCompanionBuilder =
+    CareTaskRowsCompanion Function({
+      Value<String> id,
+      Value<String> petId,
+      Value<String> title,
+      Value<String?> scheduleHint,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$CareTaskRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $CareTaskRowsTable> {
+  $$CareTaskRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheduleHint => $composableBuilder(
+    column: $table.scheduleHint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CareTaskRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $CareTaskRowsTable> {
+  $$CareTaskRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scheduleHint => $composableBuilder(
+    column: $table.scheduleHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CareTaskRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $CareTaskRowsTable> {
+  $$CareTaskRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get scheduleHint => $composableBuilder(
+    column: $table.scheduleHint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$CareTaskRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $CareTaskRowsTable,
+          CareTaskRow,
+          $$CareTaskRowsTableFilterComposer,
+          $$CareTaskRowsTableOrderingComposer,
+          $$CareTaskRowsTableAnnotationComposer,
+          $$CareTaskRowsTableCreateCompanionBuilder,
+          $$CareTaskRowsTableUpdateCompanionBuilder,
+          (
+            CareTaskRow,
+            BaseReferences<_$MuruDatabase, $CareTaskRowsTable, CareTaskRow>,
+          ),
+          CareTaskRow,
+          PrefetchHooks Function()
+        > {
+  $$CareTaskRowsTableTableManager(_$MuruDatabase db, $CareTaskRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CareTaskRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CareTaskRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CareTaskRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> petId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> scheduleHint = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CareTaskRowsCompanion(
+                id: id,
+                petId: petId,
+                title: title,
+                scheduleHint: scheduleHint,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String petId,
+                required String title,
+                Value<String?> scheduleHint = const Value.absent(),
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CareTaskRowsCompanion.insert(
+                id: id,
+                petId: petId,
+                title: title,
+                scheduleHint: scheduleHint,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CareTaskRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $CareTaskRowsTable,
+      CareTaskRow,
+      $$CareTaskRowsTableFilterComposer,
+      $$CareTaskRowsTableOrderingComposer,
+      $$CareTaskRowsTableAnnotationComposer,
+      $$CareTaskRowsTableCreateCompanionBuilder,
+      $$CareTaskRowsTableUpdateCompanionBuilder,
+      (
+        CareTaskRow,
+        BaseReferences<_$MuruDatabase, $CareTaskRowsTable, CareTaskRow>,
+      ),
+      CareTaskRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CareTaskCompletionRowsTableCreateCompanionBuilder =
+    CareTaskCompletionRowsCompanion Function({
+      required String id,
+      required String taskId,
+      required String petId,
+      required String completedBy,
+      required DateTime at,
+      Value<String?> note,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$CareTaskCompletionRowsTableUpdateCompanionBuilder =
+    CareTaskCompletionRowsCompanion Function({
+      Value<String> id,
+      Value<String> taskId,
+      Value<String> petId,
+      Value<String> completedBy,
+      Value<DateTime> at,
+      Value<String?> note,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$CareTaskCompletionRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $CareTaskCompletionRowsTable> {
+  $$CareTaskCompletionRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completedBy => $composableBuilder(
+    column: $table.completedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CareTaskCompletionRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $CareTaskCompletionRowsTable> {
+  $$CareTaskCompletionRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get completedBy => $composableBuilder(
+    column: $table.completedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CareTaskCompletionRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $CareTaskCompletionRowsTable> {
+  $$CareTaskCompletionRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get completedBy => $composableBuilder(
+    column: $table.completedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$CareTaskCompletionRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $CareTaskCompletionRowsTable,
+          CareTaskCompletionRow,
+          $$CareTaskCompletionRowsTableFilterComposer,
+          $$CareTaskCompletionRowsTableOrderingComposer,
+          $$CareTaskCompletionRowsTableAnnotationComposer,
+          $$CareTaskCompletionRowsTableCreateCompanionBuilder,
+          $$CareTaskCompletionRowsTableUpdateCompanionBuilder,
+          (
+            CareTaskCompletionRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $CareTaskCompletionRowsTable,
+              CareTaskCompletionRow
+            >,
+          ),
+          CareTaskCompletionRow,
+          PrefetchHooks Function()
+        > {
+  $$CareTaskCompletionRowsTableTableManager(
+    _$MuruDatabase db,
+    $CareTaskCompletionRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CareTaskCompletionRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$CareTaskCompletionRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CareTaskCompletionRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> taskId = const Value.absent(),
+                Value<String> petId = const Value.absent(),
+                Value<String> completedBy = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CareTaskCompletionRowsCompanion(
+                id: id,
+                taskId: taskId,
+                petId: petId,
+                completedBy: completedBy,
+                at: at,
+                note: note,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String taskId,
+                required String petId,
+                required String completedBy,
+                required DateTime at,
+                Value<String?> note = const Value.absent(),
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CareTaskCompletionRowsCompanion.insert(
+                id: id,
+                taskId: taskId,
+                petId: petId,
+                completedBy: completedBy,
+                at: at,
+                note: note,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CareTaskCompletionRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $CareTaskCompletionRowsTable,
+      CareTaskCompletionRow,
+      $$CareTaskCompletionRowsTableFilterComposer,
+      $$CareTaskCompletionRowsTableOrderingComposer,
+      $$CareTaskCompletionRowsTableAnnotationComposer,
+      $$CareTaskCompletionRowsTableCreateCompanionBuilder,
+      $$CareTaskCompletionRowsTableUpdateCompanionBuilder,
+      (
+        CareTaskCompletionRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $CareTaskCompletionRowsTable,
+          CareTaskCompletionRow
+        >,
+      ),
+      CareTaskCompletionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$HouseholdCurrencyRowsTableCreateCompanionBuilder =
+    HouseholdCurrencyRowsCompanion Function({
+      required String householdId,
+      required String currency,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$HouseholdCurrencyRowsTableUpdateCompanionBuilder =
+    HouseholdCurrencyRowsCompanion Function({
+      Value<String> householdId,
+      Value<String> currency,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$HouseholdCurrencyRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $HouseholdCurrencyRowsTable> {
+  $$HouseholdCurrencyRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HouseholdCurrencyRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $HouseholdCurrencyRowsTable> {
+  $$HouseholdCurrencyRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HouseholdCurrencyRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $HouseholdCurrencyRowsTable> {
+  $$HouseholdCurrencyRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$HouseholdCurrencyRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $HouseholdCurrencyRowsTable,
+          HouseholdCurrencyRow,
+          $$HouseholdCurrencyRowsTableFilterComposer,
+          $$HouseholdCurrencyRowsTableOrderingComposer,
+          $$HouseholdCurrencyRowsTableAnnotationComposer,
+          $$HouseholdCurrencyRowsTableCreateCompanionBuilder,
+          $$HouseholdCurrencyRowsTableUpdateCompanionBuilder,
+          (
+            HouseholdCurrencyRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $HouseholdCurrencyRowsTable,
+              HouseholdCurrencyRow
+            >,
+          ),
+          HouseholdCurrencyRow,
+          PrefetchHooks Function()
+        > {
+  $$HouseholdCurrencyRowsTableTableManager(
+    _$MuruDatabase db,
+    $HouseholdCurrencyRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HouseholdCurrencyRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$HouseholdCurrencyRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$HouseholdCurrencyRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> householdId = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HouseholdCurrencyRowsCompanion(
+                householdId: householdId,
+                currency: currency,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String householdId,
+                required String currency,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => HouseholdCurrencyRowsCompanion.insert(
+                householdId: householdId,
+                currency: currency,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HouseholdCurrencyRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $HouseholdCurrencyRowsTable,
+      HouseholdCurrencyRow,
+      $$HouseholdCurrencyRowsTableFilterComposer,
+      $$HouseholdCurrencyRowsTableOrderingComposer,
+      $$HouseholdCurrencyRowsTableAnnotationComposer,
+      $$HouseholdCurrencyRowsTableCreateCompanionBuilder,
+      $$HouseholdCurrencyRowsTableUpdateCompanionBuilder,
+      (
+        HouseholdCurrencyRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $HouseholdCurrencyRowsTable,
+          HouseholdCurrencyRow
+        >,
+      ),
+      HouseholdCurrencyRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ExpenseRowsTableCreateCompanionBuilder =
+    ExpenseRowsCompanion Function({
+      required String id,
+      required String householdId,
+      required double principalAmount,
+      required String currency,
+      required String categoryCode,
+      Value<bool> categoryCustom,
+      required String recordedBy,
+      required DateTime occurredAt,
+      Value<String?> petId,
+      Value<String?> note,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$ExpenseRowsTableUpdateCompanionBuilder =
+    ExpenseRowsCompanion Function({
+      Value<String> id,
+      Value<String> householdId,
+      Value<double> principalAmount,
+      Value<String> currency,
+      Value<String> categoryCode,
+      Value<bool> categoryCustom,
+      Value<String> recordedBy,
+      Value<DateTime> occurredAt,
+      Value<String?> petId,
+      Value<String?> note,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$ExpenseRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $ExpenseRowsTable> {
+  $$ExpenseRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get principalAmount => $composableBuilder(
+    column: $table.principalAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get categoryCustom => $composableBuilder(
+    column: $table.categoryCustom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordedBy => $composableBuilder(
+    column: $table.recordedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExpenseRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $ExpenseRowsTable> {
+  $$ExpenseRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get principalAmount => $composableBuilder(
+    column: $table.principalAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get categoryCustom => $composableBuilder(
+    column: $table.categoryCustom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordedBy => $composableBuilder(
+    column: $table.recordedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExpenseRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $ExpenseRowsTable> {
+  $$ExpenseRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get principalAmount => $composableBuilder(
+    column: $table.principalAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get categoryCustom => $composableBuilder(
+    column: $table.categoryCustom,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recordedBy => $composableBuilder(
+    column: $table.recordedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$ExpenseRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $ExpenseRowsTable,
+          ExpenseRow,
+          $$ExpenseRowsTableFilterComposer,
+          $$ExpenseRowsTableOrderingComposer,
+          $$ExpenseRowsTableAnnotationComposer,
+          $$ExpenseRowsTableCreateCompanionBuilder,
+          $$ExpenseRowsTableUpdateCompanionBuilder,
+          (
+            ExpenseRow,
+            BaseReferences<_$MuruDatabase, $ExpenseRowsTable, ExpenseRow>,
+          ),
+          ExpenseRow,
+          PrefetchHooks Function()
+        > {
+  $$ExpenseRowsTableTableManager(_$MuruDatabase db, $ExpenseRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExpenseRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExpenseRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExpenseRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> householdId = const Value.absent(),
+                Value<double> principalAmount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> categoryCode = const Value.absent(),
+                Value<bool> categoryCustom = const Value.absent(),
+                Value<String> recordedBy = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<String?> petId = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpenseRowsCompanion(
+                id: id,
+                householdId: householdId,
+                principalAmount: principalAmount,
+                currency: currency,
+                categoryCode: categoryCode,
+                categoryCustom: categoryCustom,
+                recordedBy: recordedBy,
+                occurredAt: occurredAt,
+                petId: petId,
+                note: note,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String householdId,
+                required double principalAmount,
+                required String currency,
+                required String categoryCode,
+                Value<bool> categoryCustom = const Value.absent(),
+                required String recordedBy,
+                required DateTime occurredAt,
+                Value<String?> petId = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ExpenseRowsCompanion.insert(
+                id: id,
+                householdId: householdId,
+                principalAmount: principalAmount,
+                currency: currency,
+                categoryCode: categoryCode,
+                categoryCustom: categoryCustom,
+                recordedBy: recordedBy,
+                occurredAt: occurredAt,
+                petId: petId,
+                note: note,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExpenseRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $ExpenseRowsTable,
+      ExpenseRow,
+      $$ExpenseRowsTableFilterComposer,
+      $$ExpenseRowsTableOrderingComposer,
+      $$ExpenseRowsTableAnnotationComposer,
+      $$ExpenseRowsTableCreateCompanionBuilder,
+      $$ExpenseRowsTableUpdateCompanionBuilder,
+      (
+        ExpenseRow,
+        BaseReferences<_$MuruDatabase, $ExpenseRowsTable, ExpenseRow>,
+      ),
+      ExpenseRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ExpenseShareRowsTableCreateCompanionBuilder =
+    ExpenseShareRowsCompanion Function({
+      required String id,
+      required String expenseId,
+      required String participantId,
+      required double amount,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$ExpenseShareRowsTableUpdateCompanionBuilder =
+    ExpenseShareRowsCompanion Function({
+      Value<String> id,
+      Value<String> expenseId,
+      Value<String> participantId,
+      Value<double> amount,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$ExpenseShareRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $ExpenseShareRowsTable> {
+  $$ExpenseShareRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get expenseId => $composableBuilder(
+    column: $table.expenseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get participantId => $composableBuilder(
+    column: $table.participantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExpenseShareRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $ExpenseShareRowsTable> {
+  $$ExpenseShareRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get expenseId => $composableBuilder(
+    column: $table.expenseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get participantId => $composableBuilder(
+    column: $table.participantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExpenseShareRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $ExpenseShareRowsTable> {
+  $$ExpenseShareRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get expenseId =>
+      $composableBuilder(column: $table.expenseId, builder: (column) => column);
+
+  GeneratedColumn<String> get participantId => $composableBuilder(
+    column: $table.participantId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$ExpenseShareRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $ExpenseShareRowsTable,
+          ExpenseShareRow,
+          $$ExpenseShareRowsTableFilterComposer,
+          $$ExpenseShareRowsTableOrderingComposer,
+          $$ExpenseShareRowsTableAnnotationComposer,
+          $$ExpenseShareRowsTableCreateCompanionBuilder,
+          $$ExpenseShareRowsTableUpdateCompanionBuilder,
+          (
+            ExpenseShareRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $ExpenseShareRowsTable,
+              ExpenseShareRow
+            >,
+          ),
+          ExpenseShareRow,
+          PrefetchHooks Function()
+        > {
+  $$ExpenseShareRowsTableTableManager(
+    _$MuruDatabase db,
+    $ExpenseShareRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExpenseShareRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExpenseShareRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExpenseShareRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> expenseId = const Value.absent(),
+                Value<String> participantId = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpenseShareRowsCompanion(
+                id: id,
+                expenseId: expenseId,
+                participantId: participantId,
+                amount: amount,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String expenseId,
+                required String participantId,
+                required double amount,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ExpenseShareRowsCompanion.insert(
+                id: id,
+                expenseId: expenseId,
+                participantId: participantId,
+                amount: amount,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExpenseShareRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $ExpenseShareRowsTable,
+      ExpenseShareRow,
+      $$ExpenseShareRowsTableFilterComposer,
+      $$ExpenseShareRowsTableOrderingComposer,
+      $$ExpenseShareRowsTableAnnotationComposer,
+      $$ExpenseShareRowsTableCreateCompanionBuilder,
+      $$ExpenseShareRowsTableUpdateCompanionBuilder,
+      (
+        ExpenseShareRow,
+        BaseReferences<_$MuruDatabase, $ExpenseShareRowsTable, ExpenseShareRow>,
+      ),
+      ExpenseShareRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ServiceContactRowsTableCreateCompanionBuilder =
+    ServiceContactRowsCompanion Function({
+      required String id,
+      required String householdId,
+      required String name,
+      required String role,
+      Value<String?> phone,
+      Value<String?> email,
+      Value<String?> notes,
+      Value<String?> bookingUrl,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$ServiceContactRowsTableUpdateCompanionBuilder =
+    ServiceContactRowsCompanion Function({
+      Value<String> id,
+      Value<String> householdId,
+      Value<String> name,
+      Value<String> role,
+      Value<String?> phone,
+      Value<String?> email,
+      Value<String?> notes,
+      Value<String?> bookingUrl,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$ServiceContactRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $ServiceContactRowsTable> {
+  $$ServiceContactRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookingUrl => $composableBuilder(
+    column: $table.bookingUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ServiceContactRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $ServiceContactRowsTable> {
+  $$ServiceContactRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookingUrl => $composableBuilder(
+    column: $table.bookingUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ServiceContactRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $ServiceContactRowsTable> {
+  $$ServiceContactRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get bookingUrl => $composableBuilder(
+    column: $table.bookingUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$ServiceContactRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $ServiceContactRowsTable,
+          ServiceContactRow,
+          $$ServiceContactRowsTableFilterComposer,
+          $$ServiceContactRowsTableOrderingComposer,
+          $$ServiceContactRowsTableAnnotationComposer,
+          $$ServiceContactRowsTableCreateCompanionBuilder,
+          $$ServiceContactRowsTableUpdateCompanionBuilder,
+          (
+            ServiceContactRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $ServiceContactRowsTable,
+              ServiceContactRow
+            >,
+          ),
+          ServiceContactRow,
+          PrefetchHooks Function()
+        > {
+  $$ServiceContactRowsTableTableManager(
+    _$MuruDatabase db,
+    $ServiceContactRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ServiceContactRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ServiceContactRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ServiceContactRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> householdId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String?> bookingUrl = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ServiceContactRowsCompanion(
+                id: id,
+                householdId: householdId,
+                name: name,
+                role: role,
+                phone: phone,
+                email: email,
+                notes: notes,
+                bookingUrl: bookingUrl,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String householdId,
+                required String name,
+                required String role,
+                Value<String?> phone = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String?> bookingUrl = const Value.absent(),
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ServiceContactRowsCompanion.insert(
+                id: id,
+                householdId: householdId,
+                name: name,
+                role: role,
+                phone: phone,
+                email: email,
+                notes: notes,
+                bookingUrl: bookingUrl,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ServiceContactRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $ServiceContactRowsTable,
+      ServiceContactRow,
+      $$ServiceContactRowsTableFilterComposer,
+      $$ServiceContactRowsTableOrderingComposer,
+      $$ServiceContactRowsTableAnnotationComposer,
+      $$ServiceContactRowsTableCreateCompanionBuilder,
+      $$ServiceContactRowsTableUpdateCompanionBuilder,
+      (
+        ServiceContactRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $ServiceContactRowsTable,
+          ServiceContactRow
+        >,
+      ),
+      ServiceContactRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ServiceAppointmentRowsTableCreateCompanionBuilder =
+    ServiceAppointmentRowsCompanion Function({
+      required String id,
+      required String contactId,
+      required String householdId,
+      required DateTime at,
+      required String recordedBy,
+      Value<String?> petId,
+      Value<String?> notes,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$ServiceAppointmentRowsTableUpdateCompanionBuilder =
+    ServiceAppointmentRowsCompanion Function({
+      Value<String> id,
+      Value<String> contactId,
+      Value<String> householdId,
+      Value<DateTime> at,
+      Value<String> recordedBy,
+      Value<String?> petId,
+      Value<String?> notes,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$ServiceAppointmentRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $ServiceAppointmentRowsTable> {
+  $$ServiceAppointmentRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contactId => $composableBuilder(
+    column: $table.contactId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordedBy => $composableBuilder(
+    column: $table.recordedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ServiceAppointmentRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $ServiceAppointmentRowsTable> {
+  $$ServiceAppointmentRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contactId => $composableBuilder(
+    column: $table.contactId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordedBy => $composableBuilder(
+    column: $table.recordedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ServiceAppointmentRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $ServiceAppointmentRowsTable> {
+  $$ServiceAppointmentRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get contactId =>
+      $composableBuilder(column: $table.contactId, builder: (column) => column);
+
+  GeneratedColumn<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get recordedBy => $composableBuilder(
+    column: $table.recordedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$ServiceAppointmentRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $ServiceAppointmentRowsTable,
+          ServiceAppointmentRow,
+          $$ServiceAppointmentRowsTableFilterComposer,
+          $$ServiceAppointmentRowsTableOrderingComposer,
+          $$ServiceAppointmentRowsTableAnnotationComposer,
+          $$ServiceAppointmentRowsTableCreateCompanionBuilder,
+          $$ServiceAppointmentRowsTableUpdateCompanionBuilder,
+          (
+            ServiceAppointmentRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $ServiceAppointmentRowsTable,
+              ServiceAppointmentRow
+            >,
+          ),
+          ServiceAppointmentRow,
+          PrefetchHooks Function()
+        > {
+  $$ServiceAppointmentRowsTableTableManager(
+    _$MuruDatabase db,
+    $ServiceAppointmentRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ServiceAppointmentRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ServiceAppointmentRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ServiceAppointmentRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> contactId = const Value.absent(),
+                Value<String> householdId = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String> recordedBy = const Value.absent(),
+                Value<String?> petId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ServiceAppointmentRowsCompanion(
+                id: id,
+                contactId: contactId,
+                householdId: householdId,
+                at: at,
+                recordedBy: recordedBy,
+                petId: petId,
+                notes: notes,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String contactId,
+                required String householdId,
+                required DateTime at,
+                required String recordedBy,
+                Value<String?> petId = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ServiceAppointmentRowsCompanion.insert(
+                id: id,
+                contactId: contactId,
+                householdId: householdId,
+                at: at,
+                recordedBy: recordedBy,
+                petId: petId,
+                notes: notes,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ServiceAppointmentRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $ServiceAppointmentRowsTable,
+      ServiceAppointmentRow,
+      $$ServiceAppointmentRowsTableFilterComposer,
+      $$ServiceAppointmentRowsTableOrderingComposer,
+      $$ServiceAppointmentRowsTableAnnotationComposer,
+      $$ServiceAppointmentRowsTableCreateCompanionBuilder,
+      $$ServiceAppointmentRowsTableUpdateCompanionBuilder,
+      (
+        ServiceAppointmentRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $ServiceAppointmentRowsTable,
+          ServiceAppointmentRow
+        >,
+      ),
+      ServiceAppointmentRow,
+      PrefetchHooks Function()
+    >;
 
 class $MuruDatabaseManager {
   final _$MuruDatabase _db;
@@ -12987,4 +17973,24 @@ class $MuruDatabaseManager {
       $$TreatmentPlanRowsTableTableManager(_db, _db.treatmentPlanRows);
   $$IncidentRowsTableTableManager get incidentRows =>
       $$IncidentRowsTableTableManager(_db, _db.incidentRows);
+  $$CareTaskRowsTableTableManager get careTaskRows =>
+      $$CareTaskRowsTableTableManager(_db, _db.careTaskRows);
+  $$CareTaskCompletionRowsTableTableManager get careTaskCompletionRows =>
+      $$CareTaskCompletionRowsTableTableManager(
+        _db,
+        _db.careTaskCompletionRows,
+      );
+  $$HouseholdCurrencyRowsTableTableManager get householdCurrencyRows =>
+      $$HouseholdCurrencyRowsTableTableManager(_db, _db.householdCurrencyRows);
+  $$ExpenseRowsTableTableManager get expenseRows =>
+      $$ExpenseRowsTableTableManager(_db, _db.expenseRows);
+  $$ExpenseShareRowsTableTableManager get expenseShareRows =>
+      $$ExpenseShareRowsTableTableManager(_db, _db.expenseShareRows);
+  $$ServiceContactRowsTableTableManager get serviceContactRows =>
+      $$ServiceContactRowsTableTableManager(_db, _db.serviceContactRows);
+  $$ServiceAppointmentRowsTableTableManager get serviceAppointmentRows =>
+      $$ServiceAppointmentRowsTableTableManager(
+        _db,
+        _db.serviceAppointmentRows,
+      );
 }
