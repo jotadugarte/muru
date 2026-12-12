@@ -112,28 +112,29 @@ class CimientosRepository {
 
   Future<void> upsertPetProfile(PetProfile pet, {required DateTime writtenAt}) async {
     assert(pet.name.isNotEmpty, 'pre: name');
-    final existing =
-        await (db.select(db.pets)..where((t) => t.id.equals(pet.id.value))).getSingleOrNull();
-    if (existing != null && writtenAt.isBefore(existing.writtenAt.toUtc())) {
-      return; // LWW keep existing
-    }
-    await db.into(db.pets).insertOnConflictUpdate(
-          PetsCompanion.insert(
-            id: pet.id.value,
-            householdId: pet.householdId.value,
-            species: pet.species.value,
-            name: pet.name,
-            physique: Value(pet.physique),
-            ageLabel: Value(pet.ageLabel),
-            personality: Value(pet.personality),
-            likes: Value(pet.likes),
-            fears: Value(pet.fears),
-            treatsToysFood: Value(pet.treatsToysFood),
-            careInstructions: Value(pet.careInstructions),
-            medicalNotes: Value(pet.medicalNotes),
-            photoPath: Value(pet.photo.path),
-            archived: Value(pet.archived),
-            writtenAt: writtenAt.toUtc(),
+    final at = writtenAt.toUtc();
+    final row = PetsCompanion.insert(
+      id: pet.id.value,
+      householdId: pet.householdId.value,
+      species: pet.species.value,
+      name: pet.name,
+      physique: Value(pet.physique),
+      ageLabel: Value(pet.ageLabel),
+      personality: Value(pet.personality),
+      likes: Value(pet.likes),
+      fears: Value(pet.fears),
+      treatsToysFood: Value(pet.treatsToysFood),
+      careInstructions: Value(pet.careInstructions),
+      medicalNotes: Value(pet.medicalNotes),
+      photoPath: Value(pet.photo.path),
+      archived: Value(pet.archived),
+      writtenAt: at,
+    );
+    await db.into(db.pets).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -174,20 +175,19 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final existing = await (db.select(db.feedingScheduleRows)
-          ..where((t) => t.id.equals(schedule.id.value)))
-        .getSingleOrNull();
-    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
-      return; // LWW keep existing
-    }
-    await db.into(db.feedingScheduleRows).insertOnConflictUpdate(
-          FeedingScheduleRowsCompanion.insert(
-            id: schedule.id.value,
-            petId: schedule.petId.value,
-            label: schedule.label,
-            portionValue: schedule.portion.value.toDouble(),
-            portionUnit: schedule.portion.unit,
-            writtenAt: at,
+    final row = FeedingScheduleRowsCompanion.insert(
+      id: schedule.id.value,
+      petId: schedule.petId.value,
+      label: schedule.label,
+      portionValue: schedule.portion.value.toDouble(),
+      portionUnit: schedule.portion.unit,
+      writtenAt: at,
+    );
+    await db.into(db.feedingScheduleRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -207,18 +207,29 @@ class CimientosRepository {
     ];
   }
 
-  Future<void> saveFeedingLog(FeedingLog log) async {
-    final id = '${log.scheduleId.value}-${log.at.toIso8601String()}';
+  Future<void> saveFeedingLog(
+    FeedingLog log, {
+    String? id,
+    DateTime? writtenAt,
+  }) async {
+    final entityId =
+        id ?? '${log.scheduleId.value}-${log.at.toUtc().toIso8601String()}';
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    final row = FeedingLogRowsCompanion.insert(
+      id: entityId,
+      scheduleId: log.scheduleId.value,
+      petId: log.petId.value,
+      outcome: log.outcome.name,
+      completedBy: log.completedBy.value,
+      note: Value(log.note),
+      at: log.at.toUtc(),
+      writtenAt: at,
+    );
     await db.into(db.feedingLogRows).insert(
-          FeedingLogRowsCompanion.insert(
-            id: id,
-            scheduleId: log.scheduleId.value,
-            petId: log.petId.value,
-            outcome: log.outcome.name,
-            completedBy: log.completedBy.value,
-            note: Value(log.note),
-            at: log.at.toUtc(),
-            writtenAt: DateTime.now().toUtc(),
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -240,30 +251,167 @@ class CimientosRepository {
     ];
   }
 
+  Future<List<({String id, FeedingLog log, DateTime writtenAt})>> feedingLogsForPet(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.feedingLogRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          id: row.id,
+          log: FeedingLog(
+            scheduleId: FeedingScheduleId(row.scheduleId),
+            petId: PetId(row.petId),
+            outcome: FeedingOutcome.values.firstWhere((e) => e.name == row.outcome),
+            completedBy: ParticipantId(row.completedBy),
+            at: row.at.toUtc(),
+            note: row.note,
+          ),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<DateTime?> petWrittenAt(PetId id) async {
+    final row =
+        await (db.select(db.pets)..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    return row?.writtenAt.toUtc();
+  }
+
+  Future<List<({FeedingSchedule schedule, DateTime writtenAt})>> feedingSchedulesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.feedingScheduleRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          schedule: FeedingSchedule(
+            id: FeedingScheduleId(row.id),
+            petId: PetId(row.petId),
+            label: row.label,
+            portion: PortionAmount(value: row.portionValue, unit: row.portionUnit),
+          ),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<List<({ActiveMedication med, DateTime writtenAt})>> medicationsWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.medications)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          med: ActiveMedication(
+            id: MedicationId(row.id),
+            petId: PetId(row.petId),
+            name: row.name,
+            doseText: row.doseText,
+          ),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<List<({VaccineRecord vaccine, DateTime writtenAt})>> vaccinesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows =
+        await (db.select(db.vaccines)..where((t) => t.petId.equals(petId.value))).get();
+    return [
+      for (final row in rows)
+        (
+          vaccine: VaccineRecord(
+            id: VaccineRecordId(row.id),
+            petId: PetId(row.petId),
+            name: row.name,
+            dueAt: row.dueAt.toUtc(),
+          ),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<List<({LocalDocument doc, DateTime writtenAt})>> documentsWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.localDocumentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          doc: LocalDocument(
+            id: DocumentId(row.id),
+            petId: PetId(row.petId),
+            mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
+            path: FilePath(row.path),
+            size: StorageBytes(row.sizeBytes),
+            kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
+          ),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<List<({CalendarEvent event, DateTime writtenAt})>> calendarEventsWithWrittenAt(
+    HouseholdId householdId,
+  ) async {
+    final rows = await (db.select(db.calendarEventRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (
+          event: CalendarEvent(
+            id: CalendarEventId(row.id),
+            householdId: HouseholdId(row.householdId),
+            petId: row.petId == null ? null : PetId(row.petId!),
+            kind: EventKind.values.firstWhere((e) => e.name == row.kind),
+            title: row.title,
+            startsAt: row.startsAt.toUtc(),
+            status: CalendarEventStatus.values.firstWhere((e) => e.name == row.status),
+            linkedMedicationId: row.linkedMedicationId == null
+                ? null
+                : MedicationId(row.linkedMedicationId!),
+            externalGoogleId: row.externalGoogleId,
+            externalAppleId: row.externalAppleId,
+          ),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
   Future<void> saveCalendarEvent(
     CalendarEvent event, {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final existing = await (db.select(db.calendarEventRows)
-          ..where((t) => t.id.equals(event.id.value)))
-        .getSingleOrNull();
-    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
-      return; // LWW keep existing
-    }
-    await db.into(db.calendarEventRows).insertOnConflictUpdate(
-          CalendarEventRowsCompanion.insert(
-            id: event.id.value,
-            householdId: event.householdId.value,
-            petId: Value(event.petId?.value),
-            kind: event.kind.name,
-            title: event.title,
-            startsAt: event.startsAt.toUtc(),
-            status: event.status.name,
-            linkedMedicationId: Value(event.linkedMedicationId?.value),
-            externalGoogleId: Value(event.externalGoogleId),
-            externalAppleId: Value(event.externalAppleId),
-            writtenAt: at,
+    final row = CalendarEventRowsCompanion.insert(
+      id: event.id.value,
+      householdId: event.householdId.value,
+      petId: Value(event.petId?.value),
+      kind: event.kind.name,
+      title: event.title,
+      startsAt: event.startsAt.toUtc(),
+      status: event.status.name,
+      linkedMedicationId: Value(event.linkedMedicationId?.value),
+      externalGoogleId: Value(event.externalGoogleId),
+      externalAppleId: Value(event.externalAppleId),
+      writtenAt: at,
+    );
+    await db.into(db.calendarEventRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -296,19 +444,18 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final existing = await (db.select(db.medications)
-          ..where((t) => t.id.equals(med.id.value)))
-        .getSingleOrNull();
-    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
-      return; // LWW keep existing
-    }
-    await db.into(db.medications).insertOnConflictUpdate(
-          MedicationsCompanion.insert(
-            id: med.id.value,
-            petId: med.petId.value,
-            name: med.name,
-            doseText: med.doseText,
-            writtenAt: at,
+    final row = MedicationsCompanion.insert(
+      id: med.id.value,
+      petId: med.petId.value,
+      name: med.name,
+      doseText: med.doseText,
+      writtenAt: at,
+    );
+    await db.into(db.medications).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -333,19 +480,18 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final existing = await (db.select(db.vaccines)
-          ..where((t) => t.id.equals(vaccine.id.value)))
-        .getSingleOrNull();
-    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
-      return; // LWW keep existing
-    }
-    await db.into(db.vaccines).insertOnConflictUpdate(
-          VaccinesCompanion.insert(
-            id: vaccine.id.value,
-            petId: vaccine.petId.value,
-            name: vaccine.name,
-            dueAt: vaccine.dueAt.toUtc(),
-            writtenAt: at,
+    final row = VaccinesCompanion.insert(
+      id: vaccine.id.value,
+      petId: vaccine.petId.value,
+      name: vaccine.name,
+      dueAt: vaccine.dueAt.toUtc(),
+      writtenAt: at,
+    );
+    await db.into(db.vaccines).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -369,21 +515,20 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final existing = await (db.select(db.localDocumentRows)
-          ..where((t) => t.id.equals(doc.id.value)))
-        .getSingleOrNull();
-    if (existing != null && at.isBefore(existing.writtenAt.toUtc())) {
-      return; // LWW keep existing
-    }
-    await db.into(db.localDocumentRows).insertOnConflictUpdate(
-          LocalDocumentRowsCompanion.insert(
-            id: doc.id.value,
-            petId: doc.petId.value,
-            mimeType: doc.mimeType.name,
-            path: doc.path.value,
-            sizeBytes: doc.size.value,
-            kind: doc.kind.name,
-            writtenAt: at,
+    final row = LocalDocumentRowsCompanion.insert(
+      id: doc.id.value,
+      petId: doc.petId.value,
+      mimeType: doc.mimeType.name,
+      path: doc.path.value,
+      sizeBytes: doc.size.value,
+      kind: doc.kind.name,
+      writtenAt: at,
+    );
+    await db.into(db.localDocumentRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -554,18 +699,19 @@ class CimientosRepository {
     required DateTime writtenAt,
   }) async {
     assert(name.isNotEmpty, 'pre: name');
-    final existing = await (db.select(db.pets)..where((t) => t.id.equals(petId.value)))
-        .getSingleOrNull();
-    if (existing != null && writtenAt.isBefore(existing.writtenAt.toUtc())) {
-      return; // LWW keep existing
-    }
-    await db.into(db.pets).insertOnConflictUpdate(
-          PetsCompanion.insert(
-            id: petId.value,
-            householdId: householdId.value,
-            species: species.value,
-            name: name,
-            writtenAt: writtenAt.toUtc(),
+    final at = writtenAt.toUtc();
+    final row = PetsCompanion.insert(
+      id: petId.value,
+      householdId: householdId.value,
+      species: species.value,
+      name: name,
+      writtenAt: at,
+    );
+    await db.into(db.pets).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
   }
@@ -612,6 +758,19 @@ class CimientosRepository {
           ),
           writtenAt: writtenAt,
         );
+      case 'feeding_log':
+        await saveFeedingLog(
+          FeedingLog(
+            scheduleId: FeedingScheduleId(payload['scheduleId']! as String),
+            petId: PetId(payload['petId']! as String),
+            outcome: FeedingOutcome.values.firstWhere((e) => e.name == payload['outcome']),
+            completedBy: ParticipantId(payload['completedBy']! as String),
+            at: DateTime.parse(payload['at']! as String),
+            note: payload['note'] as String?,
+          ),
+          id: entityId,
+          writtenAt: writtenAt,
+        );
       case 'calendar_event':
         await saveCalendarEvent(
           CalendarEvent(
@@ -623,6 +782,9 @@ class CimientosRepository {
             startsAt: DateTime.parse(payload['startsAt']! as String),
             status: CalendarEventStatus.values
                 .firstWhere((e) => e.name == payload['status']),
+            linkedMedicationId: payload['linkedMedicationId'] == null
+                ? null
+                : MedicationId(payload['linkedMedicationId']! as String),
             externalGoogleId: payload['externalGoogleId'] as String?,
             externalAppleId: payload['externalAppleId'] as String?,
           ),

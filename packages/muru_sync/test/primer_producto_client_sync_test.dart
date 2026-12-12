@@ -97,16 +97,128 @@ void main() {
   });
 
   test('offline dual-edit LWW prefers newer writtenAt [REQ-SYNC-002]', () async {
-    final winner = await clientA.resolveLww(
-      localWrittenAt: DateTime.utc(2026, 12, 11, 9),
-      remoteWrittenAt: DateTime.utc(2026, 12, 11, 11),
+    final older = DateTime.utc(2026, 12, 11, 9);
+    final newer = DateTime.utc(2026, 12, 11, 11);
+    await repoA.upsertPetProfile(
+      PetProfile(
+        id: PetId('pet1'),
+        householdId: HouseholdId('h1'),
+        species: SpeciesCode('dog'),
+        name: 'OldName',
+        physique: '',
+        ageLabel: '',
+        personality: '',
+        likes: '',
+        fears: '',
+        treatsToysFood: '',
+        careInstructions: '',
+        medicalNotes: '',
+        photo: PhotoRef('/a.jpg'),
+        archived: false,
+      ),
+      writtenAt: older,
     );
-    expect(winner, LwwWinner.remote);
-    final decision = LwwDecision.choose(
-      incomingWrittenAt: DateTime.utc(2026, 12, 11, 8),
-      existingWrittenAt: DateTime.utc(2026, 12, 11, 10),
+    await repoB.upsertPetProfile(
+      PetProfile(
+        id: PetId('pet1'),
+        householdId: HouseholdId('h1'),
+        species: SpeciesCode('dog'),
+        name: 'NewName',
+        physique: '',
+        ageLabel: '',
+        personality: '',
+        likes: '',
+        fears: '',
+        treatsToysFood: '',
+        careInstructions: '',
+        medicalNotes: '',
+        photo: PhotoRef('/b.jpg'),
+        archived: false,
+      ),
+      writtenAt: newer,
     );
-    expect(decision.winnerIsIncoming, isFalse);
+
+    // Stale device pushes first, then fresh device — stored writtenAt must win.
+    await clientA.pushPrimerProducto(HouseholdId('h1'));
+    await clientB.pushPrimerProducto(HouseholdId('h1'));
+    await clientA.pullRemote();
+
+    final petA = await repoA.getPetProfile(PetId('pet1'));
+    expect(petA?.name, 'NewName');
+    expect(await repoA.petWrittenAt(PetId('pet1')), newer);
+  });
+
+  test('feeding log and linkedMedicationId round-trip [REQ-SYNC-002]', () async {
+    await repoA.upsertPetProfile(
+      PetProfile(
+        id: PetId('pet1'),
+        householdId: HouseholdId('h1'),
+        species: SpeciesCode('cat'),
+        name: 'Michi',
+        physique: '',
+        ageLabel: '',
+        personality: '',
+        likes: '',
+        fears: '',
+        treatsToysFood: '',
+        careInstructions: '',
+        medicalNotes: '',
+        photo: PhotoRef('/m.jpg'),
+        archived: false,
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+    await repoA.saveFeedingSchedule(
+      FeedingSchedule(
+        id: FeedingScheduleId('s1'),
+        petId: PetId('pet1'),
+        label: 'morning',
+        portion: PortionAmount(value: 40, unit: 'g'),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+    await repoA.saveFeedingLog(
+      FeedingLog(
+        scheduleId: FeedingScheduleId('s1'),
+        petId: PetId('pet1'),
+        outcome: FeedingOutcome.ateAll,
+        completedBy: ParticipantId('p1'),
+        at: DateTime.utc(2026, 12, 11, 8),
+        note: 'ok',
+      ),
+      id: 'log1',
+      writtenAt: DateTime.utc(2026, 12, 11, 10, 5),
+    );
+    await repoA.saveMedication(
+      ActiveMedication(
+        id: MedicationId('m1'),
+        petId: PetId('pet1'),
+        name: 'Med',
+        doseText: '1',
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+    await repoA.saveCalendarEvent(
+      CalendarEvent(
+        id: CalendarEventId('e1'),
+        householdId: HouseholdId('h1'),
+        petId: PetId('pet1'),
+        kind: EventKind.medication,
+        title: 'Dose',
+        startsAt: DateTime.utc(2026, 12, 12),
+        status: CalendarEventStatus.pending,
+        linkedMedicationId: MedicationId('m1'),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+
+    await clientA.pushPrimerProducto(HouseholdId('h1'));
+    await clientB.pullRemote();
+
+    final logs = await repoB.feedingLogsFor(FeedingScheduleId('s1'));
+    expect(logs.single.outcome, FeedingOutcome.ateAll);
+    final event = (await repoB.calendarEventsForHousehold(HouseholdId('h1'))).single;
+    expect(event.linkedMedicationId?.value, 'm1');
   });
 }
 

@@ -174,6 +174,11 @@ class PrimerProductoController {
       return;
     }
     final useCase = PlanDowngradeArchiveUseCase(roster: roster);
+    final known = {for (final s in skeletons) s.id.value};
+    if (keep.any((id) => !known.contains(id.value))) {
+      status = 'archive-invalid-keep';
+      return;
+    }
     try {
       useCase.run(
         keepActive: keep,
@@ -191,6 +196,8 @@ class PrimerProductoController {
       status = 'archive-applied';
     } on PetQuotaExceededException {
       status = 'archive-quota-error';
+    } on ArgumentError {
+      status = 'archive-invalid-keep';
     }
   }
 }

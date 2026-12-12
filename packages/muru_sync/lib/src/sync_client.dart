@@ -143,100 +143,116 @@ class SyncClient {
   /// Push Primer producto structured entities for a household. REQ-SYNC-002
   Future<void> pushPrimerProducto(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    final now = DateTime.now().toUtc().toIso8601String();
     final rows = <Map<String, Object?>>[];
     final pets = await repo.petsFor(householdId);
     for (final skeleton in pets) {
       final profile = await repo.getPetProfile(skeleton.id);
-      if (profile != null) {
+      if (profile == null) continue;
+      final petAt = await repo.petWrittenAt(profile.id);
+      if (petAt == null) continue;
+      rows.add({
+        'entityType': SyncEntityTypes.pet,
+        'entityId': profile.id.value,
+        'payload': {
+          'householdId': profile.householdId.value,
+          'species': profile.species.value,
+          'name': profile.name,
+          'physique': profile.physique,
+          'ageLabel': profile.ageLabel,
+          'personality': profile.personality,
+          'likes': profile.likes,
+          'fears': profile.fears,
+          'treatsToysFood': profile.treatsToysFood,
+          'careInstructions': profile.careInstructions,
+          'medicalNotes': profile.medicalNotes,
+          'photoPath': profile.photo.path,
+          'archived': profile.archived,
+        },
+        'writtenAt': petAt.toIso8601String(),
+      });
+      for (final item in await repo.feedingSchedulesWithWrittenAt(profile.id)) {
         rows.add({
-          'entityType': SyncEntityTypes.pet,
-          'entityId': profile.id.value,
+          'entityType': SyncEntityTypes.feedingSchedule,
+          'entityId': item.schedule.id.value,
           'payload': {
-            'householdId': profile.householdId.value,
-            'species': profile.species.value,
-            'name': profile.name,
-            'physique': profile.physique,
-            'ageLabel': profile.ageLabel,
-            'personality': profile.personality,
-            'likes': profile.likes,
-            'fears': profile.fears,
-            'treatsToysFood': profile.treatsToysFood,
-            'careInstructions': profile.careInstructions,
-            'medicalNotes': profile.medicalNotes,
-            'photoPath': profile.photo.path,
-            'archived': profile.archived,
+            'petId': item.schedule.petId.value,
+            'label': item.schedule.label,
+            'portionValue': item.schedule.portion.value,
+            'portionUnit': item.schedule.portion.unit,
           },
-          'writtenAt': now,
+          'writtenAt': item.writtenAt.toIso8601String(),
         });
-        for (final schedule in await repo.feedingSchedulesFor(profile.id)) {
-          rows.add({
-            'entityType': SyncEntityTypes.feedingSchedule,
-            'entityId': schedule.id.value,
-            'payload': {
-              'petId': schedule.petId.value,
-              'label': schedule.label,
-              'portionValue': schedule.portion.value,
-              'portionUnit': schedule.portion.unit,
-            },
-            'writtenAt': now,
-          });
-        }
-        for (final med in await repo.medicationsFor(profile.id)) {
-          rows.add({
-            'entityType': SyncEntityTypes.medication,
-            'entityId': med.id.value,
-            'payload': {
-              'petId': med.petId.value,
-              'name': med.name,
-              'doseText': med.doseText,
-            },
-            'writtenAt': now,
-          });
-        }
-        for (final v in await repo.vaccinesFor(profile.id)) {
-          rows.add({
-            'entityType': SyncEntityTypes.vaccine,
-            'entityId': v.id.value,
-            'payload': {
-              'petId': v.petId.value,
-              'name': v.name,
-              'dueAt': v.dueAt.toIso8601String(),
-            },
-            'writtenAt': now,
-          });
-        }
-        for (final doc in await repo.documentsFor(profile.id)) {
-          rows.add({
-            'entityType': SyncEntityTypes.localDocumentMeta,
-            'entityId': doc.id.value,
-            'payload': {
-              'petId': doc.petId.value,
-              'mimeType': doc.mimeType.name,
-              'path': doc.path.value,
-              'sizeBytes': doc.size.value,
-              'kind': doc.kind.name,
-            },
-            'writtenAt': now,
-          });
-        }
+      }
+      for (final item in await repo.feedingLogsForPet(profile.id)) {
+        rows.add({
+          'entityType': SyncEntityTypes.feedingLog,
+          'entityId': item.id,
+          'payload': {
+            'scheduleId': item.log.scheduleId.value,
+            'petId': item.log.petId.value,
+            'outcome': item.log.outcome.name,
+            'completedBy': item.log.completedBy.value,
+            'at': item.log.at.toIso8601String(),
+            'note': item.log.note,
+          },
+          'writtenAt': item.writtenAt.toIso8601String(),
+        });
+      }
+      for (final item in await repo.medicationsWithWrittenAt(profile.id)) {
+        rows.add({
+          'entityType': SyncEntityTypes.medication,
+          'entityId': item.med.id.value,
+          'payload': {
+            'petId': item.med.petId.value,
+            'name': item.med.name,
+            'doseText': item.med.doseText,
+          },
+          'writtenAt': item.writtenAt.toIso8601String(),
+        });
+      }
+      for (final item in await repo.vaccinesWithWrittenAt(profile.id)) {
+        rows.add({
+          'entityType': SyncEntityTypes.vaccine,
+          'entityId': item.vaccine.id.value,
+          'payload': {
+            'petId': item.vaccine.petId.value,
+            'name': item.vaccine.name,
+            'dueAt': item.vaccine.dueAt.toIso8601String(),
+          },
+          'writtenAt': item.writtenAt.toIso8601String(),
+        });
+      }
+      for (final item in await repo.documentsWithWrittenAt(profile.id)) {
+        rows.add({
+          'entityType': SyncEntityTypes.localDocumentMeta,
+          'entityId': item.doc.id.value,
+          'payload': {
+            'petId': item.doc.petId.value,
+            'mimeType': item.doc.mimeType.name,
+            'path': item.doc.path.value,
+            'sizeBytes': item.doc.size.value,
+            'kind': item.doc.kind.name,
+          },
+          'writtenAt': item.writtenAt.toIso8601String(),
+        });
       }
     }
-    for (final event in await repo.calendarEventsForHousehold(householdId)) {
+    for (final item in await repo.calendarEventsWithWrittenAt(householdId)) {
       rows.add({
         'entityType': SyncEntityTypes.calendarEvent,
-        'entityId': event.id.value,
+        'entityId': item.event.id.value,
         'payload': {
-          'householdId': event.householdId.value,
-          'petId': event.petId?.value,
-          'kind': event.kind.name,
-          'title': event.title,
-          'startsAt': event.startsAt.toIso8601String(),
-          'status': event.status.name,
-          'externalGoogleId': event.externalGoogleId,
-          'externalAppleId': event.externalAppleId,
+          'householdId': item.event.householdId.value,
+          'petId': item.event.petId?.value,
+          'kind': item.event.kind.name,
+          'title': item.event.title,
+          'startsAt': item.event.startsAt.toIso8601String(),
+          'status': item.event.status.name,
+          'linkedMedicationId': item.event.linkedMedicationId?.value,
+          'externalGoogleId': item.event.externalGoogleId,
+          'externalAppleId': item.event.externalAppleId,
         },
-        'writtenAt': now,
+        'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
     assert(rows.length <= 1000, 'pre: push batch bound');
