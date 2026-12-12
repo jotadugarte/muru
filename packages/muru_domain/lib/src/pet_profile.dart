@@ -1,5 +1,6 @@
 import 'exceptions.dart';
 import 'value_objects.dart';
+import 'weight_entry.dart';
 
 /// Device-local photo path — not object storage (FC-2=B). REQ-PET-002
 /// Empty path means no photo yet (sync must not invent a sentinel).
@@ -25,6 +26,7 @@ class PetProfile {
     required this.medicalNotes,
     required this.photo,
     required this.archived,
+    this.preferredWeightUnit = WeightUnit.kg,
   }) {
     assert(id.value.isNotEmpty, 'pre: pet id');
     assert(householdId.value.isNotEmpty, 'pre: household');
@@ -44,11 +46,12 @@ class PetProfile {
   final String medicalNotes;
   final PhotoRef photo;
   final bool archived;
+  final WeightUnit preferredWeightUnit;
 
   /// Breed is intentionally absent from the model (PP-4=A).
   bool get hasBreedField => false;
 
-  PetProfile copyWith({bool? archived}) {
+  PetProfile copyWith({bool? archived, WeightUnit? preferredWeightUnit}) {
     return PetProfile(
       id: id,
       householdId: householdId,
@@ -64,6 +67,7 @@ class PetProfile {
       medicalNotes: medicalNotes,
       photo: photo,
       archived: archived ?? this.archived,
+      preferredWeightUnit: preferredWeightUnit ?? this.preferredWeightUnit,
     );
   }
 }

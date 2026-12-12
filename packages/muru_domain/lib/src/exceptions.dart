@@ -50,3 +50,12 @@ class StorageLimitExceededException implements Exception {
   @override
   String toString() => 'StorageLimitExceededException: $message';
 }
+
+class ArchivedPetSaludWriteException implements Exception {
+  ArchivedPetSaludWriteException([
+    this.message = 'Archived pets are Salud read-only until restore',
+  ]);
+  final String message;
+  @override
+  String toString() => 'ArchivedPetSaludWriteException: $message';
+}

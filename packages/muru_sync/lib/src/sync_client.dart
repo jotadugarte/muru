@@ -143,7 +143,8 @@ class SyncClient {
       return;
     }
     if (type != null &&
-        SyncEntityTypes.primerProductoStructured.contains(type) &&
+        (SyncEntityTypes.primerProductoStructured.contains(type) ||
+            SyncEntityTypes.saludCompletaStructured.contains(type)) &&
         type != SyncEntityTypes.pet) {
       await repo.upsertSyncEntity(
         entityType: type,
@@ -160,6 +161,21 @@ class SyncClient {
     final rows = <Map<String, Object?>>[];
     for (final skeleton in await repo.petsFor(householdId)) {
       rows.addAll(await _pushRowsForPet(skeleton.id));
+    }
+    rows.addAll(await _pushCalendarRows(householdId));
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(rows);
+    }
+  }
+
+  /// Push Salud completa structured entities (incl. extended Salud). REQ-SYNC-003
+  Future<void> pushSaludCompleta(HouseholdId householdId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final rows = <Map<String, Object?>>[];
+    for (final skeleton in await repo.petsFor(householdId)) {
+      rows.addAll(await _pushRowsForPet(skeleton.id));
+      rows.addAll(await _saludCompletaPushRows(skeleton.id));
     }
     rows.addAll(await _pushCalendarRows(householdId));
     assert(rows.length <= 1000, 'pre: push batch bound');
@@ -197,6 +213,7 @@ class SyncClient {
         'medicalNotes': profile.medicalNotes,
         'photoPath': profile.photo.path,
         'archived': profile.archived,
+        'preferredWeightUnit': profile.preferredWeightUnit.name,
       },
       'writtenAt': petAt.toIso8601String(),
     };
@@ -245,6 +262,10 @@ class SyncClient {
           'petId': item.med.petId.value,
           'name': item.med.name,
           'doseText': item.med.doseText,
+          'status': item.med.status.name,
+          'startedAt': item.med.startedAt?.toIso8601String(),
+          'endedAt': item.med.endedAt?.toIso8601String(),
+          'note': item.med.note,
         },
         'writtenAt': item.writtenAt.toIso8601String(),
       });
@@ -257,6 +278,8 @@ class SyncClient {
           'petId': item.vaccine.petId.value,
           'name': item.vaccine.name,
           'dueAt': item.vaccine.dueAt.toIso8601String(),
+          'status': item.vaccine.status.name,
+          'appliedAt': item.vaccine.appliedAt?.toIso8601String(),
         },
         'writtenAt': item.writtenAt.toIso8601String(),
       });
@@ -271,6 +294,104 @@ class SyncClient {
           'path': item.doc.path.value,
           'sizeBytes': item.doc.size.value,
           'kind': item.doc.kind.name,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _saludCompletaPushRows(PetId petId) async {
+    return [
+      ...await _weightPushRows(petId),
+      ...await _clinicalNotePushRows(petId),
+      ...await _labResultPushRows(petId),
+      ...await _treatmentPlanPushRows(petId),
+    ];
+  }
+
+  Future<List<Map<String, Object?>>> _weightPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    for (final item in await repo.weightEntriesWithWrittenAt(petId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.weightEntry,
+        'entityId': item.entry.id.value,
+        'payload': {
+          'petId': item.entry.petId.value,
+          'value': item.entry.amount.value,
+          'unit': item.entry.amount.unit.name,
+          'recordedAt': item.entry.recordedAt.toIso8601String(),
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _clinicalNotePushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    for (final item in await repo.clinicalNotesWithWrittenAt(petId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.clinicalNote,
+        'entityId': item.note.id.value,
+        'payload': {
+          'petId': item.note.petId.value,
+          'authorId': item.note.author.value,
+          'label': item.note.label.wire,
+          'title': item.note.title,
+          'body': item.note.body,
+          'recordedAt': item.note.recordedAt.toIso8601String(),
+          'linkedEventId': item.note.linkedEventId?.value,
+          'linkedLabResultId': item.note.linkedLabResultId?.value,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _labResultPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    for (final item in await repo.labResultsWithWrittenAt(petId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.labResult,
+        'entityId': item.lab.id.value,
+        'payload': {
+          'petId': item.lab.petId.value,
+          'title': item.lab.title,
+          'recordedAt': item.lab.recordedAt.toIso8601String(),
+          'clinic': item.lab.clinic,
+          'analytes': [
+            for (final a in item.lab.analytes)
+              {
+                'name': a.name,
+                'valueText': a.valueText,
+                'unitText': a.unitText,
+                'note': a.note,
+              },
+          ],
+          'attachmentId': item.lab.attachmentId?.value,
+        },
+        'writtenAt': item.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _treatmentPlanPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    for (final item in await repo.treatmentPlansWithWrittenAt(petId)) {
+      rows.add({
+        'entityType': SyncEntityTypes.treatmentPlan,
+        'entityId': item.plan.id.value,
+        'payload': {
+          'petId': item.plan.petId.value,
+          'name': item.plan.name,
+          'instructions': item.plan.instructions,
+          'startsAt': item.plan.startsAt.toIso8601String(),
+          'endsAt': item.plan.endsAt?.toIso8601String(),
+          'status': item.plan.status.name,
+          'linkedEventIds': [for (final e in item.linked) e.value],
         },
         'writtenAt': item.writtenAt.toIso8601String(),
       });
@@ -294,6 +415,7 @@ class SyncClient {
           'startsAt': item.event.startsAt.toIso8601String(),
           'status': item.event.status.name,
           'linkedMedicationId': item.event.linkedMedicationId?.value,
+          'linkedTreatmentPlanId': item.event.linkedTreatmentPlanId?.value,
           'externalGoogleId': item.event.externalGoogleId,
           'externalAppleId': item.event.externalAppleId,
         },

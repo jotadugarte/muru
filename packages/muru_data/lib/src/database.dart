@@ -18,6 +18,10 @@ part 'database.g.dart';
   Medications,
   Vaccines,
   LocalDocumentRows,
+  WeightEntryRows,
+  ClinicalNoteRows,
+  LabResultRows,
+  TreatmentPlanRows,
 ])
 class MuruDatabase extends _$MuruDatabase {
   MuruDatabase(super.e);
@@ -25,7 +29,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,6 +60,23 @@ class MuruDatabase extends _$MuruDatabase {
               planCatalogCache,
               planCatalogCache.maxLocalDocumentBytes,
             );
+          }
+          if (from < 4) {
+            await m.addColumn(pets, pets.preferredWeightUnit);
+            await m.addColumn(medications, medications.status);
+            await m.addColumn(medications, medications.startedAt);
+            await m.addColumn(medications, medications.endedAt);
+            await m.addColumn(medications, medications.note);
+            await m.addColumn(vaccines, vaccines.status);
+            await m.addColumn(vaccines, vaccines.appliedAt);
+            await m.addColumn(
+              calendarEventRows,
+              calendarEventRows.linkedTreatmentPlanId,
+            );
+            await m.createTable(weightEntryRows);
+            await m.createTable(clinicalNoteRows);
+            await m.createTable(labResultRows);
+            await m.createTable(treatmentPlanRows);
           }
         },
       );

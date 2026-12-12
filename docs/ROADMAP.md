@@ -20,7 +20,11 @@ Things done and things left to do. Update this when finishing branches; use `roa
 1. *(done — Primer producto)*
 2. [ ] **Salud completa** — full Health module beyond minimal Salud — Depends on: Primer producto
    - Weight charts, diagnosis workflows (records only; never diagnose/change treatments autonomously), fuller vaccine/med history UI
+   - Labs + health-tagged local docs (explore SC-1=C, SC-2=A); incident↔Salud bridge out of this slice
    - Explicitly out of Primer producto (PP-9=A+B minimal only)
+3. [ ] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.) — Depends on: Salud completa
+   - Promoted from Backlog during Salud completa explore (2026-12-11)
+   - Incident↔Salud bridge to be decided in the Incidents explore (not in Salud completa unless owner promotes earlier)
 
 ## Backlog
 Deferred from locked explore (D1–D7 and related outs):
@@ -32,8 +36,8 @@ Deferred from locked explore (D1–D7 and related outs):
 - [ ] D5 — Price validation (docx prices are seed/tentative only)
 - [ ] D6 — Real billing / IAP (StoreKit + Play Billing); quota rules already locked without payments
 - [ ] D7 — Backup / export of local documents (OS backup and/or in-app export) — parked for v1
-- [ ] Post-foundation product flows from locked explore §2 (not in start-task plan): tasks & cleaning UI, history attribution UI, incidents, shared expenses without double-counting, external service contacts (no in-app booking)
-  *(full health moved to Pending #2 Salud completa)*
+- [ ] Post-foundation product flows from locked explore §2 (not in start-task plan): tasks & cleaning UI, history attribution UI, shared expenses without double-counting, external service contacts (no in-app booking)
+  *(full health → Pending #2 Salud completa; incidents → Pending #3 Incidents)*
 - [ ] Object storage for documents — out of v1 by FC-2=B
 - [ ] Finish-branch / Draft PR / QA skill / merge — explicit outs of the explore implementation plan (run only when owner asks)
 

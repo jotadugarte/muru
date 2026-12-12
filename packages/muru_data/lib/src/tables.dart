@@ -49,6 +49,8 @@ class Pets extends Table {
   TextColumn get medicalNotes => text().withDefault(const Constant(''))();
   TextColumn get photoPath => text().withDefault(const Constant(''))();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  TextColumn get preferredWeightUnit =>
+      text().withDefault(const Constant('kg'))();
   DateTimeColumn get writtenAt => dateTime()();
 
   @override
@@ -90,6 +92,7 @@ class CalendarEventRows extends Table {
   DateTimeColumn get startsAt => dateTime()();
   TextColumn get status => text()();
   TextColumn get linkedMedicationId => text().nullable()();
+  TextColumn get linkedTreatmentPlanId => text().nullable()();
   TextColumn get externalGoogleId => text().nullable()();
   TextColumn get externalAppleId => text().nullable()();
   DateTimeColumn get writtenAt => dateTime()();
@@ -103,6 +106,10 @@ class Medications extends Table {
   TextColumn get petId => text()();
   TextColumn get name => text()();
   TextColumn get doseText => text()();
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  DateTimeColumn get startedAt => dateTime().nullable()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  TextColumn get note => text().nullable()();
   DateTimeColumn get writtenAt => dateTime()();
 
   @override
@@ -114,6 +121,66 @@ class Vaccines extends Table {
   TextColumn get petId => text()();
   TextColumn get name => text()();
   DateTimeColumn get dueAt => dateTime()();
+  TextColumn get status => text().withDefault(const Constant('scheduled'))();
+  DateTimeColumn get appliedAt => dateTime().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class WeightEntryRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get petId => text()();
+  RealColumn get value => real()();
+  TextColumn get unit => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class ClinicalNoteRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get petId => text()();
+  TextColumn get authorId => text()();
+  TextColumn get label => text()();
+  TextColumn get title => text().nullable()();
+  TextColumn get body => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+  TextColumn get linkedEventId => text().nullable()();
+  TextColumn get linkedLabResultId => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class LabResultRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get petId => text()();
+  TextColumn get title => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+  TextColumn get clinic => text().nullable()();
+  TextColumn get analytesJson => text()();
+  TextColumn get attachmentId => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class TreatmentPlanRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get petId => text()();
+  TextColumn get name => text()();
+  TextColumn get instructions => text()();
+  DateTimeColumn get startsAt => dateTime()();
+  DateTimeColumn get endsAt => dateTime().nullable()();
+  TextColumn get status => text()();
+  TextColumn get linkedEventIdsJson =>
+      text().withDefault(const Constant('[]'))();
   DateTimeColumn get writtenAt => dateTime()();
 
   @override

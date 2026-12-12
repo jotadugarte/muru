@@ -27,6 +27,7 @@ class CalendarEvent {
     required this.startsAt,
     required this.status,
     this.linkedMedicationId,
+    this.linkedTreatmentPlanId,
     this.externalGoogleId,
     this.externalAppleId,
   });
@@ -39,6 +40,7 @@ class CalendarEvent {
   final DateTime startsAt;
   final CalendarEventStatus status;
   final MedicationId? linkedMedicationId;
+  final TreatmentPlanId? linkedTreatmentPlanId;
   final String? externalGoogleId;
   final String? externalAppleId;
 
@@ -56,6 +58,7 @@ class CalendarEvent {
       startsAt: startsAt,
       status: status ?? this.status,
       linkedMedicationId: linkedMedicationId,
+      linkedTreatmentPlanId: linkedTreatmentPlanId,
       externalGoogleId: externalGoogleId ?? this.externalGoogleId,
       externalAppleId: externalAppleId ?? this.externalAppleId,
     );

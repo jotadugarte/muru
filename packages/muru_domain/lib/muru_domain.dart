@@ -1,4 +1,4 @@
-/// Müru domain (Cimientos + Primer producto).
+/// Müru domain (Cimientos + Primer producto + Salud completa).
 library;
 
 export 'src/exceptions.dart';
@@ -9,6 +9,11 @@ export 'src/pet_profile.dart';
 export 'src/feeding.dart';
 export 'src/calendar_event.dart';
 export 'src/salud.dart';
+export 'src/weight_entry.dart';
+export 'src/clinical_note.dart';
+export 'src/lab_result.dart';
+export 'src/treatment_plan.dart';
+export 'src/salud_write_gate.dart';
 export 'src/local_document.dart';
 export 'src/external_calendar.dart';
 export 'src/plan_downgrade.dart';
