@@ -782,6 +782,8 @@ class CimientosRepository {
         await _upsertSyncedLabResult(entityId, payload, writtenAt);
       case 'treatment_plan':
         await _upsertSyncedTreatmentPlan(entityId, payload, writtenAt);
+      case 'incident':
+        await _upsertSyncedIncident(entityId, payload, writtenAt);
       case 'pet_skeleton':
         await upsertPet(
           petId: PetId(entityId),
@@ -1394,6 +1396,108 @@ class CimientosRepository {
       linkedEventIds: {
         for (final id in linkedRaw) CalendarEventId(id as String),
       },
+      writtenAt: writtenAt,
+    );
+  }
+
+  Future<void> saveIncident(Incident incident, {DateTime? writtenAt}) async {
+    final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(incident.id.value.isNotEmpty, 'pre: incident id');
+    final row = IncidentRowsCompanion.insert(
+      id: incident.id.value,
+      petId: incident.petId.value,
+      authorId: incident.author.value,
+      kind: incident.kind.wire,
+      occurredAt: incident.occurredAt.toUtc(),
+      note: Value(incident.note?.value),
+      severity: Value(incident.severity?.wire),
+      durationMinutes: Value(incident.durationMinutes),
+      durationText: Value(incident.durationText),
+      photoDocumentId: Value(incident.photoDocumentId?.value),
+      clinicalNoteId: Value(incident.clinicalNoteId?.value),
+      writtenAt: at,
+    );
+    await db.into(db.incidentRows).insert(
+          row,
+          onConflict: DoUpdate(
+            (_) => row,
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    assert((await getIncident(incident.id)) != null, 'post: incident saved');
+  }
+
+  Future<Incident?> getIncident(IncidentId id) async {
+    final row = await (db.select(db.incidentRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    return row == null ? null : _incidentFromRow(row);
+  }
+
+  Future<List<Incident>> incidentsFor(PetId petId) async {
+    final rows = await (db.select(db.incidentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [for (final row in rows) _incidentFromRow(row)];
+  }
+
+  Future<List<({Incident incident, DateTime writtenAt})>>
+      incidentsWithWrittenAt(PetId petId) async {
+    final rows = await (db.select(db.incidentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        (incident: _incidentFromRow(row), writtenAt: row.writtenAt.toUtc()),
+    ];
+  }
+
+  Incident _incidentFromRow(IncidentRow row) {
+    return Incident(
+      id: IncidentId(row.id),
+      petId: PetId(row.petId),
+      author: ParticipantId(row.authorId),
+      kind: IncidentKindCode.fromWire(row.kind),
+      occurredAt: row.occurredAt.toUtc(),
+      note: row.note == null ? null : IncidentNote(row.note!),
+      severity:
+          row.severity == null ? null : IncidentSeverity.fromWire(row.severity!),
+      durationMinutes: row.durationMinutes,
+      durationText: row.durationText,
+      photoDocumentId:
+          row.photoDocumentId == null ? null : DocumentId(row.photoDocumentId!),
+      clinicalNoteId:
+          row.clinicalNoteId == null ? null : ClinicalNoteId(row.clinicalNoteId!),
+    );
+  }
+
+  Future<void> _upsertSyncedIncident(
+    String entityId,
+    Map<String, Object?> payload,
+    DateTime writtenAt,
+  ) async {
+    await saveIncident(
+      Incident(
+        id: IncidentId(entityId),
+        petId: PetId(payload['petId']! as String),
+        author: ParticipantId(payload['authorId']! as String),
+        kind: IncidentKindCode.fromWire(payload['kind']! as String),
+        occurredAt: DateTime.parse(payload['occurredAt']! as String),
+        note: payload['note'] == null
+            ? null
+            : IncidentNote(payload['note']! as String),
+        severity: payload['severity'] == null
+            ? null
+            : IncidentSeverity.fromWire(payload['severity']! as String),
+        durationMinutes: payload['durationMinutes'] as int?,
+        durationText: payload['durationText'] as String?,
+        photoDocumentId: payload['photoDocumentId'] == null
+            ? null
+            : DocumentId(payload['photoDocumentId']! as String),
+        clinicalNoteId: payload['clinicalNoteId'] == null
+            ? null
+            : ClinicalNoteId(payload['clinicalNoteId']! as String),
+      ),
       writtenAt: writtenAt,
     );
   }

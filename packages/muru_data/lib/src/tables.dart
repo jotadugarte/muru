@@ -220,3 +220,21 @@ class PlanCatalogCache extends Table {
   @override
   Set<Column> get primaryKey => {tier};
 }
+
+class IncidentRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get petId => text()();
+  TextColumn get authorId => text()();
+  TextColumn get kind => text()();
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get note => text().nullable()();
+  TextColumn get severity => text().nullable()();
+  IntColumn get durationMinutes => integer().nullable()();
+  TextColumn get durationText => text().nullable()();
+  TextColumn get photoDocumentId => text().nullable()();
+  TextColumn get clinicalNoteId => text().nullable()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

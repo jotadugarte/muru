@@ -1,4 +1,5 @@
-/// Sync contracts for Cimientos + Primer producto + Salud completa. REQ-SYNC-001/002/003
+/// Sync contracts for Cimientos + Primer producto + Salud completa + Incidents.
+/// REQ-SYNC-001/002/003/004
 library;
 
 class RevisionToken {
@@ -33,6 +34,7 @@ abstract final class SyncEntityTypes {
   static const clinicalNote = 'clinical_note';
   static const labResult = 'lab_result';
   static const treatmentPlan = 'treatment_plan';
+  static const incident = 'incident';
 
   /// Binary document bytes are never synced (FC-2=B / REQ-DOC-001).
   static const Set<String> neverSyncedBinary = {
@@ -61,5 +63,13 @@ abstract final class SyncEntityTypes {
     localDocumentMeta,
     pet,
     calendarEvent,
+  };
+
+  /// Incidents structured entities (not photo bytes). REQ-SYNC-004
+  static const Set<String> incidentsStructured = {
+    incident,
+    clinicalNote,
+    localDocumentMeta,
+    pet,
   };
 }
