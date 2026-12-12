@@ -20,3 +20,7 @@ export 'src/external_calendar.dart';
 export 'src/plan_downgrade.dart';
 export 'src/feature_flag.dart';
 export 'src/feature_soft_gate.dart';
+export 'src/care_task.dart';
+export 'src/history_feed.dart';
+export 'src/expense.dart';
+export 'src/external_service.dart';

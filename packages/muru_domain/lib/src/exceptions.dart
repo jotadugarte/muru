@@ -59,3 +59,48 @@ class ArchivedPetSaludWriteException implements Exception {
   @override
   String toString() => 'ArchivedPetSaludWriteException: $message';
 }
+
+class CareTaskPetMismatchException implements Exception {
+  CareTaskPetMismatchException([
+    this.message = 'CareTask does not belong to this pet',
+  ]);
+  final String message;
+  @override
+  String toString() => 'CareTaskPetMismatchException: $message';
+}
+
+class ArchivedPetHogarWriteException implements Exception {
+  ArchivedPetHogarWriteException([
+    this.message = 'Archived pets are Hogar write-read-only until restore',
+  ]);
+  final String message;
+  @override
+  String toString() => 'ArchivedPetHogarWriteException: $message';
+}
+
+class ExpenseShareSumException implements Exception {
+  ExpenseShareSumException([
+    this.message = 'Expense shares must sum to principal',
+  ]);
+  final String message;
+  @override
+  String toString() => 'ExpenseShareSumException: $message';
+}
+
+class HouseholdCurrencyRequiredException implements Exception {
+  HouseholdCurrencyRequiredException([
+    this.message = 'Household currency must be set before first expense',
+  ]);
+  final String message;
+  @override
+  String toString() => 'HouseholdCurrencyRequiredException: $message';
+}
+
+class ExpenseCurrencyMismatchException implements Exception {
+  ExpenseCurrencyMismatchException([
+    this.message = 'Expense currency must match household currency',
+  ]);
+  final String message;
+  @override
+  String toString() => 'ExpenseCurrencyMismatchException: $message';
+}
