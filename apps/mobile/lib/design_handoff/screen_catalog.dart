@@ -52,6 +52,18 @@ class ScreenCatalog {
 
   static List<ScreenCatalogEntry> all() {
     final rows = <ScreenCatalogEntry>[
+      ..._caregiverModules(),
+      ..._promptAndStubExtras(),
+      ..._adminRows(),
+    ];
+    return List<ScreenCatalogEntry>.unmodifiable(rows);
+  }
+
+  static List<ScreenCatalogEntry> capturable() =>
+      all().where((e) => e.shouldCapture).toList(growable: false);
+
+  static List<ScreenCatalogEntry> _caregiverModules() {
+    return [
       ..._mobile('cimientos', 'Cimientos: hogar, invitaciones y sync base.',
           errorNa: false),
       ..._mobile('primer', 'Primer producto: perfil, comida, calendario, docs.',
@@ -70,7 +82,12 @@ class ScreenCatalog {
           errorNa: false),
       ..._mobile('soft_gate', 'Soft-gate de features de plan (ai / plus).',
           errorNa: false),
-      const ScreenCatalogEntry(
+    ];
+  }
+
+  static List<ScreenCatalogEntry> _promptAndStubExtras() {
+    return const [
+      ScreenCatalogEntry(
         id: 'mobile|incidents|prompt|es',
         surface: HandoffSurface.mobile,
         module: 'incidents',
@@ -79,7 +96,7 @@ class ScreenCatalog {
         descriptionEs:
             'Prompt de feeding did-not-eat: anotar también como incidencia.',
       ),
-      const ScreenCatalogEntry(
+      ScreenCatalogEntry(
         id: 'mobile|services|stub|es',
         surface: HandoffSurface.mobile,
         module: 'services',
@@ -88,7 +105,12 @@ class ScreenCatalog {
         descriptionEs:
             'Stub sin marketplace: intento de reserva in-app rechazado.',
       ),
-      const ScreenCatalogEntry(
+    ];
+  }
+
+  static List<ScreenCatalogEntry> _adminRows() {
+    return const [
+      ScreenCatalogEntry(
         id: 'admin|admin_login|happy|en',
         surface: HandoffSurface.admin,
         module: 'admin_login',
@@ -97,7 +119,7 @@ class ScreenCatalog {
         descriptionEs: 'Admin login listo (ops, inglés).',
         enSubset: true,
       ),
-      const ScreenCatalogEntry(
+      ScreenCatalogEntry(
         id: 'admin|admin_login|empty|en',
         surface: HandoffSurface.admin,
         module: 'admin_login',
@@ -106,7 +128,7 @@ class ScreenCatalog {
         descriptionEs: 'Admin logout / formulario de login vacío.',
         enSubset: true,
       ),
-      const ScreenCatalogEntry(
+      ScreenCatalogEntry(
         id: 'admin|admin_login|error|en',
         surface: HandoffSurface.admin,
         module: 'admin_login',
@@ -115,7 +137,7 @@ class ScreenCatalog {
         descriptionEs: 'Admin login fallido.',
         enSubset: true,
       ),
-      const ScreenCatalogEntry(
+      ScreenCatalogEntry(
         id: 'admin|catalog|happy|en',
         surface: HandoffSurface.admin,
         module: 'catalog',
@@ -123,7 +145,7 @@ class ScreenCatalog {
         locale: 'en',
         descriptionEs: 'Editor de catálogo de planes autenticado.',
       ),
-      const ScreenCatalogEntry(
+      ScreenCatalogEntry(
         id: 'admin|catalog|empty|en',
         surface: HandoffSurface.admin,
         module: 'catalog',
@@ -132,7 +154,7 @@ class ScreenCatalog {
         descriptionEs: 'Catálogo vacío tras login (si aplica).',
         na: true,
       ),
-      const ScreenCatalogEntry(
+      ScreenCatalogEntry(
         id: 'admin|catalog|error|en',
         surface: HandoffSurface.admin,
         module: 'catalog',
@@ -141,11 +163,7 @@ class ScreenCatalog {
         descriptionEs: 'Fallo al guardar tier del catálogo.',
       ),
     ];
-    return List<ScreenCatalogEntry>.unmodifiable(rows);
   }
-
-  static List<ScreenCatalogEntry> capturable() =>
-      all().where((e) => e.shouldCapture).toList(growable: false);
 
   static List<ScreenCatalogEntry> _mobile(
     String module,
@@ -154,6 +172,18 @@ class ScreenCatalog {
   }) {
     final en = enSubsetModules.contains(module);
     return [
+      ..._mobileEs(module, baseDescription, errorNa: errorNa, enSubset: en),
+      if (en) ..._mobileEn(module, baseDescription, errorNa: errorNa),
+    ];
+  }
+
+  static List<ScreenCatalogEntry> _mobileEs(
+    String module,
+    String baseDescription, {
+    required bool errorNa,
+    required bool enSubset,
+  }) {
+    return [
       ScreenCatalogEntry(
         id: 'mobile|$module|happy|es',
         surface: HandoffSurface.mobile,
@@ -161,7 +191,7 @@ class ScreenCatalog {
         state: HandoffStateKind.happy,
         locale: 'es',
         descriptionEs: '$baseDescription Estado feliz con datos.',
-        enSubset: en,
+        enSubset: enSubset,
       ),
       ScreenCatalogEntry(
         id: 'mobile|$module|empty|es',
@@ -170,7 +200,7 @@ class ScreenCatalog {
         state: HandoffStateKind.empty,
         locale: 'es',
         descriptionEs: '$baseDescription Estado vacío.',
-        enSubset: en,
+        enSubset: enSubset,
       ),
       ScreenCatalogEntry(
         id: 'mobile|$module|error|es',
@@ -180,38 +210,45 @@ class ScreenCatalog {
         locale: 'es',
         descriptionEs: '$baseDescription Estado de error.',
         na: errorNa,
-        enSubset: en,
+        enSubset: enSubset,
       ),
-      if (en) ...[
+    ];
+  }
+
+  static List<ScreenCatalogEntry> _mobileEn(
+    String module,
+    String baseDescription, {
+    required bool errorNa,
+  }) {
+    return [
+      ScreenCatalogEntry(
+        id: 'mobile|$module|happy|en',
+        surface: HandoffSurface.mobile,
+        module: module,
+        state: HandoffStateKind.happy,
+        locale: 'en',
+        descriptionEs: '$baseDescription (captura en). Estado feliz.',
+        enSubset: true,
+      ),
+      ScreenCatalogEntry(
+        id: 'mobile|$module|empty|en',
+        surface: HandoffSurface.mobile,
+        module: module,
+        state: HandoffStateKind.empty,
+        locale: 'en',
+        descriptionEs: '$baseDescription (captura en). Estado vacío.',
+        enSubset: true,
+      ),
+      if (!errorNa)
         ScreenCatalogEntry(
-          id: 'mobile|$module|happy|en',
+          id: 'mobile|$module|error|en',
           surface: HandoffSurface.mobile,
           module: module,
-          state: HandoffStateKind.happy,
+          state: HandoffStateKind.error,
           locale: 'en',
-          descriptionEs: '$baseDescription (captura en). Estado feliz.',
+          descriptionEs: '$baseDescription (captura en). Estado de error.',
           enSubset: true,
         ),
-        ScreenCatalogEntry(
-          id: 'mobile|$module|empty|en',
-          surface: HandoffSurface.mobile,
-          module: module,
-          state: HandoffStateKind.empty,
-          locale: 'en',
-          descriptionEs: '$baseDescription (captura en). Estado vacío.',
-          enSubset: true,
-        ),
-        if (!errorNa)
-          ScreenCatalogEntry(
-            id: 'mobile|$module|error|en',
-            surface: HandoffSurface.mobile,
-            module: module,
-            state: HandoffStateKind.error,
-            locale: 'en',
-            descriptionEs: '$baseDescription (captura en). Estado de error.',
-            enSubset: true,
-          ),
-      ],
     ];
   }
 }

@@ -8,7 +8,7 @@ The caregiver mobile app is a set of **flow Homes** (Cimientos, Primer producto,
 
 Admin is Flutter Web `apps/admin` (login + plan catalog editor). Ops UI may stay English.
 
-PNG frames are **no-polish raster storyboards** keyed to each ScreenCatalog entry (module / state / locale), drawn with the Dart `image` package (Flutter `toImage`/goldens hang on this agent VM). They intentionally stay plain so an external designer can redesign from inventory + labels + empty/error banners.
+PNG frames are **no-polish layout wireframes** keyed to each ScreenCatalog entry (module / state / locale). Each frame mirrors the real flow Home structure: app bar title, form fields, chips, lists, switches, and primary/secondary CTAs — so a designer can redesign from spatial layout, not tag soup. Drawn with the Dart `image` package because Flutter `toImage` works on this agent VM but PNG encode hangs; wireframes stay faithful to `IncidentsHome`, `PrimerProductoHome`, admin catalog, etc.
 
 ## Layout
 
