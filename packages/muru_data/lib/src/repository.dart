@@ -110,6 +110,246 @@ class CimientosRepository {
         );
   }
 
+  Future<void> upsertPetProfile(PetProfile pet, {required DateTime writtenAt}) async {
+    assert(pet.name.isNotEmpty, 'pre: name');
+    await db.into(db.pets).insertOnConflictUpdate(
+          PetsCompanion.insert(
+            id: pet.id.value,
+            householdId: pet.householdId.value,
+            species: pet.species.value,
+            name: pet.name,
+            physique: Value(pet.physique),
+            ageLabel: Value(pet.ageLabel),
+            personality: Value(pet.personality),
+            likes: Value(pet.likes),
+            fears: Value(pet.fears),
+            treatsToysFood: Value(pet.treatsToysFood),
+            careInstructions: Value(pet.careInstructions),
+            medicalNotes: Value(pet.medicalNotes),
+            photoPath: Value(pet.photo.path),
+            archived: Value(pet.archived),
+            writtenAt: writtenAt.toUtc(),
+          ),
+        );
+  }
+
+  Future<PetProfile?> getPetProfile(PetId id) async {
+    final row =
+        await (db.select(db.pets)..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    if (row == null) return null;
+    return PetProfile(
+      id: PetId(row.id),
+      householdId: HouseholdId(row.householdId),
+      species: SpeciesCode(row.species),
+      name: row.name,
+      physique: row.physique,
+      ageLabel: row.ageLabel,
+      personality: row.personality,
+      likes: row.likes,
+      fears: row.fears,
+      treatsToysFood: row.treatsToysFood,
+      careInstructions: row.careInstructions,
+      medicalNotes: row.medicalNotes,
+      photo: PhotoRef(row.photoPath.isEmpty ? '/missing.jpg' : row.photoPath),
+      archived: row.archived,
+    );
+  }
+
+  Future<void> setPetArchived(PetId id, {required bool archived}) async {
+    await (db.update(db.pets)..where((t) => t.id.equals(id.value))).write(
+      PetsCompanion(
+        archived: Value(archived),
+        writtenAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  Future<void> saveFeedingSchedule(FeedingSchedule schedule) async {
+    await db.into(db.feedingScheduleRows).insertOnConflictUpdate(
+          FeedingScheduleRowsCompanion.insert(
+            id: schedule.id.value,
+            petId: schedule.petId.value,
+            label: schedule.label,
+            portionValue: schedule.portion.value.toDouble(),
+            portionUnit: schedule.portion.unit,
+            writtenAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<List<FeedingSchedule>> feedingSchedulesFor(PetId petId) async {
+    final rows = await (db.select(db.feedingScheduleRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        FeedingSchedule(
+          id: FeedingScheduleId(row.id),
+          petId: PetId(row.petId),
+          label: row.label,
+          portion: PortionAmount(value: row.portionValue, unit: row.portionUnit),
+        ),
+    ];
+  }
+
+  Future<void> saveFeedingLog(FeedingLog log) async {
+    final id = '${log.scheduleId.value}-${log.at.toIso8601String()}';
+    await db.into(db.feedingLogRows).insert(
+          FeedingLogRowsCompanion.insert(
+            id: id,
+            scheduleId: log.scheduleId.value,
+            petId: log.petId.value,
+            outcome: log.outcome.name,
+            completedBy: log.completedBy.value,
+            note: Value(log.note),
+            at: log.at.toUtc(),
+            writtenAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<List<FeedingLog>> feedingLogsFor(FeedingScheduleId scheduleId) async {
+    final rows = await (db.select(db.feedingLogRows)
+          ..where((t) => t.scheduleId.equals(scheduleId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        FeedingLog(
+          scheduleId: FeedingScheduleId(row.scheduleId),
+          petId: PetId(row.petId),
+          outcome: FeedingOutcome.values.firstWhere((e) => e.name == row.outcome),
+          completedBy: ParticipantId(row.completedBy),
+          at: row.at.toUtc(),
+          note: row.note,
+        ),
+    ];
+  }
+
+  Future<void> saveCalendarEvent(CalendarEvent event) async {
+    await db.into(db.calendarEventRows).insertOnConflictUpdate(
+          CalendarEventRowsCompanion.insert(
+            id: event.id.value,
+            householdId: event.householdId.value,
+            petId: Value(event.petId?.value),
+            kind: event.kind.name,
+            title: event.title,
+            startsAt: event.startsAt.toUtc(),
+            status: event.status.name,
+            linkedMedicationId: Value(event.linkedMedicationId?.value),
+            externalGoogleId: Value(event.externalGoogleId),
+            externalAppleId: Value(event.externalAppleId),
+            writtenAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<List<CalendarEvent>> calendarEventsForHousehold(HouseholdId householdId) async {
+    final rows = await (db.select(db.calendarEventRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        CalendarEvent(
+          id: CalendarEventId(row.id),
+          householdId: HouseholdId(row.householdId),
+          petId: row.petId == null ? null : PetId(row.petId!),
+          kind: EventKind.values.firstWhere((e) => e.name == row.kind),
+          title: row.title,
+          startsAt: row.startsAt.toUtc(),
+          status: CalendarEventStatus.values.firstWhere((e) => e.name == row.status),
+          linkedMedicationId: row.linkedMedicationId == null
+              ? null
+              : MedicationId(row.linkedMedicationId!),
+          externalGoogleId: row.externalGoogleId,
+          externalAppleId: row.externalAppleId,
+        ),
+    ];
+  }
+
+  Future<void> saveMedication(ActiveMedication med) async {
+    await db.into(db.medications).insertOnConflictUpdate(
+          MedicationsCompanion.insert(
+            id: med.id.value,
+            petId: med.petId.value,
+            name: med.name,
+            doseText: med.doseText,
+            writtenAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<List<ActiveMedication>> medicationsFor(PetId petId) async {
+    final rows = await (db.select(db.medications)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        ActiveMedication(
+          id: MedicationId(row.id),
+          petId: PetId(row.petId),
+          name: row.name,
+          doseText: row.doseText,
+        ),
+    ];
+  }
+
+  Future<void> saveVaccine(VaccineRecord vaccine) async {
+    await db.into(db.vaccines).insertOnConflictUpdate(
+          VaccinesCompanion.insert(
+            id: vaccine.id.value,
+            petId: vaccine.petId.value,
+            name: vaccine.name,
+            dueAt: vaccine.dueAt.toUtc(),
+            writtenAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<List<VaccineRecord>> vaccinesFor(PetId petId) async {
+    final rows =
+        await (db.select(db.vaccines)..where((t) => t.petId.equals(petId.value))).get();
+    return [
+      for (final row in rows)
+        VaccineRecord(
+          id: VaccineRecordId(row.id),
+          petId: PetId(row.petId),
+          name: row.name,
+          dueAt: row.dueAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<void> saveLocalDocumentMeta(LocalDocument doc) async {
+    await db.into(db.localDocumentRows).insertOnConflictUpdate(
+          LocalDocumentRowsCompanion.insert(
+            id: doc.id.value,
+            petId: doc.petId.value,
+            mimeType: doc.mimeType.name,
+            path: doc.path.value,
+            sizeBytes: doc.size.value,
+            kind: doc.kind.name,
+            writtenAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<List<LocalDocument>> documentsFor(PetId petId) async {
+    final rows = await (db.select(db.localDocumentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        LocalDocument(
+          id: DocumentId(row.id),
+          petId: PetId(row.petId),
+          mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
+          path: FilePath(row.path),
+          size: StorageBytes(row.sizeBytes),
+          kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
+        ),
+    ];
+  }
+
   Future<List<PetRecord>> petsFor(HouseholdId householdId) async {
     final rows = await (db.select(db.pets)
           ..where((t) => t.householdId.equals(householdId.value)))
@@ -273,6 +513,105 @@ class CimientosRepository {
             writtenAt: writtenAt.toUtc(),
           ),
         );
+  }
+
+  /// LWW upsert for arbitrary sync entity rows (Primer producto). REQ-SYNC-002
+  Future<void> upsertSyncEntity({
+    required String entityType,
+    required String entityId,
+    required Map<String, Object?> payload,
+    required DateTime writtenAt,
+  }) async {
+    assert(entityType.isNotEmpty && entityId.isNotEmpty, 'pre: entity keys');
+    switch (entityType) {
+      case 'pet':
+        await upsertPetProfile(
+          PetProfile(
+            id: PetId(entityId),
+            householdId: HouseholdId(payload['householdId']! as String),
+            species: SpeciesCode(payload['species']! as String),
+            name: payload['name']! as String,
+            physique: (payload['physique'] as String?) ?? '',
+            ageLabel: (payload['ageLabel'] as String?) ?? '',
+            personality: (payload['personality'] as String?) ?? '',
+            likes: (payload['likes'] as String?) ?? '',
+            fears: (payload['fears'] as String?) ?? '',
+            treatsToysFood: (payload['treatsToysFood'] as String?) ?? '',
+            careInstructions: (payload['careInstructions'] as String?) ?? '',
+            medicalNotes: (payload['medicalNotes'] as String?) ?? '',
+            photo: PhotoRef((payload['photoPath'] as String?) ?? '/missing.jpg'),
+            archived: (payload['archived'] as bool?) ?? false,
+          ),
+          writtenAt: writtenAt,
+        );
+      case 'feeding_schedule':
+        await saveFeedingSchedule(
+          FeedingSchedule(
+            id: FeedingScheduleId(entityId),
+            petId: PetId(payload['petId']! as String),
+            label: payload['label']! as String,
+            portion: PortionAmount(
+              value: (payload['portionValue'] as num).toDouble(),
+              unit: payload['portionUnit']! as String,
+            ),
+          ),
+        );
+      case 'calendar_event':
+        await saveCalendarEvent(
+          CalendarEvent(
+            id: CalendarEventId(entityId),
+            householdId: HouseholdId(payload['householdId']! as String),
+            petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
+            kind: EventKind.values.firstWhere((e) => e.name == payload['kind']),
+            title: payload['title']! as String,
+            startsAt: DateTime.parse(payload['startsAt']! as String),
+            status: CalendarEventStatus.values
+                .firstWhere((e) => e.name == payload['status']),
+            externalGoogleId: payload['externalGoogleId'] as String?,
+            externalAppleId: payload['externalAppleId'] as String?,
+          ),
+        );
+      case 'medication':
+        await saveMedication(
+          ActiveMedication(
+            id: MedicationId(entityId),
+            petId: PetId(payload['petId']! as String),
+            name: payload['name']! as String,
+            doseText: payload['doseText']! as String,
+          ),
+        );
+      case 'vaccine':
+        await saveVaccine(
+          VaccineRecord(
+            id: VaccineRecordId(entityId),
+            petId: PetId(payload['petId']! as String),
+            name: payload['name']! as String,
+            dueAt: DateTime.parse(payload['dueAt']! as String),
+          ),
+        );
+      case 'local_document_meta':
+        await saveLocalDocumentMeta(
+          LocalDocument(
+            id: DocumentId(entityId),
+            petId: PetId(payload['petId']! as String),
+            mimeType: MimeType.values.firstWhere((e) => e.name == payload['mimeType']),
+            path: FilePath(payload['path']! as String),
+            size: StorageBytes(payload['sizeBytes']! as int),
+            kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
+          ),
+        );
+      default:
+        // Cimientos pet skeleton path
+        if (entityType == 'pet_skeleton') {
+          await upsertPet(
+            petId: PetId(entityId),
+            householdId: HouseholdId(payload['householdId']! as String),
+            species: SpeciesCode(payload['species']! as String),
+            name: payload['name']! as String,
+            writtenAt: writtenAt,
+          );
+        }
+    }
   }
 
 }

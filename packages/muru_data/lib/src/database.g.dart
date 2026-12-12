@@ -934,6 +934,125 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _physiqueMeta = const VerificationMeta(
+    'physique',
+  );
+  @override
+  late final GeneratedColumn<String> physique = GeneratedColumn<String>(
+    'physique',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _ageLabelMeta = const VerificationMeta(
+    'ageLabel',
+  );
+  @override
+  late final GeneratedColumn<String> ageLabel = GeneratedColumn<String>(
+    'age_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _personalityMeta = const VerificationMeta(
+    'personality',
+  );
+  @override
+  late final GeneratedColumn<String> personality = GeneratedColumn<String>(
+    'personality',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _likesMeta = const VerificationMeta('likes');
+  @override
+  late final GeneratedColumn<String> likes = GeneratedColumn<String>(
+    'likes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _fearsMeta = const VerificationMeta('fears');
+  @override
+  late final GeneratedColumn<String> fears = GeneratedColumn<String>(
+    'fears',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _treatsToysFoodMeta = const VerificationMeta(
+    'treatsToysFood',
+  );
+  @override
+  late final GeneratedColumn<String> treatsToysFood = GeneratedColumn<String>(
+    'treats_toys_food',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _careInstructionsMeta = const VerificationMeta(
+    'careInstructions',
+  );
+  @override
+  late final GeneratedColumn<String> careInstructions = GeneratedColumn<String>(
+    'care_instructions',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _medicalNotesMeta = const VerificationMeta(
+    'medicalNotes',
+  );
+  @override
+  late final GeneratedColumn<String> medicalNotes = GeneratedColumn<String>(
+    'medical_notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _photoPathMeta = const VerificationMeta(
+    'photoPath',
+  );
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+    'photo_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _writtenAtMeta = const VerificationMeta(
     'writtenAt',
   );
@@ -951,6 +1070,16 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
     householdId,
     species,
     name,
+    physique,
+    ageLabel,
+    personality,
+    likes,
+    fears,
+    treatsToysFood,
+    careInstructions,
+    medicalNotes,
+    photoPath,
+    archived,
     writtenAt,
   ];
   @override
@@ -997,6 +1126,78 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('physique')) {
+      context.handle(
+        _physiqueMeta,
+        physique.isAcceptableOrUnknown(data['physique']!, _physiqueMeta),
+      );
+    }
+    if (data.containsKey('age_label')) {
+      context.handle(
+        _ageLabelMeta,
+        ageLabel.isAcceptableOrUnknown(data['age_label']!, _ageLabelMeta),
+      );
+    }
+    if (data.containsKey('personality')) {
+      context.handle(
+        _personalityMeta,
+        personality.isAcceptableOrUnknown(
+          data['personality']!,
+          _personalityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('likes')) {
+      context.handle(
+        _likesMeta,
+        likes.isAcceptableOrUnknown(data['likes']!, _likesMeta),
+      );
+    }
+    if (data.containsKey('fears')) {
+      context.handle(
+        _fearsMeta,
+        fears.isAcceptableOrUnknown(data['fears']!, _fearsMeta),
+      );
+    }
+    if (data.containsKey('treats_toys_food')) {
+      context.handle(
+        _treatsToysFoodMeta,
+        treatsToysFood.isAcceptableOrUnknown(
+          data['treats_toys_food']!,
+          _treatsToysFoodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('care_instructions')) {
+      context.handle(
+        _careInstructionsMeta,
+        careInstructions.isAcceptableOrUnknown(
+          data['care_instructions']!,
+          _careInstructionsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('medical_notes')) {
+      context.handle(
+        _medicalNotesMeta,
+        medicalNotes.isAcceptableOrUnknown(
+          data['medical_notes']!,
+          _medicalNotesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(
+        _photoPathMeta,
+        photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
+      );
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
     if (data.containsKey('written_at')) {
       context.handle(
         _writtenAtMeta,
@@ -1030,6 +1231,46 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      physique: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}physique'],
+      )!,
+      ageLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}age_label'],
+      )!,
+      personality: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}personality'],
+      )!,
+      likes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}likes'],
+      )!,
+      fears: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fears'],
+      )!,
+      treatsToysFood: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}treats_toys_food'],
+      )!,
+      careInstructions: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}care_instructions'],
+      )!,
+      medicalNotes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medical_notes'],
+      )!,
+      photoPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_path'],
+      )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
       writtenAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}written_at'],
@@ -1048,12 +1289,32 @@ class Pet extends DataClass implements Insertable<Pet> {
   final String householdId;
   final String species;
   final String name;
+  final String physique;
+  final String ageLabel;
+  final String personality;
+  final String likes;
+  final String fears;
+  final String treatsToysFood;
+  final String careInstructions;
+  final String medicalNotes;
+  final String photoPath;
+  final bool archived;
   final DateTime writtenAt;
   const Pet({
     required this.id,
     required this.householdId,
     required this.species,
     required this.name,
+    required this.physique,
+    required this.ageLabel,
+    required this.personality,
+    required this.likes,
+    required this.fears,
+    required this.treatsToysFood,
+    required this.careInstructions,
+    required this.medicalNotes,
+    required this.photoPath,
+    required this.archived,
     required this.writtenAt,
   });
   @override
@@ -1063,6 +1324,16 @@ class Pet extends DataClass implements Insertable<Pet> {
     map['household_id'] = Variable<String>(householdId);
     map['species'] = Variable<String>(species);
     map['name'] = Variable<String>(name);
+    map['physique'] = Variable<String>(physique);
+    map['age_label'] = Variable<String>(ageLabel);
+    map['personality'] = Variable<String>(personality);
+    map['likes'] = Variable<String>(likes);
+    map['fears'] = Variable<String>(fears);
+    map['treats_toys_food'] = Variable<String>(treatsToysFood);
+    map['care_instructions'] = Variable<String>(careInstructions);
+    map['medical_notes'] = Variable<String>(medicalNotes);
+    map['photo_path'] = Variable<String>(photoPath);
+    map['archived'] = Variable<bool>(archived);
     map['written_at'] = Variable<DateTime>(writtenAt);
     return map;
   }
@@ -1073,6 +1344,16 @@ class Pet extends DataClass implements Insertable<Pet> {
       householdId: Value(householdId),
       species: Value(species),
       name: Value(name),
+      physique: Value(physique),
+      ageLabel: Value(ageLabel),
+      personality: Value(personality),
+      likes: Value(likes),
+      fears: Value(fears),
+      treatsToysFood: Value(treatsToysFood),
+      careInstructions: Value(careInstructions),
+      medicalNotes: Value(medicalNotes),
+      photoPath: Value(photoPath),
+      archived: Value(archived),
       writtenAt: Value(writtenAt),
     );
   }
@@ -1087,6 +1368,16 @@ class Pet extends DataClass implements Insertable<Pet> {
       householdId: serializer.fromJson<String>(json['householdId']),
       species: serializer.fromJson<String>(json['species']),
       name: serializer.fromJson<String>(json['name']),
+      physique: serializer.fromJson<String>(json['physique']),
+      ageLabel: serializer.fromJson<String>(json['ageLabel']),
+      personality: serializer.fromJson<String>(json['personality']),
+      likes: serializer.fromJson<String>(json['likes']),
+      fears: serializer.fromJson<String>(json['fears']),
+      treatsToysFood: serializer.fromJson<String>(json['treatsToysFood']),
+      careInstructions: serializer.fromJson<String>(json['careInstructions']),
+      medicalNotes: serializer.fromJson<String>(json['medicalNotes']),
+      photoPath: serializer.fromJson<String>(json['photoPath']),
+      archived: serializer.fromJson<bool>(json['archived']),
       writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
     );
   }
@@ -1098,6 +1389,16 @@ class Pet extends DataClass implements Insertable<Pet> {
       'householdId': serializer.toJson<String>(householdId),
       'species': serializer.toJson<String>(species),
       'name': serializer.toJson<String>(name),
+      'physique': serializer.toJson<String>(physique),
+      'ageLabel': serializer.toJson<String>(ageLabel),
+      'personality': serializer.toJson<String>(personality),
+      'likes': serializer.toJson<String>(likes),
+      'fears': serializer.toJson<String>(fears),
+      'treatsToysFood': serializer.toJson<String>(treatsToysFood),
+      'careInstructions': serializer.toJson<String>(careInstructions),
+      'medicalNotes': serializer.toJson<String>(medicalNotes),
+      'photoPath': serializer.toJson<String>(photoPath),
+      'archived': serializer.toJson<bool>(archived),
       'writtenAt': serializer.toJson<DateTime>(writtenAt),
     };
   }
@@ -1107,12 +1408,32 @@ class Pet extends DataClass implements Insertable<Pet> {
     String? householdId,
     String? species,
     String? name,
+    String? physique,
+    String? ageLabel,
+    String? personality,
+    String? likes,
+    String? fears,
+    String? treatsToysFood,
+    String? careInstructions,
+    String? medicalNotes,
+    String? photoPath,
+    bool? archived,
     DateTime? writtenAt,
   }) => Pet(
     id: id ?? this.id,
     householdId: householdId ?? this.householdId,
     species: species ?? this.species,
     name: name ?? this.name,
+    physique: physique ?? this.physique,
+    ageLabel: ageLabel ?? this.ageLabel,
+    personality: personality ?? this.personality,
+    likes: likes ?? this.likes,
+    fears: fears ?? this.fears,
+    treatsToysFood: treatsToysFood ?? this.treatsToysFood,
+    careInstructions: careInstructions ?? this.careInstructions,
+    medicalNotes: medicalNotes ?? this.medicalNotes,
+    photoPath: photoPath ?? this.photoPath,
+    archived: archived ?? this.archived,
     writtenAt: writtenAt ?? this.writtenAt,
   );
   Pet copyWithCompanion(PetsCompanion data) {
@@ -1123,6 +1444,24 @@ class Pet extends DataClass implements Insertable<Pet> {
           : this.householdId,
       species: data.species.present ? data.species.value : this.species,
       name: data.name.present ? data.name.value : this.name,
+      physique: data.physique.present ? data.physique.value : this.physique,
+      ageLabel: data.ageLabel.present ? data.ageLabel.value : this.ageLabel,
+      personality: data.personality.present
+          ? data.personality.value
+          : this.personality,
+      likes: data.likes.present ? data.likes.value : this.likes,
+      fears: data.fears.present ? data.fears.value : this.fears,
+      treatsToysFood: data.treatsToysFood.present
+          ? data.treatsToysFood.value
+          : this.treatsToysFood,
+      careInstructions: data.careInstructions.present
+          ? data.careInstructions.value
+          : this.careInstructions,
+      medicalNotes: data.medicalNotes.present
+          ? data.medicalNotes.value
+          : this.medicalNotes,
+      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
+      archived: data.archived.present ? data.archived.value : this.archived,
       writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
     );
   }
@@ -1134,13 +1473,39 @@ class Pet extends DataClass implements Insertable<Pet> {
           ..write('householdId: $householdId, ')
           ..write('species: $species, ')
           ..write('name: $name, ')
+          ..write('physique: $physique, ')
+          ..write('ageLabel: $ageLabel, ')
+          ..write('personality: $personality, ')
+          ..write('likes: $likes, ')
+          ..write('fears: $fears, ')
+          ..write('treatsToysFood: $treatsToysFood, ')
+          ..write('careInstructions: $careInstructions, ')
+          ..write('medicalNotes: $medicalNotes, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('archived: $archived, ')
           ..write('writtenAt: $writtenAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, householdId, species, name, writtenAt);
+  int get hashCode => Object.hash(
+    id,
+    householdId,
+    species,
+    name,
+    physique,
+    ageLabel,
+    personality,
+    likes,
+    fears,
+    treatsToysFood,
+    careInstructions,
+    medicalNotes,
+    photoPath,
+    archived,
+    writtenAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1149,6 +1514,16 @@ class Pet extends DataClass implements Insertable<Pet> {
           other.householdId == this.householdId &&
           other.species == this.species &&
           other.name == this.name &&
+          other.physique == this.physique &&
+          other.ageLabel == this.ageLabel &&
+          other.personality == this.personality &&
+          other.likes == this.likes &&
+          other.fears == this.fears &&
+          other.treatsToysFood == this.treatsToysFood &&
+          other.careInstructions == this.careInstructions &&
+          other.medicalNotes == this.medicalNotes &&
+          other.photoPath == this.photoPath &&
+          other.archived == this.archived &&
           other.writtenAt == this.writtenAt);
 }
 
@@ -1157,6 +1532,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
   final Value<String> householdId;
   final Value<String> species;
   final Value<String> name;
+  final Value<String> physique;
+  final Value<String> ageLabel;
+  final Value<String> personality;
+  final Value<String> likes;
+  final Value<String> fears;
+  final Value<String> treatsToysFood;
+  final Value<String> careInstructions;
+  final Value<String> medicalNotes;
+  final Value<String> photoPath;
+  final Value<bool> archived;
   final Value<DateTime> writtenAt;
   final Value<int> rowid;
   const PetsCompanion({
@@ -1164,6 +1549,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     this.householdId = const Value.absent(),
     this.species = const Value.absent(),
     this.name = const Value.absent(),
+    this.physique = const Value.absent(),
+    this.ageLabel = const Value.absent(),
+    this.personality = const Value.absent(),
+    this.likes = const Value.absent(),
+    this.fears = const Value.absent(),
+    this.treatsToysFood = const Value.absent(),
+    this.careInstructions = const Value.absent(),
+    this.medicalNotes = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.archived = const Value.absent(),
     this.writtenAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1172,6 +1567,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     required String householdId,
     required String species,
     required String name,
+    this.physique = const Value.absent(),
+    this.ageLabel = const Value.absent(),
+    this.personality = const Value.absent(),
+    this.likes = const Value.absent(),
+    this.fears = const Value.absent(),
+    this.treatsToysFood = const Value.absent(),
+    this.careInstructions = const Value.absent(),
+    this.medicalNotes = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.archived = const Value.absent(),
     required DateTime writtenAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1184,6 +1589,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     Expression<String>? householdId,
     Expression<String>? species,
     Expression<String>? name,
+    Expression<String>? physique,
+    Expression<String>? ageLabel,
+    Expression<String>? personality,
+    Expression<String>? likes,
+    Expression<String>? fears,
+    Expression<String>? treatsToysFood,
+    Expression<String>? careInstructions,
+    Expression<String>? medicalNotes,
+    Expression<String>? photoPath,
+    Expression<bool>? archived,
     Expression<DateTime>? writtenAt,
     Expression<int>? rowid,
   }) {
@@ -1192,6 +1607,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
       if (householdId != null) 'household_id': householdId,
       if (species != null) 'species': species,
       if (name != null) 'name': name,
+      if (physique != null) 'physique': physique,
+      if (ageLabel != null) 'age_label': ageLabel,
+      if (personality != null) 'personality': personality,
+      if (likes != null) 'likes': likes,
+      if (fears != null) 'fears': fears,
+      if (treatsToysFood != null) 'treats_toys_food': treatsToysFood,
+      if (careInstructions != null) 'care_instructions': careInstructions,
+      if (medicalNotes != null) 'medical_notes': medicalNotes,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (archived != null) 'archived': archived,
       if (writtenAt != null) 'written_at': writtenAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1202,6 +1627,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     Value<String>? householdId,
     Value<String>? species,
     Value<String>? name,
+    Value<String>? physique,
+    Value<String>? ageLabel,
+    Value<String>? personality,
+    Value<String>? likes,
+    Value<String>? fears,
+    Value<String>? treatsToysFood,
+    Value<String>? careInstructions,
+    Value<String>? medicalNotes,
+    Value<String>? photoPath,
+    Value<bool>? archived,
     Value<DateTime>? writtenAt,
     Value<int>? rowid,
   }) {
@@ -1210,6 +1645,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
       householdId: householdId ?? this.householdId,
       species: species ?? this.species,
       name: name ?? this.name,
+      physique: physique ?? this.physique,
+      ageLabel: ageLabel ?? this.ageLabel,
+      personality: personality ?? this.personality,
+      likes: likes ?? this.likes,
+      fears: fears ?? this.fears,
+      treatsToysFood: treatsToysFood ?? this.treatsToysFood,
+      careInstructions: careInstructions ?? this.careInstructions,
+      medicalNotes: medicalNotes ?? this.medicalNotes,
+      photoPath: photoPath ?? this.photoPath,
+      archived: archived ?? this.archived,
       writtenAt: writtenAt ?? this.writtenAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1230,6 +1675,36 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (physique.present) {
+      map['physique'] = Variable<String>(physique.value);
+    }
+    if (ageLabel.present) {
+      map['age_label'] = Variable<String>(ageLabel.value);
+    }
+    if (personality.present) {
+      map['personality'] = Variable<String>(personality.value);
+    }
+    if (likes.present) {
+      map['likes'] = Variable<String>(likes.value);
+    }
+    if (fears.present) {
+      map['fears'] = Variable<String>(fears.value);
+    }
+    if (treatsToysFood.present) {
+      map['treats_toys_food'] = Variable<String>(treatsToysFood.value);
+    }
+    if (careInstructions.present) {
+      map['care_instructions'] = Variable<String>(careInstructions.value);
+    }
+    if (medicalNotes.present) {
+      map['medical_notes'] = Variable<String>(medicalNotes.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
     if (writtenAt.present) {
       map['written_at'] = Variable<DateTime>(writtenAt.value);
     }
@@ -1246,6 +1721,16 @@ class PetsCompanion extends UpdateCompanion<Pet> {
           ..write('householdId: $householdId, ')
           ..write('species: $species, ')
           ..write('name: $name, ')
+          ..write('physique: $physique, ')
+          ..write('ageLabel: $ageLabel, ')
+          ..write('personality: $personality, ')
+          ..write('likes: $likes, ')
+          ..write('fears: $fears, ')
+          ..write('treatsToysFood: $treatsToysFood, ')
+          ..write('careInstructions: $careInstructions, ')
+          ..write('medicalNotes: $medicalNotes, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('archived: $archived, ')
           ..write('writtenAt: $writtenAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1834,6 +2319,2767 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
   }
 }
 
+class $FeedingScheduleRowsTable extends FeedingScheduleRows
+    with TableInfo<$FeedingScheduleRowsTable, FeedingScheduleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FeedingScheduleRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _portionValueMeta = const VerificationMeta(
+    'portionValue',
+  );
+  @override
+  late final GeneratedColumn<double> portionValue = GeneratedColumn<double>(
+    'portion_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _portionUnitMeta = const VerificationMeta(
+    'portionUnit',
+  );
+  @override
+  late final GeneratedColumn<String> portionUnit = GeneratedColumn<String>(
+    'portion_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    petId,
+    label,
+    portionValue,
+    portionUnit,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'feeding_schedule_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FeedingScheduleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('portion_value')) {
+      context.handle(
+        _portionValueMeta,
+        portionValue.isAcceptableOrUnknown(
+          data['portion_value']!,
+          _portionValueMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_portionValueMeta);
+    }
+    if (data.containsKey('portion_unit')) {
+      context.handle(
+        _portionUnitMeta,
+        portionUnit.isAcceptableOrUnknown(
+          data['portion_unit']!,
+          _portionUnitMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_portionUnitMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FeedingScheduleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FeedingScheduleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      portionValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}portion_value'],
+      )!,
+      portionUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}portion_unit'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FeedingScheduleRowsTable createAlias(String alias) {
+    return $FeedingScheduleRowsTable(attachedDatabase, alias);
+  }
+}
+
+class FeedingScheduleRow extends DataClass
+    implements Insertable<FeedingScheduleRow> {
+  final String id;
+  final String petId;
+  final String label;
+  final double portionValue;
+  final String portionUnit;
+  final DateTime writtenAt;
+  const FeedingScheduleRow({
+    required this.id,
+    required this.petId,
+    required this.label,
+    required this.portionValue,
+    required this.portionUnit,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pet_id'] = Variable<String>(petId);
+    map['label'] = Variable<String>(label);
+    map['portion_value'] = Variable<double>(portionValue);
+    map['portion_unit'] = Variable<String>(portionUnit);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  FeedingScheduleRowsCompanion toCompanion(bool nullToAbsent) {
+    return FeedingScheduleRowsCompanion(
+      id: Value(id),
+      petId: Value(petId),
+      label: Value(label),
+      portionValue: Value(portionValue),
+      portionUnit: Value(portionUnit),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory FeedingScheduleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FeedingScheduleRow(
+      id: serializer.fromJson<String>(json['id']),
+      petId: serializer.fromJson<String>(json['petId']),
+      label: serializer.fromJson<String>(json['label']),
+      portionValue: serializer.fromJson<double>(json['portionValue']),
+      portionUnit: serializer.fromJson<String>(json['portionUnit']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'petId': serializer.toJson<String>(petId),
+      'label': serializer.toJson<String>(label),
+      'portionValue': serializer.toJson<double>(portionValue),
+      'portionUnit': serializer.toJson<String>(portionUnit),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  FeedingScheduleRow copyWith({
+    String? id,
+    String? petId,
+    String? label,
+    double? portionValue,
+    String? portionUnit,
+    DateTime? writtenAt,
+  }) => FeedingScheduleRow(
+    id: id ?? this.id,
+    petId: petId ?? this.petId,
+    label: label ?? this.label,
+    portionValue: portionValue ?? this.portionValue,
+    portionUnit: portionUnit ?? this.portionUnit,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  FeedingScheduleRow copyWithCompanion(FeedingScheduleRowsCompanion data) {
+    return FeedingScheduleRow(
+      id: data.id.present ? data.id.value : this.id,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      label: data.label.present ? data.label.value : this.label,
+      portionValue: data.portionValue.present
+          ? data.portionValue.value
+          : this.portionValue,
+      portionUnit: data.portionUnit.present
+          ? data.portionUnit.value
+          : this.portionUnit,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedingScheduleRow(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('label: $label, ')
+          ..write('portionValue: $portionValue, ')
+          ..write('portionUnit: $portionUnit, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, petId, label, portionValue, portionUnit, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FeedingScheduleRow &&
+          other.id == this.id &&
+          other.petId == this.petId &&
+          other.label == this.label &&
+          other.portionValue == this.portionValue &&
+          other.portionUnit == this.portionUnit &&
+          other.writtenAt == this.writtenAt);
+}
+
+class FeedingScheduleRowsCompanion extends UpdateCompanion<FeedingScheduleRow> {
+  final Value<String> id;
+  final Value<String> petId;
+  final Value<String> label;
+  final Value<double> portionValue;
+  final Value<String> portionUnit;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const FeedingScheduleRowsCompanion({
+    this.id = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.portionValue = const Value.absent(),
+    this.portionUnit = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FeedingScheduleRowsCompanion.insert({
+    required String id,
+    required String petId,
+    required String label,
+    required double portionValue,
+    required String portionUnit,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       petId = Value(petId),
+       label = Value(label),
+       portionValue = Value(portionValue),
+       portionUnit = Value(portionUnit),
+       writtenAt = Value(writtenAt);
+  static Insertable<FeedingScheduleRow> custom({
+    Expression<String>? id,
+    Expression<String>? petId,
+    Expression<String>? label,
+    Expression<double>? portionValue,
+    Expression<String>? portionUnit,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petId != null) 'pet_id': petId,
+      if (label != null) 'label': label,
+      if (portionValue != null) 'portion_value': portionValue,
+      if (portionUnit != null) 'portion_unit': portionUnit,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FeedingScheduleRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? petId,
+    Value<String>? label,
+    Value<double>? portionValue,
+    Value<String>? portionUnit,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return FeedingScheduleRowsCompanion(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      label: label ?? this.label,
+      portionValue: portionValue ?? this.portionValue,
+      portionUnit: portionUnit ?? this.portionUnit,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (portionValue.present) {
+      map['portion_value'] = Variable<double>(portionValue.value);
+    }
+    if (portionUnit.present) {
+      map['portion_unit'] = Variable<String>(portionUnit.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedingScheduleRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('label: $label, ')
+          ..write('portionValue: $portionValue, ')
+          ..write('portionUnit: $portionUnit, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FeedingLogRowsTable extends FeedingLogRows
+    with TableInfo<$FeedingLogRowsTable, FeedingLogRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FeedingLogRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scheduleIdMeta = const VerificationMeta(
+    'scheduleId',
+  );
+  @override
+  late final GeneratedColumn<String> scheduleId = GeneratedColumn<String>(
+    'schedule_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _outcomeMeta = const VerificationMeta(
+    'outcome',
+  );
+  @override
+  late final GeneratedColumn<String> outcome = GeneratedColumn<String>(
+    'outcome',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedByMeta = const VerificationMeta(
+    'completedBy',
+  );
+  @override
+  late final GeneratedColumn<String> completedBy = GeneratedColumn<String>(
+    'completed_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    scheduleId,
+    petId,
+    outcome,
+    completedBy,
+    note,
+    at,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'feeding_log_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FeedingLogRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('schedule_id')) {
+      context.handle(
+        _scheduleIdMeta,
+        scheduleId.isAcceptableOrUnknown(data['schedule_id']!, _scheduleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduleIdMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('outcome')) {
+      context.handle(
+        _outcomeMeta,
+        outcome.isAcceptableOrUnknown(data['outcome']!, _outcomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outcomeMeta);
+    }
+    if (data.containsKey('completed_by')) {
+      context.handle(
+        _completedByMeta,
+        completedBy.isAcceptableOrUnknown(
+          data['completed_by']!,
+          _completedByMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedByMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FeedingLogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FeedingLogRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      scheduleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schedule_id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      outcome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outcome'],
+      )!,
+      completedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completed_by'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FeedingLogRowsTable createAlias(String alias) {
+    return $FeedingLogRowsTable(attachedDatabase, alias);
+  }
+}
+
+class FeedingLogRow extends DataClass implements Insertable<FeedingLogRow> {
+  final String id;
+  final String scheduleId;
+  final String petId;
+  final String outcome;
+  final String completedBy;
+  final String? note;
+  final DateTime at;
+  final DateTime writtenAt;
+  const FeedingLogRow({
+    required this.id,
+    required this.scheduleId,
+    required this.petId,
+    required this.outcome,
+    required this.completedBy,
+    this.note,
+    required this.at,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['schedule_id'] = Variable<String>(scheduleId);
+    map['pet_id'] = Variable<String>(petId);
+    map['outcome'] = Variable<String>(outcome);
+    map['completed_by'] = Variable<String>(completedBy);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['at'] = Variable<DateTime>(at);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  FeedingLogRowsCompanion toCompanion(bool nullToAbsent) {
+    return FeedingLogRowsCompanion(
+      id: Value(id),
+      scheduleId: Value(scheduleId),
+      petId: Value(petId),
+      outcome: Value(outcome),
+      completedBy: Value(completedBy),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      at: Value(at),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory FeedingLogRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FeedingLogRow(
+      id: serializer.fromJson<String>(json['id']),
+      scheduleId: serializer.fromJson<String>(json['scheduleId']),
+      petId: serializer.fromJson<String>(json['petId']),
+      outcome: serializer.fromJson<String>(json['outcome']),
+      completedBy: serializer.fromJson<String>(json['completedBy']),
+      note: serializer.fromJson<String?>(json['note']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'scheduleId': serializer.toJson<String>(scheduleId),
+      'petId': serializer.toJson<String>(petId),
+      'outcome': serializer.toJson<String>(outcome),
+      'completedBy': serializer.toJson<String>(completedBy),
+      'note': serializer.toJson<String?>(note),
+      'at': serializer.toJson<DateTime>(at),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  FeedingLogRow copyWith({
+    String? id,
+    String? scheduleId,
+    String? petId,
+    String? outcome,
+    String? completedBy,
+    Value<String?> note = const Value.absent(),
+    DateTime? at,
+    DateTime? writtenAt,
+  }) => FeedingLogRow(
+    id: id ?? this.id,
+    scheduleId: scheduleId ?? this.scheduleId,
+    petId: petId ?? this.petId,
+    outcome: outcome ?? this.outcome,
+    completedBy: completedBy ?? this.completedBy,
+    note: note.present ? note.value : this.note,
+    at: at ?? this.at,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  FeedingLogRow copyWithCompanion(FeedingLogRowsCompanion data) {
+    return FeedingLogRow(
+      id: data.id.present ? data.id.value : this.id,
+      scheduleId: data.scheduleId.present
+          ? data.scheduleId.value
+          : this.scheduleId,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      outcome: data.outcome.present ? data.outcome.value : this.outcome,
+      completedBy: data.completedBy.present
+          ? data.completedBy.value
+          : this.completedBy,
+      note: data.note.present ? data.note.value : this.note,
+      at: data.at.present ? data.at.value : this.at,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedingLogRow(')
+          ..write('id: $id, ')
+          ..write('scheduleId: $scheduleId, ')
+          ..write('petId: $petId, ')
+          ..write('outcome: $outcome, ')
+          ..write('completedBy: $completedBy, ')
+          ..write('note: $note, ')
+          ..write('at: $at, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    scheduleId,
+    petId,
+    outcome,
+    completedBy,
+    note,
+    at,
+    writtenAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FeedingLogRow &&
+          other.id == this.id &&
+          other.scheduleId == this.scheduleId &&
+          other.petId == this.petId &&
+          other.outcome == this.outcome &&
+          other.completedBy == this.completedBy &&
+          other.note == this.note &&
+          other.at == this.at &&
+          other.writtenAt == this.writtenAt);
+}
+
+class FeedingLogRowsCompanion extends UpdateCompanion<FeedingLogRow> {
+  final Value<String> id;
+  final Value<String> scheduleId;
+  final Value<String> petId;
+  final Value<String> outcome;
+  final Value<String> completedBy;
+  final Value<String?> note;
+  final Value<DateTime> at;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const FeedingLogRowsCompanion({
+    this.id = const Value.absent(),
+    this.scheduleId = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.outcome = const Value.absent(),
+    this.completedBy = const Value.absent(),
+    this.note = const Value.absent(),
+    this.at = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FeedingLogRowsCompanion.insert({
+    required String id,
+    required String scheduleId,
+    required String petId,
+    required String outcome,
+    required String completedBy,
+    this.note = const Value.absent(),
+    required DateTime at,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       scheduleId = Value(scheduleId),
+       petId = Value(petId),
+       outcome = Value(outcome),
+       completedBy = Value(completedBy),
+       at = Value(at),
+       writtenAt = Value(writtenAt);
+  static Insertable<FeedingLogRow> custom({
+    Expression<String>? id,
+    Expression<String>? scheduleId,
+    Expression<String>? petId,
+    Expression<String>? outcome,
+    Expression<String>? completedBy,
+    Expression<String>? note,
+    Expression<DateTime>? at,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (scheduleId != null) 'schedule_id': scheduleId,
+      if (petId != null) 'pet_id': petId,
+      if (outcome != null) 'outcome': outcome,
+      if (completedBy != null) 'completed_by': completedBy,
+      if (note != null) 'note': note,
+      if (at != null) 'at': at,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FeedingLogRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? scheduleId,
+    Value<String>? petId,
+    Value<String>? outcome,
+    Value<String>? completedBy,
+    Value<String?>? note,
+    Value<DateTime>? at,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return FeedingLogRowsCompanion(
+      id: id ?? this.id,
+      scheduleId: scheduleId ?? this.scheduleId,
+      petId: petId ?? this.petId,
+      outcome: outcome ?? this.outcome,
+      completedBy: completedBy ?? this.completedBy,
+      note: note ?? this.note,
+      at: at ?? this.at,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (scheduleId.present) {
+      map['schedule_id'] = Variable<String>(scheduleId.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (outcome.present) {
+      map['outcome'] = Variable<String>(outcome.value);
+    }
+    if (completedBy.present) {
+      map['completed_by'] = Variable<String>(completedBy.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedingLogRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('scheduleId: $scheduleId, ')
+          ..write('petId: $petId, ')
+          ..write('outcome: $outcome, ')
+          ..write('completedBy: $completedBy, ')
+          ..write('note: $note, ')
+          ..write('at: $at, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CalendarEventRowsTable extends CalendarEventRows
+    with TableInfo<$CalendarEventRowsTable, CalendarEventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalendarEventRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startsAtMeta = const VerificationMeta(
+    'startsAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startsAt = GeneratedColumn<DateTime>(
+    'starts_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _linkedMedicationIdMeta =
+      const VerificationMeta('linkedMedicationId');
+  @override
+  late final GeneratedColumn<String> linkedMedicationId =
+      GeneratedColumn<String>(
+        'linked_medication_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _externalGoogleIdMeta = const VerificationMeta(
+    'externalGoogleId',
+  );
+  @override
+  late final GeneratedColumn<String> externalGoogleId = GeneratedColumn<String>(
+    'external_google_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _externalAppleIdMeta = const VerificationMeta(
+    'externalAppleId',
+  );
+  @override
+  late final GeneratedColumn<String> externalAppleId = GeneratedColumn<String>(
+    'external_apple_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    householdId,
+    petId,
+    kind,
+    title,
+    startsAt,
+    status,
+    linkedMedicationId,
+    externalGoogleId,
+    externalAppleId,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calendar_event_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CalendarEventRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('starts_at')) {
+      context.handle(
+        _startsAtMeta,
+        startsAt.isAcceptableOrUnknown(data['starts_at']!, _startsAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsAtMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('linked_medication_id')) {
+      context.handle(
+        _linkedMedicationIdMeta,
+        linkedMedicationId.isAcceptableOrUnknown(
+          data['linked_medication_id']!,
+          _linkedMedicationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('external_google_id')) {
+      context.handle(
+        _externalGoogleIdMeta,
+        externalGoogleId.isAcceptableOrUnknown(
+          data['external_google_id']!,
+          _externalGoogleIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('external_apple_id')) {
+      context.handle(
+        _externalAppleIdMeta,
+        externalAppleId.isAcceptableOrUnknown(
+          data['external_apple_id']!,
+          _externalAppleIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CalendarEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CalendarEventRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      startsAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}starts_at'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      linkedMedicationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_medication_id'],
+      ),
+      externalGoogleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_google_id'],
+      ),
+      externalAppleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_apple_id'],
+      ),
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CalendarEventRowsTable createAlias(String alias) {
+    return $CalendarEventRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CalendarEventRow extends DataClass
+    implements Insertable<CalendarEventRow> {
+  final String id;
+  final String householdId;
+  final String? petId;
+  final String kind;
+  final String title;
+  final DateTime startsAt;
+  final String status;
+  final String? linkedMedicationId;
+  final String? externalGoogleId;
+  final String? externalAppleId;
+  final DateTime writtenAt;
+  const CalendarEventRow({
+    required this.id,
+    required this.householdId,
+    this.petId,
+    required this.kind,
+    required this.title,
+    required this.startsAt,
+    required this.status,
+    this.linkedMedicationId,
+    this.externalGoogleId,
+    this.externalAppleId,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['household_id'] = Variable<String>(householdId);
+    if (!nullToAbsent || petId != null) {
+      map['pet_id'] = Variable<String>(petId);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    map['starts_at'] = Variable<DateTime>(startsAt);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || linkedMedicationId != null) {
+      map['linked_medication_id'] = Variable<String>(linkedMedicationId);
+    }
+    if (!nullToAbsent || externalGoogleId != null) {
+      map['external_google_id'] = Variable<String>(externalGoogleId);
+    }
+    if (!nullToAbsent || externalAppleId != null) {
+      map['external_apple_id'] = Variable<String>(externalAppleId);
+    }
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  CalendarEventRowsCompanion toCompanion(bool nullToAbsent) {
+    return CalendarEventRowsCompanion(
+      id: Value(id),
+      householdId: Value(householdId),
+      petId: petId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(petId),
+      kind: Value(kind),
+      title: Value(title),
+      startsAt: Value(startsAt),
+      status: Value(status),
+      linkedMedicationId: linkedMedicationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedMedicationId),
+      externalGoogleId: externalGoogleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalGoogleId),
+      externalAppleId: externalAppleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalAppleId),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory CalendarEventRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CalendarEventRow(
+      id: serializer.fromJson<String>(json['id']),
+      householdId: serializer.fromJson<String>(json['householdId']),
+      petId: serializer.fromJson<String?>(json['petId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      startsAt: serializer.fromJson<DateTime>(json['startsAt']),
+      status: serializer.fromJson<String>(json['status']),
+      linkedMedicationId: serializer.fromJson<String?>(
+        json['linkedMedicationId'],
+      ),
+      externalGoogleId: serializer.fromJson<String?>(json['externalGoogleId']),
+      externalAppleId: serializer.fromJson<String?>(json['externalAppleId']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'householdId': serializer.toJson<String>(householdId),
+      'petId': serializer.toJson<String?>(petId),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'startsAt': serializer.toJson<DateTime>(startsAt),
+      'status': serializer.toJson<String>(status),
+      'linkedMedicationId': serializer.toJson<String?>(linkedMedicationId),
+      'externalGoogleId': serializer.toJson<String?>(externalGoogleId),
+      'externalAppleId': serializer.toJson<String?>(externalAppleId),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  CalendarEventRow copyWith({
+    String? id,
+    String? householdId,
+    Value<String?> petId = const Value.absent(),
+    String? kind,
+    String? title,
+    DateTime? startsAt,
+    String? status,
+    Value<String?> linkedMedicationId = const Value.absent(),
+    Value<String?> externalGoogleId = const Value.absent(),
+    Value<String?> externalAppleId = const Value.absent(),
+    DateTime? writtenAt,
+  }) => CalendarEventRow(
+    id: id ?? this.id,
+    householdId: householdId ?? this.householdId,
+    petId: petId.present ? petId.value : this.petId,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    startsAt: startsAt ?? this.startsAt,
+    status: status ?? this.status,
+    linkedMedicationId: linkedMedicationId.present
+        ? linkedMedicationId.value
+        : this.linkedMedicationId,
+    externalGoogleId: externalGoogleId.present
+        ? externalGoogleId.value
+        : this.externalGoogleId,
+    externalAppleId: externalAppleId.present
+        ? externalAppleId.value
+        : this.externalAppleId,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  CalendarEventRow copyWithCompanion(CalendarEventRowsCompanion data) {
+    return CalendarEventRow(
+      id: data.id.present ? data.id.value : this.id,
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      startsAt: data.startsAt.present ? data.startsAt.value : this.startsAt,
+      status: data.status.present ? data.status.value : this.status,
+      linkedMedicationId: data.linkedMedicationId.present
+          ? data.linkedMedicationId.value
+          : this.linkedMedicationId,
+      externalGoogleId: data.externalGoogleId.present
+          ? data.externalGoogleId.value
+          : this.externalGoogleId,
+      externalAppleId: data.externalAppleId.present
+          ? data.externalAppleId.value
+          : this.externalAppleId,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarEventRow(')
+          ..write('id: $id, ')
+          ..write('householdId: $householdId, ')
+          ..write('petId: $petId, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('status: $status, ')
+          ..write('linkedMedicationId: $linkedMedicationId, ')
+          ..write('externalGoogleId: $externalGoogleId, ')
+          ..write('externalAppleId: $externalAppleId, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    householdId,
+    petId,
+    kind,
+    title,
+    startsAt,
+    status,
+    linkedMedicationId,
+    externalGoogleId,
+    externalAppleId,
+    writtenAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CalendarEventRow &&
+          other.id == this.id &&
+          other.householdId == this.householdId &&
+          other.petId == this.petId &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.startsAt == this.startsAt &&
+          other.status == this.status &&
+          other.linkedMedicationId == this.linkedMedicationId &&
+          other.externalGoogleId == this.externalGoogleId &&
+          other.externalAppleId == this.externalAppleId &&
+          other.writtenAt == this.writtenAt);
+}
+
+class CalendarEventRowsCompanion extends UpdateCompanion<CalendarEventRow> {
+  final Value<String> id;
+  final Value<String> householdId;
+  final Value<String?> petId;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<DateTime> startsAt;
+  final Value<String> status;
+  final Value<String?> linkedMedicationId;
+  final Value<String?> externalGoogleId;
+  final Value<String?> externalAppleId;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const CalendarEventRowsCompanion({
+    this.id = const Value.absent(),
+    this.householdId = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.startsAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.linkedMedicationId = const Value.absent(),
+    this.externalGoogleId = const Value.absent(),
+    this.externalAppleId = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalendarEventRowsCompanion.insert({
+    required String id,
+    required String householdId,
+    this.petId = const Value.absent(),
+    required String kind,
+    required String title,
+    required DateTime startsAt,
+    required String status,
+    this.linkedMedicationId = const Value.absent(),
+    this.externalGoogleId = const Value.absent(),
+    this.externalAppleId = const Value.absent(),
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       householdId = Value(householdId),
+       kind = Value(kind),
+       title = Value(title),
+       startsAt = Value(startsAt),
+       status = Value(status),
+       writtenAt = Value(writtenAt);
+  static Insertable<CalendarEventRow> custom({
+    Expression<String>? id,
+    Expression<String>? householdId,
+    Expression<String>? petId,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<DateTime>? startsAt,
+    Expression<String>? status,
+    Expression<String>? linkedMedicationId,
+    Expression<String>? externalGoogleId,
+    Expression<String>? externalAppleId,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (householdId != null) 'household_id': householdId,
+      if (petId != null) 'pet_id': petId,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (startsAt != null) 'starts_at': startsAt,
+      if (status != null) 'status': status,
+      if (linkedMedicationId != null)
+        'linked_medication_id': linkedMedicationId,
+      if (externalGoogleId != null) 'external_google_id': externalGoogleId,
+      if (externalAppleId != null) 'external_apple_id': externalAppleId,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CalendarEventRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? householdId,
+    Value<String?>? petId,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<DateTime>? startsAt,
+    Value<String>? status,
+    Value<String?>? linkedMedicationId,
+    Value<String?>? externalGoogleId,
+    Value<String?>? externalAppleId,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return CalendarEventRowsCompanion(
+      id: id ?? this.id,
+      householdId: householdId ?? this.householdId,
+      petId: petId ?? this.petId,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      startsAt: startsAt ?? this.startsAt,
+      status: status ?? this.status,
+      linkedMedicationId: linkedMedicationId ?? this.linkedMedicationId,
+      externalGoogleId: externalGoogleId ?? this.externalGoogleId,
+      externalAppleId: externalAppleId ?? this.externalAppleId,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (startsAt.present) {
+      map['starts_at'] = Variable<DateTime>(startsAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (linkedMedicationId.present) {
+      map['linked_medication_id'] = Variable<String>(linkedMedicationId.value);
+    }
+    if (externalGoogleId.present) {
+      map['external_google_id'] = Variable<String>(externalGoogleId.value);
+    }
+    if (externalAppleId.present) {
+      map['external_apple_id'] = Variable<String>(externalAppleId.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarEventRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('householdId: $householdId, ')
+          ..write('petId: $petId, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('status: $status, ')
+          ..write('linkedMedicationId: $linkedMedicationId, ')
+          ..write('externalGoogleId: $externalGoogleId, ')
+          ..write('externalAppleId: $externalAppleId, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MedicationsTable extends Medications
+    with TableInfo<$MedicationsTable, Medication> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MedicationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doseTextMeta = const VerificationMeta(
+    'doseText',
+  );
+  @override
+  late final GeneratedColumn<String> doseText = GeneratedColumn<String>(
+    'dose_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, petId, name, doseText, writtenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'medications';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Medication> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('dose_text')) {
+      context.handle(
+        _doseTextMeta,
+        doseText.isAcceptableOrUnknown(data['dose_text']!, _doseTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_doseTextMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Medication map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Medication(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      doseText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dose_text'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MedicationsTable createAlias(String alias) {
+    return $MedicationsTable(attachedDatabase, alias);
+  }
+}
+
+class Medication extends DataClass implements Insertable<Medication> {
+  final String id;
+  final String petId;
+  final String name;
+  final String doseText;
+  final DateTime writtenAt;
+  const Medication({
+    required this.id,
+    required this.petId,
+    required this.name,
+    required this.doseText,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pet_id'] = Variable<String>(petId);
+    map['name'] = Variable<String>(name);
+    map['dose_text'] = Variable<String>(doseText);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  MedicationsCompanion toCompanion(bool nullToAbsent) {
+    return MedicationsCompanion(
+      id: Value(id),
+      petId: Value(petId),
+      name: Value(name),
+      doseText: Value(doseText),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory Medication.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Medication(
+      id: serializer.fromJson<String>(json['id']),
+      petId: serializer.fromJson<String>(json['petId']),
+      name: serializer.fromJson<String>(json['name']),
+      doseText: serializer.fromJson<String>(json['doseText']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'petId': serializer.toJson<String>(petId),
+      'name': serializer.toJson<String>(name),
+      'doseText': serializer.toJson<String>(doseText),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  Medication copyWith({
+    String? id,
+    String? petId,
+    String? name,
+    String? doseText,
+    DateTime? writtenAt,
+  }) => Medication(
+    id: id ?? this.id,
+    petId: petId ?? this.petId,
+    name: name ?? this.name,
+    doseText: doseText ?? this.doseText,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  Medication copyWithCompanion(MedicationsCompanion data) {
+    return Medication(
+      id: data.id.present ? data.id.value : this.id,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      name: data.name.present ? data.name.value : this.name,
+      doseText: data.doseText.present ? data.doseText.value : this.doseText,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Medication(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('name: $name, ')
+          ..write('doseText: $doseText, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, petId, name, doseText, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Medication &&
+          other.id == this.id &&
+          other.petId == this.petId &&
+          other.name == this.name &&
+          other.doseText == this.doseText &&
+          other.writtenAt == this.writtenAt);
+}
+
+class MedicationsCompanion extends UpdateCompanion<Medication> {
+  final Value<String> id;
+  final Value<String> petId;
+  final Value<String> name;
+  final Value<String> doseText;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const MedicationsCompanion({
+    this.id = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.doseText = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MedicationsCompanion.insert({
+    required String id,
+    required String petId,
+    required String name,
+    required String doseText,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       petId = Value(petId),
+       name = Value(name),
+       doseText = Value(doseText),
+       writtenAt = Value(writtenAt);
+  static Insertable<Medication> custom({
+    Expression<String>? id,
+    Expression<String>? petId,
+    Expression<String>? name,
+    Expression<String>? doseText,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petId != null) 'pet_id': petId,
+      if (name != null) 'name': name,
+      if (doseText != null) 'dose_text': doseText,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MedicationsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? petId,
+    Value<String>? name,
+    Value<String>? doseText,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return MedicationsCompanion(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      name: name ?? this.name,
+      doseText: doseText ?? this.doseText,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (doseText.present) {
+      map['dose_text'] = Variable<String>(doseText.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MedicationsCompanion(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('name: $name, ')
+          ..write('doseText: $doseText, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VaccinesTable extends Vaccines with TableInfo<$VaccinesTable, Vaccine> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VaccinesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueAtMeta = const VerificationMeta('dueAt');
+  @override
+  late final GeneratedColumn<DateTime> dueAt = GeneratedColumn<DateTime>(
+    'due_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, petId, name, dueAt, writtenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vaccines';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Vaccine> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('due_at')) {
+      context.handle(
+        _dueAtMeta,
+        dueAt.isAcceptableOrUnknown(data['due_at']!, _dueAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueAtMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Vaccine map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Vaccine(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      dueAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}due_at'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $VaccinesTable createAlias(String alias) {
+    return $VaccinesTable(attachedDatabase, alias);
+  }
+}
+
+class Vaccine extends DataClass implements Insertable<Vaccine> {
+  final String id;
+  final String petId;
+  final String name;
+  final DateTime dueAt;
+  final DateTime writtenAt;
+  const Vaccine({
+    required this.id,
+    required this.petId,
+    required this.name,
+    required this.dueAt,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pet_id'] = Variable<String>(petId);
+    map['name'] = Variable<String>(name);
+    map['due_at'] = Variable<DateTime>(dueAt);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  VaccinesCompanion toCompanion(bool nullToAbsent) {
+    return VaccinesCompanion(
+      id: Value(id),
+      petId: Value(petId),
+      name: Value(name),
+      dueAt: Value(dueAt),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory Vaccine.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Vaccine(
+      id: serializer.fromJson<String>(json['id']),
+      petId: serializer.fromJson<String>(json['petId']),
+      name: serializer.fromJson<String>(json['name']),
+      dueAt: serializer.fromJson<DateTime>(json['dueAt']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'petId': serializer.toJson<String>(petId),
+      'name': serializer.toJson<String>(name),
+      'dueAt': serializer.toJson<DateTime>(dueAt),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  Vaccine copyWith({
+    String? id,
+    String? petId,
+    String? name,
+    DateTime? dueAt,
+    DateTime? writtenAt,
+  }) => Vaccine(
+    id: id ?? this.id,
+    petId: petId ?? this.petId,
+    name: name ?? this.name,
+    dueAt: dueAt ?? this.dueAt,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  Vaccine copyWithCompanion(VaccinesCompanion data) {
+    return Vaccine(
+      id: data.id.present ? data.id.value : this.id,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      name: data.name.present ? data.name.value : this.name,
+      dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Vaccine(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('name: $name, ')
+          ..write('dueAt: $dueAt, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, petId, name, dueAt, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Vaccine &&
+          other.id == this.id &&
+          other.petId == this.petId &&
+          other.name == this.name &&
+          other.dueAt == this.dueAt &&
+          other.writtenAt == this.writtenAt);
+}
+
+class VaccinesCompanion extends UpdateCompanion<Vaccine> {
+  final Value<String> id;
+  final Value<String> petId;
+  final Value<String> name;
+  final Value<DateTime> dueAt;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const VaccinesCompanion({
+    this.id = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.dueAt = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  VaccinesCompanion.insert({
+    required String id,
+    required String petId,
+    required String name,
+    required DateTime dueAt,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       petId = Value(petId),
+       name = Value(name),
+       dueAt = Value(dueAt),
+       writtenAt = Value(writtenAt);
+  static Insertable<Vaccine> custom({
+    Expression<String>? id,
+    Expression<String>? petId,
+    Expression<String>? name,
+    Expression<DateTime>? dueAt,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petId != null) 'pet_id': petId,
+      if (name != null) 'name': name,
+      if (dueAt != null) 'due_at': dueAt,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  VaccinesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? petId,
+    Value<String>? name,
+    Value<DateTime>? dueAt,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return VaccinesCompanion(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      name: name ?? this.name,
+      dueAt: dueAt ?? this.dueAt,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (dueAt.present) {
+      map['due_at'] = Variable<DateTime>(dueAt.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaccinesCompanion(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('name: $name, ')
+          ..write('dueAt: $dueAt, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalDocumentRowsTable extends LocalDocumentRows
+    with TableInfo<$LocalDocumentRowsTable, LocalDocumentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalDocumentRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<String> petId = GeneratedColumn<String>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    petId,
+    mimeType,
+    path,
+    sizeBytes,
+    kind,
+    writtenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_document_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalDocumentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mimeTypeMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalDocumentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalDocumentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalDocumentRowsTable createAlias(String alias) {
+    return $LocalDocumentRowsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalDocumentRow extends DataClass
+    implements Insertable<LocalDocumentRow> {
+  final String id;
+  final String petId;
+  final String mimeType;
+  final String path;
+  final int sizeBytes;
+  final String kind;
+  final DateTime writtenAt;
+  const LocalDocumentRow({
+    required this.id,
+    required this.petId,
+    required this.mimeType,
+    required this.path,
+    required this.sizeBytes,
+    required this.kind,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pet_id'] = Variable<String>(petId);
+    map['mime_type'] = Variable<String>(mimeType);
+    map['path'] = Variable<String>(path);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['kind'] = Variable<String>(kind);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  LocalDocumentRowsCompanion toCompanion(bool nullToAbsent) {
+    return LocalDocumentRowsCompanion(
+      id: Value(id),
+      petId: Value(petId),
+      mimeType: Value(mimeType),
+      path: Value(path),
+      sizeBytes: Value(sizeBytes),
+      kind: Value(kind),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory LocalDocumentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalDocumentRow(
+      id: serializer.fromJson<String>(json['id']),
+      petId: serializer.fromJson<String>(json['petId']),
+      mimeType: serializer.fromJson<String>(json['mimeType']),
+      path: serializer.fromJson<String>(json['path']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      kind: serializer.fromJson<String>(json['kind']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'petId': serializer.toJson<String>(petId),
+      'mimeType': serializer.toJson<String>(mimeType),
+      'path': serializer.toJson<String>(path),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'kind': serializer.toJson<String>(kind),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  LocalDocumentRow copyWith({
+    String? id,
+    String? petId,
+    String? mimeType,
+    String? path,
+    int? sizeBytes,
+    String? kind,
+    DateTime? writtenAt,
+  }) => LocalDocumentRow(
+    id: id ?? this.id,
+    petId: petId ?? this.petId,
+    mimeType: mimeType ?? this.mimeType,
+    path: path ?? this.path,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    kind: kind ?? this.kind,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  LocalDocumentRow copyWithCompanion(LocalDocumentRowsCompanion data) {
+    return LocalDocumentRow(
+      id: data.id.present ? data.id.value : this.id,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      path: data.path.present ? data.path.value : this.path,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalDocumentRow(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('path: $path, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('kind: $kind, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, petId, mimeType, path, sizeBytes, kind, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalDocumentRow &&
+          other.id == this.id &&
+          other.petId == this.petId &&
+          other.mimeType == this.mimeType &&
+          other.path == this.path &&
+          other.sizeBytes == this.sizeBytes &&
+          other.kind == this.kind &&
+          other.writtenAt == this.writtenAt);
+}
+
+class LocalDocumentRowsCompanion extends UpdateCompanion<LocalDocumentRow> {
+  final Value<String> id;
+  final Value<String> petId;
+  final Value<String> mimeType;
+  final Value<String> path;
+  final Value<int> sizeBytes;
+  final Value<String> kind;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const LocalDocumentRowsCompanion({
+    this.id = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.path = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalDocumentRowsCompanion.insert({
+    required String id,
+    required String petId,
+    required String mimeType,
+    required String path,
+    required int sizeBytes,
+    required String kind,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       petId = Value(petId),
+       mimeType = Value(mimeType),
+       path = Value(path),
+       sizeBytes = Value(sizeBytes),
+       kind = Value(kind),
+       writtenAt = Value(writtenAt);
+  static Insertable<LocalDocumentRow> custom({
+    Expression<String>? id,
+    Expression<String>? petId,
+    Expression<String>? mimeType,
+    Expression<String>? path,
+    Expression<int>? sizeBytes,
+    Expression<String>? kind,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petId != null) 'pet_id': petId,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (path != null) 'path': path,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (kind != null) 'kind': kind,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalDocumentRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? petId,
+    Value<String>? mimeType,
+    Value<String>? path,
+    Value<int>? sizeBytes,
+    Value<String>? kind,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return LocalDocumentRowsCompanion(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      mimeType: mimeType ?? this.mimeType,
+      path: path ?? this.path,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      kind: kind ?? this.kind,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<String>(petId.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalDocumentRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('path: $path, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('kind: $kind, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$MuruDatabase extends GeneratedDatabase {
   _$MuruDatabase(QueryExecutor e) : super(e);
   $MuruDatabaseManager get managers => $MuruDatabaseManager(this);
@@ -1845,6 +5091,15 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
   late final $PlanCatalogCacheTable planCatalogCache = $PlanCatalogCacheTable(
     this,
   );
+  late final $FeedingScheduleRowsTable feedingScheduleRows =
+      $FeedingScheduleRowsTable(this);
+  late final $FeedingLogRowsTable feedingLogRows = $FeedingLogRowsTable(this);
+  late final $CalendarEventRowsTable calendarEventRows =
+      $CalendarEventRowsTable(this);
+  late final $MedicationsTable medications = $MedicationsTable(this);
+  late final $VaccinesTable vaccines = $VaccinesTable(this);
+  late final $LocalDocumentRowsTable localDocumentRows =
+      $LocalDocumentRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1856,6 +5111,12 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
     pets,
     inviteRows,
     planCatalogCache,
+    feedingScheduleRows,
+    feedingLogRows,
+    calendarEventRows,
+    medications,
+    vaccines,
+    localDocumentRows,
   ];
 }
 
@@ -2383,6 +5644,16 @@ typedef $$PetsTableCreateCompanionBuilder =
       required String householdId,
       required String species,
       required String name,
+      Value<String> physique,
+      Value<String> ageLabel,
+      Value<String> personality,
+      Value<String> likes,
+      Value<String> fears,
+      Value<String> treatsToysFood,
+      Value<String> careInstructions,
+      Value<String> medicalNotes,
+      Value<String> photoPath,
+      Value<bool> archived,
       required DateTime writtenAt,
       Value<int> rowid,
     });
@@ -2392,6 +5663,16 @@ typedef $$PetsTableUpdateCompanionBuilder =
       Value<String> householdId,
       Value<String> species,
       Value<String> name,
+      Value<String> physique,
+      Value<String> ageLabel,
+      Value<String> personality,
+      Value<String> likes,
+      Value<String> fears,
+      Value<String> treatsToysFood,
+      Value<String> careInstructions,
+      Value<String> medicalNotes,
+      Value<String> photoPath,
+      Value<bool> archived,
       Value<DateTime> writtenAt,
       Value<int> rowid,
     });
@@ -2421,6 +5702,56 @@ class $$PetsTableFilterComposer extends Composer<_$MuruDatabase, $PetsTable> {
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get physique => $composableBuilder(
+    column: $table.physique,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ageLabel => $composableBuilder(
+    column: $table.ageLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personality => $composableBuilder(
+    column: $table.personality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get likes => $composableBuilder(
+    column: $table.likes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fears => $composableBuilder(
+    column: $table.fears,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get treatsToysFood => $composableBuilder(
+    column: $table.treatsToysFood,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get careInstructions => $composableBuilder(
+    column: $table.careInstructions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medicalNotes => $composableBuilder(
+    column: $table.medicalNotes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2458,6 +5789,56 @@ class $$PetsTableOrderingComposer extends Composer<_$MuruDatabase, $PetsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get physique => $composableBuilder(
+    column: $table.physique,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ageLabel => $composableBuilder(
+    column: $table.ageLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personality => $composableBuilder(
+    column: $table.personality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get likes => $composableBuilder(
+    column: $table.likes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fears => $composableBuilder(
+    column: $table.fears,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get treatsToysFood => $composableBuilder(
+    column: $table.treatsToysFood,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get careInstructions => $composableBuilder(
+    column: $table.careInstructions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medicalNotes => $composableBuilder(
+    column: $table.medicalNotes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
     column: $table.writtenAt,
     builder: (column) => ColumnOrderings(column),
@@ -2486,6 +5867,44 @@ class $$PetsTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get physique =>
+      $composableBuilder(column: $table.physique, builder: (column) => column);
+
+  GeneratedColumn<String> get ageLabel =>
+      $composableBuilder(column: $table.ageLabel, builder: (column) => column);
+
+  GeneratedColumn<String> get personality => $composableBuilder(
+    column: $table.personality,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get likes =>
+      $composableBuilder(column: $table.likes, builder: (column) => column);
+
+  GeneratedColumn<String> get fears =>
+      $composableBuilder(column: $table.fears, builder: (column) => column);
+
+  GeneratedColumn<String> get treatsToysFood => $composableBuilder(
+    column: $table.treatsToysFood,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get careInstructions => $composableBuilder(
+    column: $table.careInstructions,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get medicalNotes => $composableBuilder(
+    column: $table.medicalNotes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get photoPath =>
+      $composableBuilder(column: $table.photoPath, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
 
   GeneratedColumn<DateTime> get writtenAt =>
       $composableBuilder(column: $table.writtenAt, builder: (column) => column);
@@ -2523,6 +5942,16 @@ class $$PetsTableTableManager
                 Value<String> householdId = const Value.absent(),
                 Value<String> species = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String> physique = const Value.absent(),
+                Value<String> ageLabel = const Value.absent(),
+                Value<String> personality = const Value.absent(),
+                Value<String> likes = const Value.absent(),
+                Value<String> fears = const Value.absent(),
+                Value<String> treatsToysFood = const Value.absent(),
+                Value<String> careInstructions = const Value.absent(),
+                Value<String> medicalNotes = const Value.absent(),
+                Value<String> photoPath = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
                 Value<DateTime> writtenAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PetsCompanion(
@@ -2530,6 +5959,16 @@ class $$PetsTableTableManager
                 householdId: householdId,
                 species: species,
                 name: name,
+                physique: physique,
+                ageLabel: ageLabel,
+                personality: personality,
+                likes: likes,
+                fears: fears,
+                treatsToysFood: treatsToysFood,
+                careInstructions: careInstructions,
+                medicalNotes: medicalNotes,
+                photoPath: photoPath,
+                archived: archived,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),
@@ -2539,6 +5978,16 @@ class $$PetsTableTableManager
                 required String householdId,
                 required String species,
                 required String name,
+                Value<String> physique = const Value.absent(),
+                Value<String> ageLabel = const Value.absent(),
+                Value<String> personality = const Value.absent(),
+                Value<String> likes = const Value.absent(),
+                Value<String> fears = const Value.absent(),
+                Value<String> treatsToysFood = const Value.absent(),
+                Value<String> careInstructions = const Value.absent(),
+                Value<String> medicalNotes = const Value.absent(),
+                Value<String> photoPath = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
                 required DateTime writtenAt,
                 Value<int> rowid = const Value.absent(),
               }) => PetsCompanion.insert(
@@ -2546,6 +5995,16 @@ class $$PetsTableTableManager
                 householdId: householdId,
                 species: species,
                 name: name,
+                physique: physique,
+                ageLabel: ageLabel,
+                personality: personality,
+                likes: likes,
+                fears: fears,
+                treatsToysFood: treatsToysFood,
+                careInstructions: careInstructions,
+                medicalNotes: medicalNotes,
+                photoPath: photoPath,
+                archived: archived,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),
@@ -2923,6 +6382,1488 @@ typedef $$PlanCatalogCacheTableProcessedTableManager =
       PlanCatalogCacheData,
       PrefetchHooks Function()
     >;
+typedef $$FeedingScheduleRowsTableCreateCompanionBuilder =
+    FeedingScheduleRowsCompanion Function({
+      required String id,
+      required String petId,
+      required String label,
+      required double portionValue,
+      required String portionUnit,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$FeedingScheduleRowsTableUpdateCompanionBuilder =
+    FeedingScheduleRowsCompanion Function({
+      Value<String> id,
+      Value<String> petId,
+      Value<String> label,
+      Value<double> portionValue,
+      Value<String> portionUnit,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$FeedingScheduleRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $FeedingScheduleRowsTable> {
+  $$FeedingScheduleRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get portionValue => $composableBuilder(
+    column: $table.portionValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get portionUnit => $composableBuilder(
+    column: $table.portionUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FeedingScheduleRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $FeedingScheduleRowsTable> {
+  $$FeedingScheduleRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get portionValue => $composableBuilder(
+    column: $table.portionValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get portionUnit => $composableBuilder(
+    column: $table.portionUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FeedingScheduleRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $FeedingScheduleRowsTable> {
+  $$FeedingScheduleRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<double> get portionValue => $composableBuilder(
+    column: $table.portionValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get portionUnit => $composableBuilder(
+    column: $table.portionUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$FeedingScheduleRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $FeedingScheduleRowsTable,
+          FeedingScheduleRow,
+          $$FeedingScheduleRowsTableFilterComposer,
+          $$FeedingScheduleRowsTableOrderingComposer,
+          $$FeedingScheduleRowsTableAnnotationComposer,
+          $$FeedingScheduleRowsTableCreateCompanionBuilder,
+          $$FeedingScheduleRowsTableUpdateCompanionBuilder,
+          (
+            FeedingScheduleRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $FeedingScheduleRowsTable,
+              FeedingScheduleRow
+            >,
+          ),
+          FeedingScheduleRow,
+          PrefetchHooks Function()
+        > {
+  $$FeedingScheduleRowsTableTableManager(
+    _$MuruDatabase db,
+    $FeedingScheduleRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FeedingScheduleRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FeedingScheduleRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FeedingScheduleRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> petId = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<double> portionValue = const Value.absent(),
+                Value<String> portionUnit = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FeedingScheduleRowsCompanion(
+                id: id,
+                petId: petId,
+                label: label,
+                portionValue: portionValue,
+                portionUnit: portionUnit,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String petId,
+                required String label,
+                required double portionValue,
+                required String portionUnit,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FeedingScheduleRowsCompanion.insert(
+                id: id,
+                petId: petId,
+                label: label,
+                portionValue: portionValue,
+                portionUnit: portionUnit,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FeedingScheduleRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $FeedingScheduleRowsTable,
+      FeedingScheduleRow,
+      $$FeedingScheduleRowsTableFilterComposer,
+      $$FeedingScheduleRowsTableOrderingComposer,
+      $$FeedingScheduleRowsTableAnnotationComposer,
+      $$FeedingScheduleRowsTableCreateCompanionBuilder,
+      $$FeedingScheduleRowsTableUpdateCompanionBuilder,
+      (
+        FeedingScheduleRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $FeedingScheduleRowsTable,
+          FeedingScheduleRow
+        >,
+      ),
+      FeedingScheduleRow,
+      PrefetchHooks Function()
+    >;
+typedef $$FeedingLogRowsTableCreateCompanionBuilder =
+    FeedingLogRowsCompanion Function({
+      required String id,
+      required String scheduleId,
+      required String petId,
+      required String outcome,
+      required String completedBy,
+      Value<String?> note,
+      required DateTime at,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$FeedingLogRowsTableUpdateCompanionBuilder =
+    FeedingLogRowsCompanion Function({
+      Value<String> id,
+      Value<String> scheduleId,
+      Value<String> petId,
+      Value<String> outcome,
+      Value<String> completedBy,
+      Value<String?> note,
+      Value<DateTime> at,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$FeedingLogRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $FeedingLogRowsTable> {
+  $$FeedingLogRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheduleId => $composableBuilder(
+    column: $table.scheduleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completedBy => $composableBuilder(
+    column: $table.completedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FeedingLogRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $FeedingLogRowsTable> {
+  $$FeedingLogRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scheduleId => $composableBuilder(
+    column: $table.scheduleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get completedBy => $composableBuilder(
+    column: $table.completedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FeedingLogRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $FeedingLogRowsTable> {
+  $$FeedingLogRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get scheduleId => $composableBuilder(
+    column: $table.scheduleId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get outcome =>
+      $composableBuilder(column: $table.outcome, builder: (column) => column);
+
+  GeneratedColumn<String> get completedBy => $composableBuilder(
+    column: $table.completedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$FeedingLogRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $FeedingLogRowsTable,
+          FeedingLogRow,
+          $$FeedingLogRowsTableFilterComposer,
+          $$FeedingLogRowsTableOrderingComposer,
+          $$FeedingLogRowsTableAnnotationComposer,
+          $$FeedingLogRowsTableCreateCompanionBuilder,
+          $$FeedingLogRowsTableUpdateCompanionBuilder,
+          (
+            FeedingLogRow,
+            BaseReferences<_$MuruDatabase, $FeedingLogRowsTable, FeedingLogRow>,
+          ),
+          FeedingLogRow,
+          PrefetchHooks Function()
+        > {
+  $$FeedingLogRowsTableTableManager(
+    _$MuruDatabase db,
+    $FeedingLogRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FeedingLogRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FeedingLogRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FeedingLogRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> scheduleId = const Value.absent(),
+                Value<String> petId = const Value.absent(),
+                Value<String> outcome = const Value.absent(),
+                Value<String> completedBy = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FeedingLogRowsCompanion(
+                id: id,
+                scheduleId: scheduleId,
+                petId: petId,
+                outcome: outcome,
+                completedBy: completedBy,
+                note: note,
+                at: at,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String scheduleId,
+                required String petId,
+                required String outcome,
+                required String completedBy,
+                Value<String?> note = const Value.absent(),
+                required DateTime at,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FeedingLogRowsCompanion.insert(
+                id: id,
+                scheduleId: scheduleId,
+                petId: petId,
+                outcome: outcome,
+                completedBy: completedBy,
+                note: note,
+                at: at,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FeedingLogRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $FeedingLogRowsTable,
+      FeedingLogRow,
+      $$FeedingLogRowsTableFilterComposer,
+      $$FeedingLogRowsTableOrderingComposer,
+      $$FeedingLogRowsTableAnnotationComposer,
+      $$FeedingLogRowsTableCreateCompanionBuilder,
+      $$FeedingLogRowsTableUpdateCompanionBuilder,
+      (
+        FeedingLogRow,
+        BaseReferences<_$MuruDatabase, $FeedingLogRowsTable, FeedingLogRow>,
+      ),
+      FeedingLogRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CalendarEventRowsTableCreateCompanionBuilder =
+    CalendarEventRowsCompanion Function({
+      required String id,
+      required String householdId,
+      Value<String?> petId,
+      required String kind,
+      required String title,
+      required DateTime startsAt,
+      required String status,
+      Value<String?> linkedMedicationId,
+      Value<String?> externalGoogleId,
+      Value<String?> externalAppleId,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$CalendarEventRowsTableUpdateCompanionBuilder =
+    CalendarEventRowsCompanion Function({
+      Value<String> id,
+      Value<String> householdId,
+      Value<String?> petId,
+      Value<String> kind,
+      Value<String> title,
+      Value<DateTime> startsAt,
+      Value<String> status,
+      Value<String?> linkedMedicationId,
+      Value<String?> externalGoogleId,
+      Value<String?> externalAppleId,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$CalendarEventRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $CalendarEventRowsTable> {
+  $$CalendarEventRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedMedicationId => $composableBuilder(
+    column: $table.linkedMedicationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalGoogleId => $composableBuilder(
+    column: $table.externalGoogleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalAppleId => $composableBuilder(
+    column: $table.externalAppleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CalendarEventRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $CalendarEventRowsTable> {
+  $$CalendarEventRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedMedicationId => $composableBuilder(
+    column: $table.linkedMedicationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalGoogleId => $composableBuilder(
+    column: $table.externalGoogleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalAppleId => $composableBuilder(
+    column: $table.externalAppleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalendarEventRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $CalendarEventRowsTable> {
+  $$CalendarEventRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startsAt =>
+      $composableBuilder(column: $table.startsAt, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedMedicationId => $composableBuilder(
+    column: $table.linkedMedicationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get externalGoogleId => $composableBuilder(
+    column: $table.externalGoogleId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get externalAppleId => $composableBuilder(
+    column: $table.externalAppleId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$CalendarEventRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $CalendarEventRowsTable,
+          CalendarEventRow,
+          $$CalendarEventRowsTableFilterComposer,
+          $$CalendarEventRowsTableOrderingComposer,
+          $$CalendarEventRowsTableAnnotationComposer,
+          $$CalendarEventRowsTableCreateCompanionBuilder,
+          $$CalendarEventRowsTableUpdateCompanionBuilder,
+          (
+            CalendarEventRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $CalendarEventRowsTable,
+              CalendarEventRow
+            >,
+          ),
+          CalendarEventRow,
+          PrefetchHooks Function()
+        > {
+  $$CalendarEventRowsTableTableManager(
+    _$MuruDatabase db,
+    $CalendarEventRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalendarEventRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalendarEventRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CalendarEventRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> householdId = const Value.absent(),
+                Value<String?> petId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<DateTime> startsAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> linkedMedicationId = const Value.absent(),
+                Value<String?> externalGoogleId = const Value.absent(),
+                Value<String?> externalAppleId = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarEventRowsCompanion(
+                id: id,
+                householdId: householdId,
+                petId: petId,
+                kind: kind,
+                title: title,
+                startsAt: startsAt,
+                status: status,
+                linkedMedicationId: linkedMedicationId,
+                externalGoogleId: externalGoogleId,
+                externalAppleId: externalAppleId,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String householdId,
+                Value<String?> petId = const Value.absent(),
+                required String kind,
+                required String title,
+                required DateTime startsAt,
+                required String status,
+                Value<String?> linkedMedicationId = const Value.absent(),
+                Value<String?> externalGoogleId = const Value.absent(),
+                Value<String?> externalAppleId = const Value.absent(),
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarEventRowsCompanion.insert(
+                id: id,
+                householdId: householdId,
+                petId: petId,
+                kind: kind,
+                title: title,
+                startsAt: startsAt,
+                status: status,
+                linkedMedicationId: linkedMedicationId,
+                externalGoogleId: externalGoogleId,
+                externalAppleId: externalAppleId,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalendarEventRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $CalendarEventRowsTable,
+      CalendarEventRow,
+      $$CalendarEventRowsTableFilterComposer,
+      $$CalendarEventRowsTableOrderingComposer,
+      $$CalendarEventRowsTableAnnotationComposer,
+      $$CalendarEventRowsTableCreateCompanionBuilder,
+      $$CalendarEventRowsTableUpdateCompanionBuilder,
+      (
+        CalendarEventRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $CalendarEventRowsTable,
+          CalendarEventRow
+        >,
+      ),
+      CalendarEventRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MedicationsTableCreateCompanionBuilder =
+    MedicationsCompanion Function({
+      required String id,
+      required String petId,
+      required String name,
+      required String doseText,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$MedicationsTableUpdateCompanionBuilder =
+    MedicationsCompanion Function({
+      Value<String> id,
+      Value<String> petId,
+      Value<String> name,
+      Value<String> doseText,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$MedicationsTableFilterComposer
+    extends Composer<_$MuruDatabase, $MedicationsTable> {
+  $$MedicationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get doseText => $composableBuilder(
+    column: $table.doseText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MedicationsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $MedicationsTable> {
+  $$MedicationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get doseText => $composableBuilder(
+    column: $table.doseText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MedicationsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $MedicationsTable> {
+  $$MedicationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get doseText =>
+      $composableBuilder(column: $table.doseText, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$MedicationsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $MedicationsTable,
+          Medication,
+          $$MedicationsTableFilterComposer,
+          $$MedicationsTableOrderingComposer,
+          $$MedicationsTableAnnotationComposer,
+          $$MedicationsTableCreateCompanionBuilder,
+          $$MedicationsTableUpdateCompanionBuilder,
+          (
+            Medication,
+            BaseReferences<_$MuruDatabase, $MedicationsTable, Medication>,
+          ),
+          Medication,
+          PrefetchHooks Function()
+        > {
+  $$MedicationsTableTableManager(_$MuruDatabase db, $MedicationsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MedicationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MedicationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MedicationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> petId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> doseText = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MedicationsCompanion(
+                id: id,
+                petId: petId,
+                name: name,
+                doseText: doseText,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String petId,
+                required String name,
+                required String doseText,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MedicationsCompanion.insert(
+                id: id,
+                petId: petId,
+                name: name,
+                doseText: doseText,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MedicationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $MedicationsTable,
+      Medication,
+      $$MedicationsTableFilterComposer,
+      $$MedicationsTableOrderingComposer,
+      $$MedicationsTableAnnotationComposer,
+      $$MedicationsTableCreateCompanionBuilder,
+      $$MedicationsTableUpdateCompanionBuilder,
+      (
+        Medication,
+        BaseReferences<_$MuruDatabase, $MedicationsTable, Medication>,
+      ),
+      Medication,
+      PrefetchHooks Function()
+    >;
+typedef $$VaccinesTableCreateCompanionBuilder =
+    VaccinesCompanion Function({
+      required String id,
+      required String petId,
+      required String name,
+      required DateTime dueAt,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$VaccinesTableUpdateCompanionBuilder =
+    VaccinesCompanion Function({
+      Value<String> id,
+      Value<String> petId,
+      Value<String> name,
+      Value<DateTime> dueAt,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$VaccinesTableFilterComposer
+    extends Composer<_$MuruDatabase, $VaccinesTable> {
+  $$VaccinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dueAt => $composableBuilder(
+    column: $table.dueAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VaccinesTableOrderingComposer
+    extends Composer<_$MuruDatabase, $VaccinesTable> {
+  $$VaccinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dueAt => $composableBuilder(
+    column: $table.dueAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VaccinesTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $VaccinesTable> {
+  $$VaccinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dueAt =>
+      $composableBuilder(column: $table.dueAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$VaccinesTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $VaccinesTable,
+          Vaccine,
+          $$VaccinesTableFilterComposer,
+          $$VaccinesTableOrderingComposer,
+          $$VaccinesTableAnnotationComposer,
+          $$VaccinesTableCreateCompanionBuilder,
+          $$VaccinesTableUpdateCompanionBuilder,
+          (Vaccine, BaseReferences<_$MuruDatabase, $VaccinesTable, Vaccine>),
+          Vaccine,
+          PrefetchHooks Function()
+        > {
+  $$VaccinesTableTableManager(_$MuruDatabase db, $VaccinesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VaccinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VaccinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VaccinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> petId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> dueAt = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VaccinesCompanion(
+                id: id,
+                petId: petId,
+                name: name,
+                dueAt: dueAt,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String petId,
+                required String name,
+                required DateTime dueAt,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => VaccinesCompanion.insert(
+                id: id,
+                petId: petId,
+                name: name,
+                dueAt: dueAt,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VaccinesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $VaccinesTable,
+      Vaccine,
+      $$VaccinesTableFilterComposer,
+      $$VaccinesTableOrderingComposer,
+      $$VaccinesTableAnnotationComposer,
+      $$VaccinesTableCreateCompanionBuilder,
+      $$VaccinesTableUpdateCompanionBuilder,
+      (Vaccine, BaseReferences<_$MuruDatabase, $VaccinesTable, Vaccine>),
+      Vaccine,
+      PrefetchHooks Function()
+    >;
+typedef $$LocalDocumentRowsTableCreateCompanionBuilder =
+    LocalDocumentRowsCompanion Function({
+      required String id,
+      required String petId,
+      required String mimeType,
+      required String path,
+      required int sizeBytes,
+      required String kind,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$LocalDocumentRowsTableUpdateCompanionBuilder =
+    LocalDocumentRowsCompanion Function({
+      Value<String> id,
+      Value<String> petId,
+      Value<String> mimeType,
+      Value<String> path,
+      Value<int> sizeBytes,
+      Value<String> kind,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$LocalDocumentRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $LocalDocumentRowsTable> {
+  $$LocalDocumentRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalDocumentRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $LocalDocumentRowsTable> {
+  $$LocalDocumentRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalDocumentRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $LocalDocumentRowsTable> {
+  $$LocalDocumentRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$LocalDocumentRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $LocalDocumentRowsTable,
+          LocalDocumentRow,
+          $$LocalDocumentRowsTableFilterComposer,
+          $$LocalDocumentRowsTableOrderingComposer,
+          $$LocalDocumentRowsTableAnnotationComposer,
+          $$LocalDocumentRowsTableCreateCompanionBuilder,
+          $$LocalDocumentRowsTableUpdateCompanionBuilder,
+          (
+            LocalDocumentRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $LocalDocumentRowsTable,
+              LocalDocumentRow
+            >,
+          ),
+          LocalDocumentRow,
+          PrefetchHooks Function()
+        > {
+  $$LocalDocumentRowsTableTableManager(
+    _$MuruDatabase db,
+    $LocalDocumentRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalDocumentRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalDocumentRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalDocumentRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> petId = const Value.absent(),
+                Value<String> mimeType = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalDocumentRowsCompanion(
+                id: id,
+                petId: petId,
+                mimeType: mimeType,
+                path: path,
+                sizeBytes: sizeBytes,
+                kind: kind,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String petId,
+                required String mimeType,
+                required String path,
+                required int sizeBytes,
+                required String kind,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LocalDocumentRowsCompanion.insert(
+                id: id,
+                petId: petId,
+                mimeType: mimeType,
+                path: path,
+                sizeBytes: sizeBytes,
+                kind: kind,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalDocumentRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $LocalDocumentRowsTable,
+      LocalDocumentRow,
+      $$LocalDocumentRowsTableFilterComposer,
+      $$LocalDocumentRowsTableOrderingComposer,
+      $$LocalDocumentRowsTableAnnotationComposer,
+      $$LocalDocumentRowsTableCreateCompanionBuilder,
+      $$LocalDocumentRowsTableUpdateCompanionBuilder,
+      (
+        LocalDocumentRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $LocalDocumentRowsTable,
+          LocalDocumentRow
+        >,
+      ),
+      LocalDocumentRow,
+      PrefetchHooks Function()
+    >;
 
 class $MuruDatabaseManager {
   final _$MuruDatabase _db;
@@ -2938,4 +7879,16 @@ class $MuruDatabaseManager {
       $$InviteRowsTableTableManager(_db, _db.inviteRows);
   $$PlanCatalogCacheTableTableManager get planCatalogCache =>
       $$PlanCatalogCacheTableTableManager(_db, _db.planCatalogCache);
+  $$FeedingScheduleRowsTableTableManager get feedingScheduleRows =>
+      $$FeedingScheduleRowsTableTableManager(_db, _db.feedingScheduleRows);
+  $$FeedingLogRowsTableTableManager get feedingLogRows =>
+      $$FeedingLogRowsTableTableManager(_db, _db.feedingLogRows);
+  $$CalendarEventRowsTableTableManager get calendarEventRows =>
+      $$CalendarEventRowsTableTableManager(_db, _db.calendarEventRows);
+  $$MedicationsTableTableManager get medications =>
+      $$MedicationsTableTableManager(_db, _db.medications);
+  $$VaccinesTableTableManager get vaccines =>
+      $$VaccinesTableTableManager(_db, _db.vaccines);
+  $$LocalDocumentRowsTableTableManager get localDocumentRows =>
+      $$LocalDocumentRowsTableTableManager(_db, _db.localDocumentRows);
 }

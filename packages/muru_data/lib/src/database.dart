@@ -12,6 +12,12 @@ part 'database.g.dart';
   Pets,
   InviteRows,
   PlanCatalogCache,
+  FeedingScheduleRows,
+  FeedingLogRows,
+  CalendarEventRows,
+  Medications,
+  Vaccines,
+  LocalDocumentRows,
 ])
 class MuruDatabase extends _$MuruDatabase {
   MuruDatabase(super.e);
@@ -19,5 +25,32 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(pets, pets.physique);
+            await m.addColumn(pets, pets.ageLabel);
+            await m.addColumn(pets, pets.personality);
+            await m.addColumn(pets, pets.likes);
+            await m.addColumn(pets, pets.fears);
+            await m.addColumn(pets, pets.treatsToysFood);
+            await m.addColumn(pets, pets.careInstructions);
+            await m.addColumn(pets, pets.medicalNotes);
+            await m.addColumn(pets, pets.photoPath);
+            await m.addColumn(pets, pets.archived);
+            await m.createTable(feedingScheduleRows);
+            await m.createTable(feedingLogRows);
+            await m.createTable(calendarEventRows);
+            await m.createTable(medications);
+            await m.createTable(vaccines);
+            await m.createTable(localDocumentRows);
+          }
+        },
+      );
 }
