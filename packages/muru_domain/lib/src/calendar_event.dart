@@ -40,7 +40,7 @@ class CalendarEvent {
   final DateTime startsAt;
   final CalendarEventStatus status;
   final MedicationId? linkedMedicationId;
-  final String? linkedTreatmentPlanId;
+  final TreatmentPlanId? linkedTreatmentPlanId;
   final String? externalGoogleId;
   final String? externalAppleId;
 

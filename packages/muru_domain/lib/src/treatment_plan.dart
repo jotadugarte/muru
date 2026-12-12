@@ -2,18 +2,6 @@ import 'calendar_event.dart';
 import 'exceptions.dart';
 import 'value_objects.dart';
 
-class TreatmentPlanId {
-  TreatmentPlanId(this.value) {
-    if (value.trim().isEmpty) throw ArgumentError('TreatmentPlanId required');
-  }
-  final String value;
-  @override
-  bool operator ==(Object other) =>
-      other is TreatmentPlanId && other.value == value;
-  @override
-  int get hashCode => value.hashCode;
-}
-
 /// SC-7=A / REQ-SAL-006
 enum TreatmentPlanStatus { active, ended }
 

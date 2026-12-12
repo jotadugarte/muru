@@ -147,6 +147,43 @@ void main() {
     );
   });
 
+  test('calendar linkedTreatmentPlanId merges onto plan links [REQ-SYNC-003]', () async {
+    await repoA.upsertPetProfile(_pet('Michi'), writtenAt: DateTime.utc(2026, 12, 11, 10));
+    await repoA.saveTreatmentPlan(
+      TreatmentPlanRecord(
+        id: TreatmentPlanId('tp1'),
+        petId: PetId('pet1'),
+        name: 'Plan',
+        instructions: 'BID',
+        startsAt: DateTime.utc(2026, 12, 4),
+        status: TreatmentPlanStatus.active,
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+    await repoA.saveCalendarEvent(
+      CalendarEvent(
+        id: CalendarEventId('e1'),
+        householdId: HouseholdId('h1'),
+        petId: PetId('pet1'),
+        kind: EventKind.medication,
+        title: 'Dose',
+        startsAt: DateTime.utc(2026, 12, 5),
+        status: CalendarEventStatus.pending,
+        linkedTreatmentPlanId: TreatmentPlanId('tp1'),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10, 1),
+    );
+
+    await clientA.pushSaludCompleta(HouseholdId('h1'));
+    await clientB.pullRemote();
+
+    final event = (await repoB.calendarEventsForHousehold(HouseholdId('h1'))).single;
+    expect(event.linkedTreatmentPlanId?.value, 'tp1');
+    final linked =
+        (await repoB.treatmentPlansWithWrittenAt(PetId('pet1'))).single.linked;
+    expect(linked.map((e) => e.value), contains('e1'));
+  });
+
   test('offline dual-edit LWW on weight entry [REQ-SYNC-003]', () async {
     final older = DateTime.utc(2026, 12, 11, 9);
     final newer = DateTime.utc(2026, 12, 11, 11);

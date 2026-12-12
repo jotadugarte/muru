@@ -3,8 +3,22 @@ import 'exceptions.dart';
 import 'lab_result.dart';
 import 'value_objects.dart';
 
-/// SC-5=A / REQ-SAL-004
-enum ClinicalNoteLabel { note, diagnosisRecord, procedure }
+/// SC-5=A / REQ-SAL-004 — wire values match SPEC (`diagnosis_record`).
+enum ClinicalNoteLabel {
+  note('note'),
+  diagnosisRecord('diagnosis_record'),
+  procedure('procedure');
+
+  const ClinicalNoteLabel(this.wire);
+  final String wire;
+
+  static ClinicalNoteLabel fromWire(String raw) {
+    for (final label in ClinicalNoteLabel.values) {
+      if (label.wire == raw || label.name == raw) return label;
+    }
+    throw ArgumentError('Unknown ClinicalNoteLabel: $raw');
+  }
+}
 
 class ClinicalNoteId {
   ClinicalNoteId(this.value) {

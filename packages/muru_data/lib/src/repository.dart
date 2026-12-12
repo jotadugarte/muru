@@ -393,7 +393,9 @@ class CimientosRepository {
             linkedMedicationId: row.linkedMedicationId == null
                 ? null
                 : MedicationId(row.linkedMedicationId!),
-            linkedTreatmentPlanId: row.linkedTreatmentPlanId,
+            linkedTreatmentPlanId: row.linkedTreatmentPlanId == null
+                ? null
+                : TreatmentPlanId(row.linkedTreatmentPlanId!),
             externalGoogleId: row.externalGoogleId,
             externalAppleId: row.externalAppleId,
           ),
@@ -416,7 +418,7 @@ class CimientosRepository {
       startsAt: event.startsAt.toUtc(),
       status: event.status.name,
       linkedMedicationId: Value(event.linkedMedicationId?.value),
-      linkedTreatmentPlanId: Value(event.linkedTreatmentPlanId),
+      linkedTreatmentPlanId: Value(event.linkedTreatmentPlanId?.value),
       externalGoogleId: Value(event.externalGoogleId),
       externalAppleId: Value(event.externalAppleId),
       writtenAt: at,
@@ -428,6 +430,14 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    final planId = event.linkedTreatmentPlanId;
+    if (planId != null) {
+      await _mergeEventLinkOntoPlan(
+        planId: planId,
+        eventId: event.id,
+        writtenAt: at,
+      );
+    }
   }
 
   Future<List<CalendarEvent>> calendarEventsForHousehold(HouseholdId householdId) async {
@@ -447,7 +457,9 @@ class CimientosRepository {
           linkedMedicationId: row.linkedMedicationId == null
               ? null
               : MedicationId(row.linkedMedicationId!),
-          linkedTreatmentPlanId: row.linkedTreatmentPlanId,
+          linkedTreatmentPlanId: row.linkedTreatmentPlanId == null
+              ? null
+              : TreatmentPlanId(row.linkedTreatmentPlanId!),
           externalGoogleId: row.externalGoogleId,
           externalAppleId: row.externalAppleId,
         ),
@@ -867,7 +879,9 @@ class CimientosRepository {
         linkedMedicationId: payload['linkedMedicationId'] == null
             ? null
             : MedicationId(payload['linkedMedicationId']! as String),
-        linkedTreatmentPlanId: payload['linkedTreatmentPlanId'] as String?,
+        linkedTreatmentPlanId: payload['linkedTreatmentPlanId'] == null
+            ? null
+            : TreatmentPlanId(payload['linkedTreatmentPlanId']! as String),
         externalGoogleId: payload['externalGoogleId'] as String?,
         externalAppleId: payload['externalAppleId'] as String?,
       ),
@@ -1039,7 +1053,7 @@ class CimientosRepository {
       id: note.id.value,
       petId: note.petId.value,
       authorId: note.author.value,
-      label: note.label.name,
+      label: note.label.wire,
       title: Value(note.title),
       body: note.body,
       recordedAt: note.recordedAt.toUtc(),
@@ -1080,7 +1094,7 @@ class CimientosRepository {
       id: ClinicalNoteId(row.id),
       petId: PetId(row.petId),
       author: ParticipantId(row.authorId),
-      label: ClinicalNoteLabel.values.firstWhere((e) => e.name == row.label),
+      label: ClinicalNoteLabel.fromWire(row.label),
       title: row.title,
       body: row.body,
       recordedAt: row.recordedAt.toUtc(),
@@ -1169,11 +1183,19 @@ class CimientosRepository {
 
   Future<void> saveTreatmentPlan(
     TreatmentPlanRecord plan, {
-    Set<CalendarEventId> linkedEventIds = const {},
+    Set<CalendarEventId>? linkedEventIds,
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final ids = [for (final e in linkedEventIds) e.value];
+    String? linksJson;
+    if (linkedEventIds != null) {
+      linksJson = jsonEncode([for (final e in linkedEventIds) e.value]);
+    } else {
+      final existing = await (db.select(db.treatmentPlanRows)
+            ..where((t) => t.id.equals(plan.id.value)))
+          .getSingleOrNull();
+      linksJson = existing?.linkedEventIdsJson ?? '[]';
+    }
     final row = TreatmentPlanRowsCompanion.insert(
       id: plan.id.value,
       petId: plan.petId.value,
@@ -1182,7 +1204,7 @@ class CimientosRepository {
       startsAt: plan.startsAt.toUtc(),
       endsAt: Value(plan.endsAt?.toUtc()),
       status: plan.status.name,
-      linkedEventIdsJson: Value(jsonEncode(ids)),
+      linkedEventIdsJson: Value(linksJson),
       writtenAt: at,
     );
     await db.into(db.treatmentPlanRows).insert(
@@ -1192,6 +1214,25 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+  }
+
+  Future<void> _mergeEventLinkOntoPlan({
+    required TreatmentPlanId planId,
+    required CalendarEventId eventId,
+    required DateTime writtenAt,
+  }) async {
+    final existing = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.id.equals(planId.value)))
+        .getSingleOrNull();
+    if (existing == null) return;
+    final linked = _linkedEventsFromJson(existing.linkedEventIdsJson);
+    if (linked.contains(eventId)) return;
+    linked.add(eventId);
+    await saveTreatmentPlan(
+      _planFromRow(existing),
+      linkedEventIds: linked,
+      writtenAt: writtenAt,
+    );
   }
 
   Future<List<TreatmentPlanRecord>> treatmentPlansFor(PetId petId) async {
@@ -1265,9 +1306,7 @@ class CimientosRepository {
         id: ClinicalNoteId(entityId),
         petId: PetId(payload['petId']! as String),
         author: ParticipantId(payload['authorId']! as String),
-        label: ClinicalNoteLabel.values.firstWhere(
-          (e) => e.name == payload['label'],
-        ),
+        label: ClinicalNoteLabel.fromWire(payload['label']! as String),
         title: payload['title'] as String?,
         body: payload['body']! as String,
         recordedAt: DateTime.parse(payload['recordedAt']! as String),

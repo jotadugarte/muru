@@ -302,6 +302,15 @@ class SyncClient {
   }
 
   Future<List<Map<String, Object?>>> _saludCompletaPushRows(PetId petId) async {
+    return [
+      ...await _weightPushRows(petId),
+      ...await _clinicalNotePushRows(petId),
+      ...await _labResultPushRows(petId),
+      ...await _treatmentPlanPushRows(petId),
+    ];
+  }
+
+  Future<List<Map<String, Object?>>> _weightPushRows(PetId petId) async {
     final rows = <Map<String, Object?>>[];
     for (final item in await repo.weightEntriesWithWrittenAt(petId)) {
       rows.add({
@@ -316,6 +325,11 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _clinicalNotePushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
     for (final item in await repo.clinicalNotesWithWrittenAt(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.clinicalNote,
@@ -323,7 +337,7 @@ class SyncClient {
         'payload': {
           'petId': item.note.petId.value,
           'authorId': item.note.author.value,
-          'label': item.note.label.name,
+          'label': item.note.label.wire,
           'title': item.note.title,
           'body': item.note.body,
           'recordedAt': item.note.recordedAt.toIso8601String(),
@@ -333,6 +347,11 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _labResultPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
     for (final item in await repo.labResultsWithWrittenAt(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.labResult,
@@ -356,6 +375,11 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _treatmentPlanPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
     for (final item in await repo.treatmentPlansWithWrittenAt(petId)) {
       rows.add({
         'entityType': SyncEntityTypes.treatmentPlan,
@@ -391,7 +415,7 @@ class SyncClient {
           'startsAt': item.event.startsAt.toIso8601String(),
           'status': item.event.status.name,
           'linkedMedicationId': item.event.linkedMedicationId?.value,
-          'linkedTreatmentPlanId': item.event.linkedTreatmentPlanId,
+          'linkedTreatmentPlanId': item.event.linkedTreatmentPlanId?.value,
           'externalGoogleId': item.event.externalGoogleId,
           'externalAppleId': item.event.externalAppleId,
         },

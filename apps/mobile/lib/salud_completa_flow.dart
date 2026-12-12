@@ -294,11 +294,19 @@ class _WeightLinePainter extends CustomPainter {
       if (v > maxV) maxV = v;
     }
     final span = (maxV - minV).abs() < 0.001 ? 1.0 : (maxV - minV);
+    final times = [for (final p in points) p.at.millisecondsSinceEpoch.toDouble()];
+    var minT = times.first;
+    var maxT = times.first;
+    for (final t in times) {
+      if (t < minT) minT = t;
+      if (t > maxT) maxT = t;
+    }
+    final timeSpan = (maxT - minT).abs() < 1 ? 1.0 : (maxT - minT);
     final path = Path();
     for (var i = 0; i < points.length && i < 500; i++) {
       final x = points.length == 1
           ? size.width / 2
-          : size.width * (i / (points.length - 1));
+          : size.width * ((times[i] - minT) / timeSpan);
       final y = size.height - ((values[i] - minV) / span) * size.height;
       if (i == 0) {
         path.moveTo(x, y);

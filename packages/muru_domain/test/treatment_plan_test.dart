@@ -25,7 +25,7 @@ void main() {
           title: 'Give drops',
           startsAt: DateTime.utc(2026, 12, 2),
           status: CalendarEventStatus.pending,
-          linkedTreatmentPlanId: 'tp1',
+          linkedTreatmentPlanId: TreatmentPlanId('tp1'),
         ),
       );
       plans.linkEvent(
