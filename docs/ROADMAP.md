@@ -12,6 +12,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] Locked product & stack decisions (O1=B local-first+sync; O5=A Flutter/Dart+Drift+API Dart+Postgres; O2=A participant quota includes owner; O4=B four configurable plans; O3=B name **Müru**; FC-1=C magic link+codes; FC-2=B local docs; FC-3=A one household per member; FC-4=A household calendar events; FC-5=A remote plan catalog; FC-6=A TDD; TENSION-1=KEEP B) — 2026-03-11
 - [x] **Primer producto** — pet profile/archive, feeding, calendar (+ fake Google/Apple ports), minimal Salud, local docs, Drift+LWW sync, Flutter UI (REQ-PET/FEED/CAL/SAL/DOC/SYNC) — 2026-12-11 — Branch: cursor/primer-producto-555d — Depends on: Cimientos
 - [x] **Salud completa** — weight charts, clinical notes, labs, treatment plans, med/vaccine history, health vault, LWW sync (REQ-SAL-002…008 / REQ-SYNC-003) — 2026-12-11 — Branch: cursor/salud-completa-d4c9 — Depends on: Primer producto — PR #6
+- [x] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.), optional Salud bridge, feeding prompt, Drift v5 + LWW, Flutter es/en l10n (REQ-INC-001…005 / REQ-SYNC-004) — 2026-12-11 — Branch: cursor/incidencias-d4e5 — Depends on: Salud completa — PR #8
 
 ## In Progress
 *(none)*
@@ -20,9 +21,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 
 1. *(done — Primer producto)*
 2. *(done — Salud completa)*
-3. [ ] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.) — Depends on: Salud completa
-   - Promoted from Backlog during Salud completa explore (2026-12-11)
-   - Incident↔Salud bridge decided in Incidents explore (INC-3=B optional also-save-to-Salud → ClinicalNote `note`)
+3. *(done — Incidents)*
 4. [ ] **Plan catalog admin + remote feature paywall flags** — admin-facing way to toggle which product features are paid vs free dynamically (server-driven catalog flags; clients honour on sync; no app-store release required for flag changes) — Depends on: remote PlanCatalog (done); preferably after Incidents explore lock
    - Parked as Pending during Incidents explore (2026-12-11) as INC-PAY — **out of Incidents implementation slice**
    - Related Backlog: D3 Web UI, D6 Real billing/IAP (this item is entitlement/flag admin, not store billing itself)
@@ -38,7 +37,7 @@ Deferred from locked explore (D1–D7 and related outs):
 - [ ] D6 — Real billing / IAP (StoreKit + Play Billing); quota rules already locked without payments
 - [ ] D7 — Backup / export of local documents (OS backup and/or in-app export) — parked for v1
 - [ ] Post-foundation product flows from locked explore §2 (not in start-task plan): tasks & cleaning UI, history attribution UI, shared expenses without double-counting, external service contacts (no in-app booking)
-  *(full health → Pending #2 Salud completa; incidents → Pending #3 Incidents)*
+  *(full health → Done Salud completa; incidents → Done Incidents; INC-PAY → Pending #4)*
 - [ ] Object storage for documents — out of v1 by FC-2=B
 - [ ] Finish-branch / Draft PR / QA skill / merge — explicit outs of the explore implementation plan (run only when owner asks)
 
