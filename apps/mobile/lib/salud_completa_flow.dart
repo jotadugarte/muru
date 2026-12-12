@@ -1,0 +1,389 @@
+import 'package:flutter/material.dart';
+import 'package:muru_data/muru_data.dart';
+import 'package:muru_domain/muru_domain.dart';
+
+/// Non-layout Salud completa controller. REQ-SAL-002…008
+class SaludCompletaController {
+  SaludCompletaController({
+    required this.repo,
+    required this.documentStore,
+    required this.roster,
+    required this.actor,
+  });
+
+  final CimientosRepository repo;
+  final LocalDocumentStore documentStore;
+  final PetRoster roster;
+  final ParticipantId actor;
+
+  final MinimalSaludLedger salud = MinimalSaludLedger();
+  final ClinicalNoteBook notes = ClinicalNoteBook();
+  final LabResultBook labs = LabResultBook();
+  final TreatmentPlanBook plans = TreatmentPlanBook();
+  WeightChartService? chart;
+
+  String? status;
+  PetId? selectedPetId;
+  static const antiDiagnosisCopy =
+      'Records only — Müru never diagnoses or changes treatments.';
+
+  SaludWriteGate get _gate => SaludWriteGate(roster: roster);
+
+  Future<void> ensurePet({required bool archived}) async {
+    try {
+      final existing = await repo.getHousehold(HouseholdId('h-sc'));
+      if (existing == null) {
+        await repo.createHouseholdWithOwner(
+          userId: UserId('u-sc'),
+          email: EmailAddress('sc@muru.app'),
+          householdId: HouseholdId('h-sc'),
+          participantId: ParticipantId('p-sc'),
+        );
+      }
+      final pet = PetProfile(
+        id: PetId('pet-sc'),
+        householdId: HouseholdId('h-sc'),
+        species: SpeciesCode('cat'),
+        name: 'Luna',
+        physique: '',
+        ageLabel: '',
+        personality: '',
+        likes: '',
+        fears: '',
+        treatsToysFood: '',
+        careInstructions: '',
+        medicalNotes: '',
+        photo: PhotoRef(''),
+        archived: archived,
+        preferredWeightUnit: WeightUnit.kg,
+      );
+      if (roster.contains(pet.id)) {
+        if (archived && !roster.isArchived(pet.id)) {
+          roster.archive(petId: pet.id, actor: actor);
+        } else if (!archived && roster.isArchived(pet.id)) {
+          roster.restore(petId: pet.id, actor: actor);
+        }
+      } else if (archived) {
+        roster.seedExisting(pet);
+      } else {
+        roster.addActive(pet);
+      }
+      await repo.upsertPetProfile(pet, writtenAt: DateTime.now().toUtc());
+      selectedPetId = pet.id;
+      chart = WeightChartService(preferredUnit: pet.preferredWeightUnit);
+      status = archived ? 'pet-archived' : 'pet-ready';
+    } catch (e) {
+      status = 'pet-error:$e';
+    }
+  }
+
+  Future<void> addWeightSample({required double kg}) async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'salud-readonly';
+      return;
+    }
+    final entry = WeightEntry(
+      id: WeightEntryId('w-${DateTime.now().microsecondsSinceEpoch}'),
+      petId: petId,
+      amount: WeightAmount(value: kg, unit: WeightUnit.kg),
+      recordedAt: DateTime.now().toUtc(),
+    );
+    chart ??= WeightChartService(preferredUnit: WeightUnit.kg);
+    chart!.add(entry);
+    await repo.saveWeightEntry(entry);
+    status = 'weight-saved';
+  }
+
+  Future<void> addMedHistory() async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'salud-readonly';
+      return;
+    }
+    final active = ActiveMedication(
+      id: MedicationId('m-active'),
+      petId: petId,
+      name: 'Gabapentin',
+      doseText: '50mg',
+      status: MedicationStatus.active,
+    );
+    final done = ActiveMedication(
+      id: MedicationId('m-done'),
+      petId: petId,
+      name: 'Old course',
+      doseText: '1 tab',
+      status: MedicationStatus.completed,
+      endedAt: DateTime.utc(2026, 11, 1),
+    );
+    salud.addMedication(active);
+    salud.addMedication(done);
+    await repo.saveMedication(active);
+    await repo.saveMedication(done);
+    status = 'med-history-saved';
+  }
+
+  Future<void> addClinicalNote() async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'salud-readonly';
+      return;
+    }
+    final note = ClinicalNote(
+      id: ClinicalNoteId('n1'),
+      petId: petId,
+      author: actor,
+      label: ClinicalNoteLabel.diagnosisRecord,
+      body: 'Caregiver-recorded diagnosis note',
+      recordedAt: DateTime.now().toUtc(),
+    );
+    notes.add(note);
+    await repo.saveClinicalNote(note);
+    status = 'note-saved';
+  }
+
+  Future<void> addLab() async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'salud-readonly';
+      return;
+    }
+    final lab = LabResult(
+      id: LabResultId('lab1'),
+      petId: petId,
+      title: 'CBC',
+      recordedAt: DateTime.now().toUtc(),
+      analytes: [
+        LabAnalyte(name: 'WBC', valueText: '10', unitText: 'k'),
+      ],
+    );
+    labs.add(lab);
+    await repo.saveLabResult(lab);
+    status = 'lab-saved';
+  }
+
+  Future<void> addTreatmentPlan() async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'salud-readonly';
+      return;
+    }
+    final plan = TreatmentPlanRecord(
+      id: TreatmentPlanId('tp1'),
+      petId: petId,
+      name: 'Otitis course',
+      instructions: '1 drop BID',
+      startsAt: DateTime.now().toUtc(),
+      status: TreatmentPlanStatus.active,
+    );
+    plans.add(plan);
+    await repo.saveTreatmentPlan(plan);
+    status = 'plan-saved';
+  }
+
+  Future<void> addHealthDoc() async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'salud-readonly';
+      return;
+    }
+    final doc = LocalDocument(
+      id: DocumentId('health-1'),
+      petId: petId,
+      mimeType: MimeType.pdf,
+      path: FilePath('/docs/health-1.pdf'),
+      size: StorageBytes(20),
+      kind: LocalDocKind.health,
+    );
+    documentStore.add(doc);
+    await repo.saveLocalDocumentMeta(doc);
+    status = 'health-doc-saved';
+  }
+
+  List<WeightChartPoint> chartPoints() {
+    final petId = selectedPetId;
+    if (petId == null || chart == null) return const [];
+    return chart!.seriesFor(petId);
+  }
+
+  List<ActiveMedication> activeMeds() {
+    final petId = selectedPetId;
+    if (petId == null) return const [];
+    return salud.activeMedications(petId);
+  }
+
+  List<LocalDocument> healthVault() {
+    final petId = selectedPetId;
+    if (petId == null) return const [];
+    return documentStore.healthVaultFor(petId);
+  }
+}
+
+/// Custom line chart — no third-party chart package (FC-S5=A).
+class SimpleWeightLineChart extends StatelessWidget {
+  const SimpleWeightLineChart({super.key, required this.points});
+
+  final List<WeightChartPoint> points;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 300.0;
+        return CustomPaint(
+          painter: _WeightLinePainter(points),
+          size: Size(width, 120),
+        );
+      },
+    );
+  }
+}
+
+class _WeightLinePainter extends CustomPainter {
+  _WeightLinePainter(this.points);
+  final List<WeightChartPoint> points;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    final paint = Paint()
+      ..color = const Color(0xFF2F6F4E)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final values = [for (final p in points) p.amount.value];
+    var minV = values.first;
+    var maxV = values.first;
+    for (final v in values) {
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+    final span = (maxV - minV).abs() < 0.001 ? 1.0 : (maxV - minV);
+    final path = Path();
+    for (var i = 0; i < points.length && i < 500; i++) {
+      final x = points.length == 1
+          ? size.width / 2
+          : size.width * (i / (points.length - 1));
+      final y = size.height - ((values[i] - minV) / span) * size.height;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WeightLinePainter oldDelegate) =>
+      oldDelegate.points != points;
+}
+
+class SaludCompletaHome extends StatefulWidget {
+  const SaludCompletaHome({super.key, required this.controller});
+
+  final SaludCompletaController controller;
+
+  @override
+  State<SaludCompletaHome> createState() => _SaludCompletaHomeState();
+}
+
+class _SaludCompletaHomeState extends State<SaludCompletaHome> {
+  Future<void> _run(Future<void> Function() action) async {
+    await action();
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Müru · Salud completa')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            SaludCompletaController.antiDiagnosisCopy,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () => _run(() => c.ensurePet(archived: false)),
+            child: const Text('Open active pet'),
+          ),
+          FilledButton(
+            onPressed: () => _run(() => c.ensurePet(archived: true)),
+            child: const Text('Open archived pet'),
+          ),
+          FilledButton(
+            onPressed: () => _run(() => c.addWeightSample(kg: 4.8)),
+            child: const Text('Add weight'),
+          ),
+          FilledButton(
+            onPressed: () => _run(c.addMedHistory),
+            child: const Text('Save med history'),
+          ),
+          FilledButton(
+            onPressed: () => _run(c.addClinicalNote),
+            child: const Text('Add clinical note'),
+          ),
+          FilledButton(
+            onPressed: () => _run(c.addLab),
+            child: const Text('Add lab result'),
+          ),
+          FilledButton(
+            onPressed: () => _run(c.addTreatmentPlan),
+            child: const Text('Add treatment plan'),
+          ),
+          FilledButton(
+            onPressed: () => _run(c.addHealthDoc),
+            child: const Text('Add health vault doc'),
+          ),
+          const SizedBox(height: 12),
+          Text('Active meds: ${c.activeMeds().length}'),
+          Text('Health vault: ${c.healthVault().length}'),
+          SizedBox(
+            height: 120,
+            child: SimpleWeightLineChart(points: c.chartPoints()),
+          ),
+          if (c.status != null) Text('Status: ${c.status}'),
+        ],
+      ),
+    );
+  }
+}
