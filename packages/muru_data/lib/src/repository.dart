@@ -1637,6 +1637,11 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    assert(
+      (await careTaskCompletionsFor(completion.taskId))
+          .any((c) => c.id.value == completion.id.value),
+      'post: completion saved',
+    );
   }
 
   Future<List<CareTaskCompletion>> careTaskCompletionsFor(
@@ -1713,6 +1718,8 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(setting.householdId.value.isNotEmpty, 'pre: household id');
+    assert(setting.currency.trim().isNotEmpty, 'pre: currency');
     final row = HouseholdCurrencyRowsCompanion.insert(
       householdId: setting.householdId.value,
       currency: setting.currency,
@@ -1725,6 +1732,10 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    assert(
+      (await getHouseholdCurrency(setting.householdId)) != null,
+      'post: currency saved',
+    );
   }
 
   Future<HouseholdCurrencySetting?> getHouseholdCurrency(
@@ -1846,7 +1857,9 @@ class CimientosRepository {
           ..where((t) => t.householdId.equals(householdId.value)))
         .get();
     final result = <Expense>[];
-    for (final row in rows) {
+    final limit = rows.length < 5000 ? rows.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final row = rows[i];
       final shares = await (db.select(db.expenseShareRows)
             ..where((t) => t.expenseId.equals(row.id)))
           .get();
@@ -1861,7 +1874,9 @@ class CimientosRepository {
           ..where((t) => t.householdId.equals(householdId.value)))
         .get();
     final result = <({Expense expense, DateTime writtenAt})>[];
-    for (final row in rows) {
+    final limit = rows.length < 5000 ? rows.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final row = rows[i];
       final shares = await (db.select(db.expenseShareRows)
             ..where((t) => t.expenseId.equals(row.id)))
           .get();
@@ -1933,6 +1948,7 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(contact.id.value.isNotEmpty, 'pre: contact id');
     final row = ServiceContactRowsCompanion.insert(
       id: contact.id.value,
       householdId: contact.householdId.value,
@@ -1951,6 +1967,10 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    assert(
+      (await getServiceContact(contact.id)) != null,
+      'post: contact saved',
+    );
   }
 
   Future<ExternalServiceContact?> getServiceContact(
@@ -2020,6 +2040,7 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
+    assert(appointment.id.value.isNotEmpty, 'pre: appointment id');
     final row = ServiceAppointmentRowsCompanion.insert(
       id: appointment.id.value,
       contactId: appointment.contactId.value,
@@ -2037,6 +2058,10 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    assert(
+      (await getServiceAppointment(appointment.id)) != null,
+      'post: appointment saved',
+    );
   }
 
   Future<ServiceAppointment?> getServiceAppointment(

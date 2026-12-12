@@ -21,6 +21,21 @@ enum HistorySourceKind {
   final String wire;
 }
 
+/// Branded History entry id. REQ-HIST-001
+class HouseholdHistoryEntryId {
+  HouseholdHistoryEntryId(this.value) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError('HouseholdHistoryEntryId required');
+    }
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) =>
+      other is HouseholdHistoryEntryId && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
 /// Cross-cutting read-only History row. HF-3=A / REQ-HIST-001
 class HouseholdHistoryEntry {
   HouseholdHistoryEntry({
@@ -34,7 +49,7 @@ class HouseholdHistoryEntry {
     this.sourceId,
   });
 
-  final String id;
+  final HouseholdHistoryEntryId id;
   final HistorySourceKind sourceKind;
   final DateTime occurredAt;
   final ParticipantId author;
@@ -101,7 +116,7 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'clin-${note.id.value}',
+          id: HouseholdHistoryEntryId('clin-${note.id.value}'),
           sourceKind: HistorySourceKind.clinicalNote,
           occurredAt: note.recordedAt,
           author: note.author,
@@ -123,7 +138,7 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'feed-${log.scheduleId.value}-${log.at.toIso8601String()}',
+          id: HouseholdHistoryEntryId('feed-${log.scheduleId.value}-${log.at.toIso8601String()}'),
           sourceKind: HistorySourceKind.feedingCompletion,
           occurredAt: log.at,
           author: log.completedBy,
@@ -143,7 +158,7 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'inc-${incident.id.value}',
+          id: HouseholdHistoryEntryId('inc-${incident.id.value}'),
           sourceKind: HistorySourceKind.incident,
           occurredAt: incident.occurredAt,
           author: incident.author,
@@ -164,7 +179,7 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'cal-${event.id.value}',
+          id: HouseholdHistoryEntryId('cal-${event.id.value}'),
           sourceKind: HistorySourceKind.calendarCompletion,
           occurredAt: event.startsAt,
           author: calendarActor,
@@ -183,7 +198,7 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'care-${entry.id.value}',
+          id: HouseholdHistoryEntryId('care-${entry.id.value}'),
           sourceKind: HistorySourceKind.careTaskCompletion,
           occurredAt: entry.at,
           author: entry.completedBy,
@@ -203,7 +218,7 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'exp-${expense.id.value}',
+          id: HouseholdHistoryEntryId('exp-${expense.id.value}'),
           sourceKind: HistorySourceKind.expense,
           occurredAt: expense.occurredAt,
           author: expense.recordedBy,
@@ -223,7 +238,7 @@ class HouseholdHistoryFeed {
       n++;
       rows.add(
         HouseholdHistoryEntry(
-          id: 'svc-${appt.id.value}',
+          id: HouseholdHistoryEntryId('svc-${appt.id.value}'),
           sourceKind: HistorySourceKind.serviceAppointment,
           occurredAt: appt.at,
           author: appt.recordedBy,

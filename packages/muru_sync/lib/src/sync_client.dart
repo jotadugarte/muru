@@ -291,8 +291,13 @@ class SyncClient {
     HouseholdId householdId,
   ) async {
     final rows = <Map<String, Object?>>[];
-    for (final skeleton in await repo.petsFor(householdId)) {
-      for (final item in await repo.careTasksWithWrittenAt(skeleton.id)) {
+    final pets = await repo.petsFor(householdId);
+    final petLimit = pets.length < 500 ? pets.length : 500;
+    for (var p = 0; p < petLimit; p++) {
+      final items = await repo.careTasksWithWrittenAt(pets[p].id);
+      final itemLimit = items.length < 5000 ? items.length : 5000;
+      for (var i = 0; i < itemLimit; i++) {
+        final item = items[i];
         rows.add({
           'entityType': SyncEntityTypes.careTask,
           'entityId': item.task.id.value,
@@ -310,7 +315,10 @@ class SyncClient {
 
   Future<List<Map<String, Object?>>> _hogarCareCompletionPushRows() async {
     final rows = <Map<String, Object?>>[];
-    for (final item in await repo.careTaskCompletionsWithWrittenAt()) {
+    final items = await repo.careTaskCompletionsWithWrittenAt();
+    final limit = items.length < 5000 ? items.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final item = items[i];
       rows.add({
         'entityType': SyncEntityTypes.careTaskCompletion,
         'entityId': item.completion.id.value,
@@ -331,7 +339,12 @@ class SyncClient {
     HouseholdId householdId,
   ) async {
     final rows = <Map<String, Object?>>[];
-    for (final item in await repo.expensesWithWrittenAt(householdId)) {
+    final items = await repo.expensesWithWrittenAt(householdId);
+    final limit = items.length < 5000 ? items.length : 5000;
+    for (var i = 0; i < limit; i++) {
+      final item = items[i];
+      final shares = item.expense.shares;
+      final shareLimit = shares.length < 100 ? shares.length : 100;
       rows.add({
         'entityType': SyncEntityTypes.expense,
         'entityId': item.expense.id.value,
@@ -346,10 +359,10 @@ class SyncClient {
           'petId': item.expense.petId?.value,
           'note': item.expense.note,
           'shares': [
-            for (final s in item.expense.shares)
+            for (var s = 0; s < shareLimit; s++)
               {
-                'participantId': s.participantId.value,
-                'amount': s.amount,
+                'participantId': shares[s].participantId.value,
+                'amount': shares[s].amount,
               },
           ],
         },
@@ -363,7 +376,10 @@ class SyncClient {
     HouseholdId householdId,
   ) async {
     final rows = <Map<String, Object?>>[];
-    for (final item in await repo.serviceContactsWithWrittenAt(householdId)) {
+    final contacts = await repo.serviceContactsWithWrittenAt(householdId);
+    final cLimit = contacts.length < 5000 ? contacts.length : 5000;
+    for (var i = 0; i < cLimit; i++) {
+      final item = contacts[i];
       rows.add({
         'entityType': SyncEntityTypes.serviceContact,
         'entityId': item.contact.id.value,
@@ -379,8 +395,10 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
-    for (final item
-        in await repo.serviceAppointmentsWithWrittenAt(householdId)) {
+    final appts = await repo.serviceAppointmentsWithWrittenAt(householdId);
+    final aLimit = appts.length < 5000 ? appts.length : 5000;
+    for (var i = 0; i < aLimit; i++) {
+      final item = appts[i];
       rows.add({
         'entityType': SyncEntityTypes.serviceAppointment,
         'entityId': item.appointment.id.value,
