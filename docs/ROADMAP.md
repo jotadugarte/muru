@@ -15,6 +15,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] **Incidents** — quick pet-linked incident records (vomit, diarrhea, did-not-eat, cough, etc.), optional Salud bridge, feeding prompt, Drift v5 + LWW, Flutter es/en l10n (REQ-INC-001…005 / REQ-SYNC-004) — 2026-12-11 — Branch: cursor/incidencias-d4e5 — Depends on: Salud completa — PR #8
 - [x] **Plan catalog admin + remote feature paywall flags** (REQ-PLAN-002…004; REQ-ADMIN-001) — Postgres mutable catalog; AdminUser email+password; Flutter Web `apps/admin` catalog editor; clients cache feature maps + soft-gate `ai` / `plusPermissions` — 2026-12-11 — Branch: cursor/admin-feature-paywall-5e58 — Depends on: Incidents — PR #10
 - [x] **Hogar product flows** — CareTasks & cleaning, History attribution, shared expenses without double-counting, external service contacts (no in-app booking); Drift schema v7 + LWW (`REQ-CARE` / `REQ-HIST` / `REQ-EXP` / `REQ-SVC` / `REQ-SYNC-005`) — 2026-12-11 — Branch: cursor/hogar-product-flows-c345 — Depends on: Plan catalog admin / paywall — PR #11
+- [x] **Design handoff PNG screens** — Complete mobile caregiver UI (all Done flow Homes) + admin web; happy/empty/error layout placeholders; PDF catalog with Spanish Ñata blurbs; ScreenCatalog + BM-060…065 — 2026-12-12 — Branch: cursor/design-handoff-png-71b5 — Depends on: Hogar product flows — PR #13
 
 ## In Progress
 *(none)*
@@ -30,7 +31,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 5. *(done — Hogar product flows; see Done)*
    - Promoted from Backlog on explore framing lock (2026-12-11); delivered as Pending #5
    - Related outs stay Backlog: D1–D7, object storage, in-app booking / marketplace
-6. [ ] **Design handoff PNG screens** — Complete mobile caregiver app UI (all Done surfaces: Cimientos / Primer / Salud / Incidents / Hogar / soft-gate stubs) + admin web (`apps/admin`); happy + empty + error; one PNG per screen **plus PDF catalog (all images + short per-screen descriptions)**; capture existing Flutter UI (not D3 household Web product); es/en product strings — Depends on: Hogar product flows
+6. *(done — Design handoff PNG screens; see Done)*
    - Promoted from owner framing on explore lock (2026-12-11); explore session `task_design-handoff-png`
    - Related outs stay Backlog: D3 household Web UI, D6 Real billing/IAP (stays last among Backlog product), D7 backup/export (paused / MUR-18), object storage, in-app booking / marketplace, AI advice product
 
