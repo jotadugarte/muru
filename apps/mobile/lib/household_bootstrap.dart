@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/l10n/app_localizations.dart';
 
 /// Minimal Cimientos bootstrap — create owner+household only. REQ-HOG-001
 class HouseholdBootstrap {
@@ -43,7 +44,9 @@ class _MuruSmokeAppState extends State<MuruSmokeApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-        appBar: AppBar(title: const Text('Müru')),
+        appBar: AppBar(
+          title: Text(AppLocalizations.of(context)?.appTitleRoot ?? 'Müru'),
+        ),
         body: Column(
           children: [
             ElevatedButton(

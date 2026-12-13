@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:muru_auth/muru_auth.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_sync/muru_sync.dart';
 
 /// Deep-link stub for magic links (implementation risk). REQ-INV-001
@@ -93,8 +94,9 @@ class _CimientosHomeState extends State<CimientosHome> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    final title = AppLocalizations.of(context)?.appTitleRoot ?? 'Müru';
     return Scaffold(
-      appBar: AppBar(title: const Text('Müru')),
+      appBar: AppBar(title: Text(title)),
       body: ListView(
         children: [
           ElevatedButton(

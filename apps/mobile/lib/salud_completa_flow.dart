@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/l10n/app_localizations.dart';
 
 /// Non-layout Salud completa controller. REQ-SAL-002…008
 class SaludCompletaController {
@@ -341,7 +342,12 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     return Scaffold(
-      appBar: AppBar(title: const Text('Müru · Salud completa')),
+      appBar: AppBar(
+        title: Text(
+          AppLocalizations.of(context)?.appTitleSaludCompleta ??
+              'Müru · Salud completa',
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

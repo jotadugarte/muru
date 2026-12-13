@@ -41,5 +41,11 @@
   "saveServiceContact": "Guardar contacto",
   "openBookingUrl": "Abrir URL de reserva",
   "saveServiceAppointment": "Guardar cita",
-  "attemptInAppBooking": "Intentar reserva en la app"
+  "attemptInAppBooking": "Intentar reserva en la app",
+  "appTitleRoot": "Müru",
+  "appTitlePrimerProducto": "Müru · Primer producto",
+  "appTitleSaludCompleta": "Müru · Salud completa",
+  "appTitleSoftGate": "Feature soft-gate",
+  "handoffEmptyPlaceholder": "Estado vacío — aún no hay datos para mostrar.",
+  "handoffErrorPlaceholder": "Estado de error — no se pudo completar la acción."
 }
