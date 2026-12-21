@@ -76,6 +76,8 @@
 ### Local documents
 - **REQ-DOC-001:** PDF/JPG/PNG and profile photo stay on device paths; plan StorageBytes limit blocks new adds without forced delete; binary bytes are not synced — PP-5=A, FC-2=B.
 - **REQ-DOC-002:** Health-tagged LocalDocuments share the plan byte budget and sync metadata only (never bytes) — SC-2=A, FC-2=B.
+- **REQ-DOC-003:** Any active Participante may export local documents (all plan tiers) as an unencrypted ZIP via the system share sheet: whole-household default and per-pet scope; care warning on share; clear minimal empty/error; share-sheet cancel is neutral; missing on-device files are skipped with a warn (not a hard fail of the whole package); no in-app import in this slice — BE-1=C, BE-2=A, BE-4=A, BE-6=A, BE-7=AB, BE-8=A, BE-9=A, BE-10=A, BE-11=A, BE-FC-6=A.
+- **REQ-DOC-004:** OS backup inclusion is configured so device backups can retain on-device document bytes, with short in-app guidance that must not imply server/cloud sync of binaries; guidance + export appear beside Documents and on a minimal Settings screen — BE-5=B, BE-12=C, BE-FC-1=A, FC-2=B.
 
 ### Invite / Auth
 - **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats.

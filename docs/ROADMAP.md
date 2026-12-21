@@ -16,6 +16,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] **Plan catalog admin + remote feature paywall flags** (REQ-PLAN-002…004; REQ-ADMIN-001) — Postgres mutable catalog; AdminUser email+password; Flutter Web `apps/admin` catalog editor; clients cache feature maps + soft-gate `ai` / `plusPermissions` — 2026-12-11 — Branch: cursor/admin-feature-paywall-5e58 — Depends on: Incidents — PR #10
 - [x] **Hogar product flows** — CareTasks & cleaning, History attribution, shared expenses without double-counting, external service contacts (no in-app booking); Drift schema v7 + LWW (`REQ-CARE` / `REQ-HIST` / `REQ-EXP` / `REQ-SVC` / `REQ-SYNC-005`) — 2026-12-11 — Branch: cursor/hogar-product-flows-c345 — Depends on: Plan catalog admin / paywall — PR #11
 - [x] **Design handoff PNG screens** — Complete mobile caregiver UI (all Done flow Homes) + admin web; happy/empty/error layout placeholders; PDF catalog with Spanish Ñata blurbs; ScreenCatalog + BM-060…065 — 2026-12-12 — Branch: cursor/design-handoff-png-71b5 — Depends on: Hogar product flows — PR #13
+- [x] **Backup / export of local documents** — OS backup guidance + in-app ZIP export (household/per-pet), share sheet, Documents + Settings, root shell; REQ-DOC-003/004; BM-066…072 — 2026-12-21 — Branch: cursor/backup-export-4d94 — Depends on: Design handoff PNG screens — PR #14
 
 ## In Progress
 *(none)*
@@ -33,18 +34,21 @@ Things done and things left to do. Update this when finishing branches; use `roa
    - Related outs stay Backlog: D1–D7, object storage, in-app booking / marketplace
 6. *(done — Design handoff PNG screens; see Done)*
    - Promoted from owner framing on explore lock (2026-12-11); explore session `task_design-handoff-png`
-   - Related outs stay Backlog: D3 household Web UI, D6 Real billing/IAP (stays last among Backlog product), D7 backup/export (paused / MUR-18), object storage, in-app booking / marketplace, AI advice product
+   - Related outs stay Backlog: D3 household Web UI, D6 Real billing/IAP (stays last among Backlog product), object storage, in-app booking / marketplace, AI advice product
+7. *(done — Backup / export of local documents; see Done)*
+   - Promoted from Backlog D7 on explore framing lock (2026-12-21); delivered as Pending #7 — PR #14
+   - Related outs stay Backlog unless pulled: D3 household Web UI, D6 IAP, object storage, in-app booking / marketplace, AI advice product
 
 ## Backlog
 Deferred from locked explore (D1–D7 and related outs):
 
 - [ ] D1 — Full Family AI (gated / later; plan tier may exist as entitlement key)
 - [ ] D2 — Full Family Plus advanced permissions (thin/placeholder OK behind flags for v1)
-- [ ] D3 — Web UI (Flutter Web later; same sync API) — **not** pulled into Pending #6; design handoff captures mobile + admin PNGs instead
+- [ ] D3 — Web UI (Flutter Web later; same sync API) — caregiver-web export parity promised when D3 exists (BE-3=C); not shipped in Pending #7
 - [ ] D4 — Brand/legal hygiene (domains, store listings, Wayuu consultation) — commercial name **Müru** already locked; do not reopen naming
 - [ ] D5 — Price validation (docx prices are seed/tentative only)
 - [ ] D6 — Real billing / IAP (StoreKit + Play Billing); quota rules already locked without payments — stays last among Backlog product work
-- [ ] D7 — Backup / export of local documents (OS backup and/or in-app export) — paused for v1 (MUR-18 queued); not implemented in Pending #6
+- [ ] *(promoted → Pending #7 Done)* D7 — Backup / export of local documents (OS backup and/or in-app export) — delivered PR #14 (2026-12-21)
 - [ ] *(promoted → Pending #5)* Post-foundation product flows from locked explore §2: tasks & cleaning UI, history attribution UI, shared expenses without double-counting, external service contacts (no in-app booking)
 - [ ] *(promoted → Pending #6)* Design handoff PNG screens — complete mobile caregiver UI + admin web; happy/empty/error; PNGs + PDF catalog; capture existing Flutter UI
 - [ ] Object storage for documents — out of v1 by FC-2=B

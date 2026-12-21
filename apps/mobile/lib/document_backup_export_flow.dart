@@ -1,0 +1,180 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/l10n/app_localizations.dart';
+
+/// Share egress for ZIP bytes (system share sheet in production).
+typedef DocumentZipShare = Future<ShareOutcome> Function(
+  Uint8List zipBytes,
+  String filename,
+);
+
+enum ShareOutcome { shared, cancelled, failed }
+
+/// REQ-DOC-003 / REQ-DOC-004 — Documents backup/export controller.
+class DocumentBackupExportController {
+  DocumentBackupExportController({
+    required this.documentStore,
+    required this.share,
+    required this.fileExists,
+    required this.bytesForPath,
+    required this.actor,
+    required this.householdParticipants,
+    this.petIds = const [],
+    this.osBackup =
+        const OsBackupGuidance(includeDocumentsInOsBackup: true),
+  }) : assert(householdParticipants.length <= 500, 'pre: bounded members');
+
+  final LocalDocumentStore documentStore;
+  final DocumentZipShare share;
+  final bool Function(FilePath path) fileExists;
+  final List<int> Function(FilePath path) bytesForPath;
+  final ParticipantId actor;
+  /// Household Participantes allowed to export (BE-11=A: any member of this list).
+  final List<ParticipantId> householdParticipants;
+  final List<PetId> petIds;
+  final OsBackupGuidance osBackup;
+
+  String? status;
+  String? warn;
+  ExportPackage? lastPackage;
+
+  bool get canExport {
+    const max = 500;
+    var i = 0;
+    for (final p in householdParticipants) {
+      assert(i < max, 'pre: bounded');
+      if (p == actor) return true;
+      i++;
+    }
+    return false;
+  }
+
+  Future<void> exportHousehold() => _export(const HouseholdExportScope());
+
+  Future<void> exportPet(PetId petId) => _export(PetExportScope(petId));
+
+  Future<void> _export(ExportScope scope) async {
+    if (!canExport) {
+      status = 'forbidden';
+      return;
+    }
+    warn = null;
+    final pkg = ExportPackage.plan(
+      store: documentStore,
+      scope: scope,
+      fileExists: fileExists,
+    );
+    lastPackage = pkg;
+    if (pkg.isEmpty) {
+      status = 'empty';
+      return;
+    }
+    try {
+      final zip = DocumentZipBuilder().build(
+        package: pkg,
+        bytesForPath: bytesForPath,
+      );
+      if (pkg.warnings.isNotEmpty) {
+        warn = 'skipped';
+      }
+      final outcome = await share(zip, 'muru-documents.zip');
+      status = switch (outcome) {
+        ShareOutcome.shared => 'shared',
+        ShareOutcome.cancelled => 'cancelled',
+        ShareOutcome.failed => 'error',
+      };
+    } catch (_) {
+      status = 'error';
+    }
+  }
+}
+
+class DocumentsBackupHome extends StatefulWidget {
+  const DocumentsBackupHome({super.key, required this.controller});
+
+  final DocumentBackupExportController controller;
+
+  @override
+  State<DocumentsBackupHome> createState() => _DocumentsBackupHomeState();
+}
+
+class _DocumentsBackupHomeState extends State<DocumentsBackupHome> {
+  Future<void> _run(Future<void> Function() action) async {
+    await action();
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final c = widget.controller;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.appTitleDocumentsBackup)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(l10n.osBackupGuidance),
+          const SizedBox(height: 8),
+          Text(l10n.exportCareWarning),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => _run(c.exportHousehold),
+            child: Text(l10n.exportHousehold),
+          ),
+          for (final pet in c.petIds)
+            FilledButton(
+              onPressed: () => _run(() => c.exportPet(pet)),
+              child: Text('${l10n.exportPet}: ${pet.value}'),
+            ),
+          if (c.status == 'empty') Text(l10n.exportEmpty),
+          if (c.status == 'error') ...[
+            Text(l10n.exportError),
+            TextButton(
+              onPressed: () => _run(c.exportHousehold),
+              child: Text(l10n.exportRetry),
+            ),
+          ],
+          if (c.status == 'shared') Text(l10n.exportShared),
+          if (c.status == 'cancelled') Text(l10n.exportCancelled),
+          if (c.warn == 'skipped') Text(l10n.exportWarnSkipped),
+          if (c.status != null) Text('Status: ${c.status}'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Minimal Settings shell (BE-FC-1=A) with backup/export shortcut (BE-12=C).
+class SettingsHome extends StatelessWidget {
+  const SettingsHome({super.key, required this.controller});
+
+  final DocumentBackupExportController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.appTitleSettings)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(l10n.settingsBackupSection),
+          const SizedBox(height: 8),
+          Text(l10n.osBackupGuidance),
+          ListTile(
+            title: Text(l10n.openDocumentsBackup),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DocumentsBackupHome(controller: controller),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

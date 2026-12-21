@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/document_backup_export_flow.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_sync/muru_sync.dart';
 
-/// Primer producto entry (profile, feeding, calendar, Salud, local docs).
+/// App entry: Primer producto + Documents/Settings backup-export (Pending #7).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = MuruDatabase.memory();
@@ -14,17 +15,83 @@ Future<void> main() async {
   // FC-C1: doc limit comes from cached plan catalog, not a UI hard-code.
   await sync.syncPlanCatalog();
   final docBytes = await repo.localDocumentByteLimit();
-  final controller = PrimerProductoController(
+  final documentStore = LocalDocumentStore(limit: StorageBytes(docBytes));
+  final actor = ParticipantId('p-pp');
+  final primer = PrimerProductoController(
     repo: repo,
     calendarPush: ExternalCalendarPushService(
       google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
       apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
     ),
-    documentStore: LocalDocumentStore(limit: StorageBytes(docBytes)),
+    documentStore: documentStore,
+  );
+  final backup = DocumentBackupExportController(
+    documentStore: documentStore,
+    actor: actor,
+    householdParticipants: [actor],
+    petIds: const [],
+    fileExists: (_) => false,
+    bytesForPath: (_) => const [],
+    share: (bytes, name) async => ShareOutcome.shared,
   );
   runApp(MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    home: PrimerProductoHome(controller: controller),
+    home: MuruRootHome(primer: primer, backup: backup),
   ));
+}
+
+/// Thin shell so María can open Primer, Documents, and Settings (BE-12=C).
+class MuruRootHome extends StatelessWidget {
+  const MuruRootHome({
+    super.key,
+    required this.primer,
+    required this.backup,
+  });
+
+  final PrimerProductoController primer;
+  final DocumentBackupExportController backup;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n?.appTitleRoot ?? 'Müru')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          FilledButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PrimerProductoHome(controller: primer),
+                ),
+              );
+            },
+            child: Text(l10n?.appTitlePrimerProducto ?? 'Primer producto'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DocumentsBackupHome(controller: backup),
+                ),
+              );
+            },
+            child: Text(l10n?.appTitleDocumentsBackup ?? 'Documents'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SettingsHome(controller: backup),
+                ),
+              );
+            },
+            child: Text(l10n?.appTitleSettings ?? 'Settings'),
+          ),
+        ],
+      ),
+    );
+  }
 }
