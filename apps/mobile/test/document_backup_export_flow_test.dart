@@ -18,6 +18,10 @@ void main() {
     controller = DocumentBackupExportController(
       documentStore: store,
       actor: ParticipantId('member-1'),
+      householdParticipants: [
+        ParticipantId('owner-1'),
+        ParticipantId('member-1'),
+      ],
       petIds: [PetId('luna'), PetId('max')],
       fileExists: (p) => p.value.startsWith('/ok'),
       bytesForPath: (_) => utf8Bytes('x'),
@@ -116,6 +120,53 @@ void main() {
   testWidgets('Spanish guidance string [REQ-DOC-004]', (tester) async {
     await pumpDocs(tester, locale: const Locale('es'));
     expect(find.textContaining('viven en este teléfono'), findsOneWidget);
+  });
+
+  testWidgets('share failed shows error + retry BM-069', (tester) async {
+    store.add(
+      LocalDocument(
+        id: DocumentId('d1'),
+        petId: PetId('luna'),
+        mimeType: MimeType.pdf,
+        path: FilePath('/ok/a.pdf'),
+        size: StorageBytes(1),
+        kind: LocalDocKind.petDocument,
+      ),
+    );
+    outcomes.add(ShareOutcome.failed);
+    outcomes.add(ShareOutcome.shared);
+    await pumpDocs(tester);
+    await tester.tap(find.text('Export all household documents'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not export documents'), findsOneWidget);
+    expect(find.text('Status: error'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Status: shared'), findsOneWidget);
+  });
+
+  testWidgets('non-household actor cannot export BE-11=A', (tester) async {
+    final outsider = DocumentBackupExportController(
+      documentStore: store,
+      actor: ParticipantId('stranger'),
+      householdParticipants: [ParticipantId('member-1')],
+      fileExists: (_) => true,
+      bytesForPath: (_) => utf8Bytes('x'),
+      share: (bytes, name) async => ShareOutcome.shared,
+    );
+    store.add(
+      LocalDocument(
+        id: DocumentId('d1'),
+        petId: PetId('luna'),
+        mimeType: MimeType.pdf,
+        path: FilePath('/ok/a.pdf'),
+        size: StorageBytes(1),
+        kind: LocalDocKind.petDocument,
+      ),
+    );
+    await outsider.exportHousehold();
+    expect(outsider.status, 'forbidden');
+    expect(outsider.canExport, isFalse);
   });
 }
 

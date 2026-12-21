@@ -20,16 +20,19 @@ class DocumentBackupExportController {
     required this.fileExists,
     required this.bytesForPath,
     required this.actor,
+    required this.householdParticipants,
     this.petIds = const [],
     this.osBackup =
         const OsBackupGuidance(includeDocumentsInOsBackup: true),
-  });
+  }) : assert(householdParticipants.length <= 500, 'pre: bounded members');
 
   final LocalDocumentStore documentStore;
   final DocumentZipShare share;
   final bool Function(FilePath path) fileExists;
   final List<int> Function(FilePath path) bytesForPath;
   final ParticipantId actor;
+  /// Household Participantes allowed to export (BE-11=A: any member of this list).
+  final List<ParticipantId> householdParticipants;
   final List<PetId> petIds;
   final OsBackupGuidance osBackup;
 
@@ -37,14 +40,26 @@ class DocumentBackupExportController {
   String? warn;
   ExportPackage? lastPackage;
 
-  bool get canExport => true; // BE-11=A any Participante; BE-9=A all plans
+  bool get canExport {
+    const max = 500;
+    var i = 0;
+    for (final p in householdParticipants) {
+      assert(i < max, 'pre: bounded');
+      if (p == actor) return true;
+      i++;
+    }
+    return false;
+  }
 
   Future<void> exportHousehold() => _export(const HouseholdExportScope());
 
   Future<void> exportPet(PetId petId) => _export(PetExportScope(petId));
 
   Future<void> _export(ExportScope scope) async {
-    assert(canExport, 'pre: participant may export');
+    if (!canExport) {
+      status = 'forbidden';
+      return;
+    }
     warn = null;
     final pkg = ExportPackage.plan(
       store: documentStore,
