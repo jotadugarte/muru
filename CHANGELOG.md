@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Backup / export of local documents** (Pending #7): OS backup guidance (no Müru cloud claim) + in-app ZIP export of local docs (household default and per-pet) via system share sheet; Documents + Settings entry and root shell; household Participante gate; REQ-DOC-003/004; BM-066…072; domain `ExportPackage` / ZIP builder (skip missing + warn).
 - **Design handoff** (Pending #6): ScreenCatalog of caregiver flow Homes + admin; 48 layout-placeholder PNGs (happy/empty/error + prompt/stub); PDF catalog with Spanish briefs for designer Ñata; purpose strips, bottom nav, and explicit error cards (Reintentar/Cerrar); BM-060…065 automated tests under `apps/mobile/test/design_handoff/` + admin PNG presence.
 - **Hogar product flows** (Pending #5): CareTasks + completions with participante attribution; household History read-model (day-to-day feed + opt-in clinical filter); shared Expenses with embedded shares (no double-counting; currency gate); ExternalService contacts + appointments (outbound URL only, no booking); Drift schema v7; client/API LWW (`REQ-SYNC-005`); Flutter flows + es/en l10n (`REQ-CARE` / `REQ-HIST` / `REQ-EXP` / `REQ-SVC`).
 - **Admin feature paywall** (Pending #4): Postgres-backed mutable plan catalog (`maxSeats`, `maxLocalDocumentBytes`, `maxPets`, closed features `ai` / `plusPermissions`); AdminUser email+password with bootstrap seed; Dart Frog admin login/write routes + CORS; Flutter Web `apps/admin` catalog editor; Drift schema v6 feature cache; mobile soft-gates; SPEC REQ-PLAN-002…004 / REQ-ADMIN-001; BM-040…049.
