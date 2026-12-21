@@ -108,6 +108,24 @@ class LocalDocumentStore {
 
   LocalDocument? profilePhoto(PetId petId) => _photos[petId.value];
 
+  /// All on-device docs including profile photos (REQ-DOC-003 export).
+  List<LocalDocument> allLocalDocuments() {
+    final out = <LocalDocument>[];
+    const max = 5000;
+    var n = 0;
+    for (final d in _docs.values) {
+      assert(n < max, 'pre: bounded');
+      out.add(d);
+      n++;
+    }
+    for (final p in _photos.values) {
+      assert(n < max, 'pre: bounded');
+      out.add(p);
+      n++;
+    }
+    return out;
+  }
+
   /// Binary payloads are never syncable (FC-2=B).
   List<Never> syncableBinaryPayloads() => const [];
 

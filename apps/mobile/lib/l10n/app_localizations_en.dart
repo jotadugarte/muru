@@ -154,4 +154,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get handoffErrorPlaceholder =>
       'Error state — the action could not be completed.';
+
+  @override
+  String get appTitleDocumentsBackup => 'Müru · Documents';
+
+  @override
+  String get appTitleSettings => 'Müru · Settings';
+
+  @override
+  String get osBackupGuidance =>
+      'Your files live on this phone. Turn on iCloud or Google backup so you do not lose them. Müru does not upload these files to the cloud.';
+
+  @override
+  String get exportCareWarning => 'Only share the ZIP with people you trust.';
+
+  @override
+  String get exportHousehold => 'Export all household documents';
+
+  @override
+  String get exportPet => 'Export this pet';
+
+  @override
+  String get exportEmpty => 'No documents to export';
+
+  @override
+  String get exportError => 'Could not export documents';
+
+  @override
+  String get exportRetry => 'Retry';
+
+  @override
+  String get exportWarnSkipped => 'Some files were missing and skipped';
+
+  @override
+  String get exportShared => 'Share sheet opened';
+
+  @override
+  String get exportCancelled => 'Share cancelled';
+
+  @override
+  String get openDocumentsBackup => 'Documents & backup';
+
+  @override
+  String get settingsBackupSection => 'Backup & export';
 }

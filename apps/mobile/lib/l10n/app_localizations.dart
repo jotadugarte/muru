@@ -385,6 +385,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error state — the action could not be completed.'**
   String get handoffErrorPlaceholder;
+
+  /// No description provided for @appTitleDocumentsBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · Documents'**
+  String get appTitleDocumentsBackup;
+
+  /// No description provided for @appTitleSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Müru · Settings'**
+  String get appTitleSettings;
+
+  /// No description provided for @osBackupGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files live on this phone. Turn on iCloud or Google backup so you do not lose them. Müru does not upload these files to the cloud.'**
+  String get osBackupGuidance;
+
+  /// No description provided for @exportCareWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Only share the ZIP with people you trust.'**
+  String get exportCareWarning;
+
+  /// No description provided for @exportHousehold.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all household documents'**
+  String get exportHousehold;
+
+  /// No description provided for @exportPet.
+  ///
+  /// In en, this message translates to:
+  /// **'Export this pet'**
+  String get exportPet;
+
+  /// No description provided for @exportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents to export'**
+  String get exportEmpty;
+
+  /// No description provided for @exportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export documents'**
+  String get exportError;
+
+  /// No description provided for @exportRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get exportRetry;
+
+  /// No description provided for @exportWarnSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files were missing and skipped'**
+  String get exportWarnSkipped;
+
+  /// No description provided for @exportShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Share sheet opened'**
+  String get exportShared;
+
+  /// No description provided for @exportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Share cancelled'**
+  String get exportCancelled;
+
+  /// No description provided for @openDocumentsBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents & backup'**
+  String get openDocumentsBackup;
+
+  /// No description provided for @settingsBackupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & export'**
+  String get settingsBackupSection;
 }
 
 class _AppLocalizationsDelegate

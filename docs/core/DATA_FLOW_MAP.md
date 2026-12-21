@@ -12,6 +12,7 @@
 6. **Admin catalog mutate:** Flutter Web `apps/admin` authenticates as AdminUser (email+password) → admin session token → PUT tier flags/limits. Household User/Dueño paths never write the global catalog (REQ-ADMIN-001).
 7. **Soft-gate:** After a successful catalog sync, mobile reads cached features; keyed `ai` / `plusPermissions` false ⇒ hide/disable entry and keep data (REQ-PLAN-004). Unkeyed Salud/Incidents stay open.
 8. **Binary document / photo bytes** stay on-device paths and are never pushed (FC-2=B / REQ-DOC-001/002). Health vault docs share the same byte budget; only metadata syncs.
+9. **Local document backup/export (Pending #7):** OS backup inclusion keeps bytes on-device for phone restore (REQ-DOC-004). In-app export builds an unencrypted ZIP of local docs (household or per-pet) and egresses via the system share sheet (REQ-DOC-003); missing files are skipped with warn; no in-app import; temp ZIP bytes do not inflate the document store budget.
 
 ## 2. Cascading Side Effects
 

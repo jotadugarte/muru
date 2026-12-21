@@ -47,5 +47,19 @@
   "appTitleSaludCompleta": "Müru · Salud completa",
   "appTitleSoftGate": "Feature soft-gate",
   "handoffEmptyPlaceholder": "Estado vacío — aún no hay datos para mostrar.",
-  "handoffErrorPlaceholder": "Estado de error — no se pudo completar la acción."
+  "handoffErrorPlaceholder": "Estado de error — no se pudo completar la acción.",
+  "appTitleDocumentsBackup": "Müru · Documentos",
+  "appTitleSettings": "Müru · Ajustes",
+  "osBackupGuidance": "Tus archivos viven en este teléfono. Activa el respaldo de iCloud o Google para no perderlos. Müru no sube estos archivos a la nube.",
+  "exportCareWarning": "Comparte el ZIP solo con quien confíes.",
+  "exportHousehold": "Exportar todos los documentos del hogar",
+  "exportPet": "Exportar esta mascota",
+  "exportEmpty": "No hay documentos para exportar",
+  "exportError": "No se pudieron exportar los documentos",
+  "exportRetry": "Reintentar",
+  "exportWarnSkipped": "Algunos archivos faltaban y se omitieron",
+  "exportShared": "Hoja de compartir abierta",
+  "exportCancelled": "Compartir cancelado",
+  "openDocumentsBackup": "Documentos y respaldo",
+  "settingsBackupSection": "Respaldo y exportación"
 }

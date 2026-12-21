@@ -16,6 +16,8 @@ export 'src/treatment_plan.dart';
 export 'src/salud_write_gate.dart';
 export 'src/incident.dart';
 export 'src/local_document.dart';
+export 'src/document_export.dart';
+export 'src/document_zip_builder.dart';
 export 'src/external_calendar.dart';
 export 'src/plan_downgrade.dart';
 export 'src/feature_flag.dart';
