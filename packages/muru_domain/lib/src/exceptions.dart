@@ -76,6 +76,24 @@ class HeicConversionFailedException implements Exception {
   String toString() => 'HeicConversionFailedException: $message';
 }
 
+class HouseholdFileDecryptException implements Exception {
+  HouseholdFileDecryptException([
+    this.message = 'Household file could not be decrypted',
+  ]);
+  final String message;
+  @override
+  String toString() => 'HouseholdFileDecryptException: $message';
+}
+
+class HouseholdFileAccessDeniedException implements Exception {
+  HouseholdFileAccessDeniedException([
+    this.message = 'Household file access denied',
+  ]);
+  final String message;
+  @override
+  String toString() => 'HouseholdFileAccessDeniedException: $message';
+}
+
 class ArchivedPetDocumentWriteException implements Exception {
   ArchivedPetDocumentWriteException([
     this.message = 'Archived pets are document read-only until restore',
