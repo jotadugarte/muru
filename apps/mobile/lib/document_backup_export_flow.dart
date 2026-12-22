@@ -145,6 +145,11 @@ class DocumentBackupExportController {
     }
     final id = docs.last.id;
     assert(id.value.isNotEmpty, 'pre: id');
+    final profile = await repo?.getPetProfile(docs.last.petId);
+    if (profile?.archived == true) {
+      status = 'archived';
+      return;
+    }
     final files = householdFiles;
     String? err;
     if (files != null) {

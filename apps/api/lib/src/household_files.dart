@@ -14,6 +14,7 @@ class FileObjectStore implements ObjectStorePort {
   FileObjectStore(this.root);
   final Directory root;
   static const int _maxObjects = 100000;
+  static final Map<String, Future<void>> _pathLocks = {};
   var _count = 0;
 
   @override
@@ -44,6 +45,10 @@ class FileObjectStore implements ObjectStorePort {
     assert(_count < _maxObjects, 'pre: store bounded');
     final file = _file(key);
     await file.parent.create(recursive: true);
+    await _withExclusiveLock(file, () => _putLocked(file, ciphertext));
+  }
+
+  Future<void> _putLocked(File file, List<int> ciphertext) async {
     if (await _completeFile(file)) return;
     final putting = File('${file.path}.putting');
     if (await putting.exists()) {
@@ -55,15 +60,55 @@ class FileObjectStore implements ObjectStorePort {
     try {
       await _writeThenPublish(file, ciphertext);
     } catch (_) {
-      if (await putting.exists()) await putting.delete();
+      await _deleteIfPresent(putting);
       if (await _completeFile(file)) return;
       rethrow;
     }
-    if (await putting.exists()) await putting.delete();
+    await _deleteIfPresent(putting);
     if (!await _completeFile(file)) {
       throw StateError('object put incomplete');
     }
     _count += 1;
+  }
+
+  Future<void> _withExclusiveLock(
+    File file,
+    Future<void> Function() body,
+  ) async {
+    final path = file.path;
+    final previous = _pathLocks[path] ?? Future<void>.value();
+    final gate = Completer<void>();
+    _pathLocks[path] = gate.future;
+    try {
+      try {
+        await previous;
+      } catch (_) {}
+      final lockFile = File('$path.lock');
+      final raf = await lockFile.open(mode: FileMode.write);
+      try {
+        await raf.lock(FileLock.exclusive);
+        await body();
+      } finally {
+        try {
+          await raf.unlock();
+        } catch (_) {}
+        await raf.close();
+      }
+    } finally {
+      if (identical(_pathLocks[path], gate.future)) {
+        _pathLocks.remove(path);
+      }
+      if (!gate.isCompleted) gate.complete();
+    }
+  }
+
+  Future<void> _deleteIfPresent(File file) async {
+    if (!await file.exists()) return;
+    try {
+      await file.delete();
+    } on FileSystemException {
+      return;
+    }
   }
 
   Future<void> _writeThenPublish(File file, List<int> ciphertext) async {
@@ -88,9 +133,13 @@ class FileObjectStore implements ObjectStorePort {
     if (!await _destFinished(file)) return false;
     final putting = File('${file.path}.putting');
     if (!await putting.exists()) return true;
-    final expected = int.tryParse((await putting.readAsString()).trim());
-    if (expected == null) return false;
-    return await file.length() == expected;
+    try {
+      final expected = int.tryParse((await putting.readAsString()).trim());
+      if (expected == null) return false;
+      return await file.length() == expected;
+    } on FileSystemException {
+      return await _destFinished(file) && !await putting.exists();
+    }
   }
 
   Future<void> _awaitComplete(File file) async {
@@ -113,11 +162,12 @@ class FileObjectStore implements ObjectStorePort {
   @override
   Future<void> delete(ObjectKey key) async {
     final file = _file(key);
-    if (await file.exists()) await file.delete();
-    final putting = File('${file.path}.putting');
-    if (await putting.exists()) await putting.delete();
-    final tmp = File('${file.path}.tmp');
-    if (await tmp.exists()) await tmp.delete();
+    await file.parent.create(recursive: true);
+    await _withExclusiveLock(file, () async {
+      await _deleteIfPresent(file);
+      await _deleteIfPresent(File('${file.path}.putting'));
+      await _deleteIfPresent(File('${file.path}.tmp'));
+    });
   }
 }
 
