@@ -147,6 +147,7 @@ class MemoryObjectStore implements ObjectStorePort {
   Future<void> put(ObjectKey key, List<int> ciphertext) async {
     assert(_objects.length < _maxObjects, 'pre: store bounded');
     assert(ciphertext.isNotEmpty, 'pre: ciphertext');
+    if (_objects.containsKey(key.value)) return;
     _objects[key.value] = List<int>.from(ciphertext);
     assert(_objects.containsKey(key.value), 'post: stored');
   }

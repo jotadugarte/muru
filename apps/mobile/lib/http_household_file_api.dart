@@ -57,6 +57,9 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
       }),
     );
     if (response.statusCode == 200) return;
+    if (response.statusCode == 429) {
+      throw HouseholdFileRejectedException('upload_pace');
+    }
     if (response.statusCode == 403 ||
         response.statusCode == 413 ||
         response.statusCode == 415 ||

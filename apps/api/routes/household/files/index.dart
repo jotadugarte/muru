@@ -14,8 +14,7 @@ Future<HouseholdFileHandlers> householdFileHandlers(
 ) async {
   final existing = _handlers;
   if (existing != null) return existing;
-  final dir = Platform.environment['MURU_OBJECT_STORE_DIR'] ??
-      '${Directory.systemTemp.path}/muru-objects';
+  final dir = objectStoreDirFromEnv(Platform.environment);
   final store = await SyncStore.connect(
     endpoint: Platform.environment['MURU_PG_HOST'] ?? 'localhost',
     port: int.parse(Platform.environment['MURU_PG_PORT'] ?? '5432'),

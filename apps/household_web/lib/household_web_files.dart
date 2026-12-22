@@ -58,6 +58,10 @@ class HouseholdWebFileClient {
   }) {
     assert(id.value.isNotEmpty, 'pre: id');
     assert(_listed.length < _maxListed, 'pre: listed bounded');
+    if (listedIds.contains(id)) {
+      _rememberInStore(id, petId, mimeType, kind);
+      return;
+    }
     _listed.add(
       _ListedFile(id: id, petId: petId, mimeType: mimeType, kind: kind),
     );
@@ -286,6 +290,11 @@ class HouseholdWebFileClient {
       error = 'File type is not allowed';
     } on HeicConversionFailedException {
       await _uploadHeicFallback(id, petId, mimeType, bytes, kind);
+    } on HouseholdFileRejectedException catch (rejected) {
+      error = rejected.error == 'upload_pace'
+          ? 'Wait before uploading more files'
+          : 'Upload rejected';
+      _retry = null;
     } catch (_) {
       _queueUploadRetry(id, petId, mimeType, bytes, kind);
     }
@@ -327,6 +336,11 @@ class HouseholdWebFileClient {
       );
       rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
       error = null;
+      _retry = null;
+    } on HouseholdFileRejectedException catch (rejected) {
+      error = rejected.error == 'upload_pace'
+          ? 'Wait before uploading more files'
+          : 'Upload rejected';
       _retry = null;
     } catch (_) {
       _queueUploadRetry(id, petId, mimeType, bytes, kind);

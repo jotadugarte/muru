@@ -351,27 +351,33 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
             onPressed: () => _run(c.addMinimalSalud),
             child: const Text('Save minimal Salud'),
           ),
-          FilledButton(
-            onPressed: () => _run(() => c.addLocalDoc(sizeBytes: 20)),
-            child: const Text('Add local PDF'),
-          ),
-          FilledButton(
-            onPressed: () => _run(c.openHouseholdFile),
-            child: const Text('Open household file'),
-          ),
-          FilledButton(
-            onPressed: () => _run(() async {
-              final ok = await confirmHouseholdFileDelete(context);
-              if (!ok) return;
-              await c.deleteHouseholdFile();
-            }),
-            child: const Text('Delete household file'),
-          ),
+          ..._householdFileActions(c),
           if (c.status != null) Text('Status: ${c.status}'),
           if (c.lastPushedEvent?.externalGoogleId != null)
             Text('Google id: ${c.lastPushedEvent!.externalGoogleId}'),
         ],
       ),
     );
+  }
+
+  List<Widget> _householdFileActions(PrimerProductoController c) {
+    return [
+      FilledButton(
+        onPressed: () => _run(() => c.addLocalDoc(sizeBytes: 20)),
+        child: const Text('Add local PDF'),
+      ),
+      FilledButton(
+        onPressed: () => _run(c.openHouseholdFile),
+        child: const Text('Open household file'),
+      ),
+      FilledButton(
+        onPressed: () => _run(() async {
+          final ok = await confirmHouseholdFileDelete(context);
+          if (!ok) return;
+          await c.deleteHouseholdFile();
+        }),
+        child: const Text('Delete household file'),
+      ),
+    ];
   }
 }

@@ -20,6 +20,8 @@ abstract class HouseholdScreenFiles {
   });
 
   Future<String?> deleteDocument(DocumentId id);
+
+  Future<void> refreshListed();
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
@@ -75,4 +77,7 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     assert(client.localBytes(id) == null, 'post: local copy gone');
     return null;
   }
+
+  @override
+  Future<void> refreshListed() => client.refreshListed();
 }

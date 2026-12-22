@@ -21,8 +21,13 @@ class HouseholdWebZipExporter {
       return null;
     }
     await files.refreshListed();
+    final downloaded = await _downloadListed();
+    return _pack(downloaded);
+  }
+
+  Future<List<({DocumentId id, List<int> bytes, PetId petId})>>
+      _downloadListed() async {
     final downloaded = <({DocumentId id, List<int> bytes, PetId petId})>[];
-    var cap = 1;
     final ids = files.listedIds;
     var n = 0;
     for (final id in ids) {
@@ -33,11 +38,23 @@ class HouseholdWebZipExporter {
       if (petId == null || petId.value.trim().isEmpty) continue;
       try {
         final bytes = await api.download(id);
-        if (bytes.length > cap) cap = bytes.length;
         downloaded.add((id: id, bytes: bytes, petId: petId));
       } catch (_) {
         error = 'Some household files could not be downloaded';
       }
+    }
+    return downloaded;
+  }
+
+  Uint8List? _pack(
+    List<({DocumentId id, List<int> bytes, PetId petId})> downloaded,
+  ) {
+    var cap = 1;
+    var n = 0;
+    for (final item in downloaded) {
+      if (n >= _maxDocs) break;
+      n++;
+      if (item.bytes.length > cap) cap = item.bytes.length;
     }
     final store = LocalDocumentStore(limit: StorageBytes(cap));
     final bytesByPath = <String, List<int>>{};
@@ -45,22 +62,26 @@ class HouseholdWebZipExporter {
     for (final item in downloaded) {
       if (n >= _maxDocs) break;
       n++;
-      final id = item.id;
-      final bytes = item.bytes;
-      final petId = item.petId;
-      final path = FilePath('/zip/${id.value}');
+      final path = FilePath('/zip/${item.id.value}');
       store.add(
         LocalDocument(
-          id: id,
-          petId: petId,
-          mimeType: files.mimeOf(id),
+          id: item.id,
+          petId: item.petId,
+          mimeType: files.mimeOf(item.id),
           path: path,
-          size: StorageBytes(bytes.length),
+          size: StorageBytes(item.bytes.length),
           kind: LocalDocKind.petDocument,
         ),
       );
-      bytesByPath[path.value] = bytes;
+      bytesByPath[path.value] = item.bytes;
     }
+    return _encode(store, bytesByPath);
+  }
+
+  Uint8List? _encode(
+    LocalDocumentStore store,
+    Map<String, List<int>> bytesByPath,
+  ) {
     final pkg = ExportPackage.plan(
       store: store,
       scope: const HouseholdExportScope(),

@@ -52,6 +52,7 @@ class DocumentBackupExportController {
     const max = 500;
     var i = 0;
     for (final p in householdParticipants) {
+      if (i >= max) break;
       assert(i < max, 'pre: bounded');
       if (p == actor) return true;
       i++;
@@ -173,6 +174,18 @@ class DocumentsBackupHome extends StatefulWidget {
 }
 
 class _DocumentsBackupHomeState extends State<DocumentsBackupHome> {
+  @override
+  void initState() {
+    super.initState();
+    _refreshListed();
+  }
+
+  Future<void> _refreshListed() async {
+    await widget.controller.householdFiles?.refreshListed();
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     await action();
     setState(() {});

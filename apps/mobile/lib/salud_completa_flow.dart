@@ -391,6 +391,18 @@ class SaludCompletaHome extends StatefulWidget {
 }
 
 class _SaludCompletaHomeState extends State<SaludCompletaHome> {
+  @override
+  void initState() {
+    super.initState();
+    _refreshListed();
+  }
+
+  Future<void> _refreshListed() async {
+    await widget.controller.householdFiles?.refreshListed();
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     await action();
     setState(() {});
@@ -414,46 +426,7 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 8),
-          FilledButton(
-            onPressed: () => _run(() => c.ensurePet(archived: false)),
-            child: const Text('Open active pet'),
-          ),
-          FilledButton(
-            onPressed: () => _run(() => c.ensurePet(archived: true)),
-            child: const Text('Open archived pet'),
-          ),
-          FilledButton(
-            onPressed: () => _run(() => c.addWeightSample(kg: 4.8)),
-            child: const Text('Add weight'),
-          ),
-          FilledButton(
-            onPressed: () => _run(c.addMedHistory),
-            child: const Text('Save med history'),
-          ),
-          FilledButton(
-            onPressed: () => _run(c.addClinicalNote),
-            child: const Text('Add clinical note'),
-          ),
-          FilledButton(
-            onPressed: () => _run(c.addLab),
-            child: const Text('Add lab result'),
-          ),
-          FilledButton(
-            onPressed: () => _run(c.addTreatmentPlan),
-            child: const Text('Add treatment plan'),
-          ),
-          FilledButton(
-            onPressed: () => _run(c.addHealthDoc),
-            child: const Text('Add health vault doc'),
-          ),
-          FilledButton(
-            onPressed: () => _run(() async {
-              final ok = await confirmHouseholdFileDelete(context);
-              if (!ok) return;
-              await c.deleteHealthDoc();
-            }),
-            child: const Text('Delete household file'),
-          ),
+          ..._saludActions(c),
           const SizedBox(height: 12),
           Text('Active meds: ${c.activeMeds().length}'),
           Text('Health vault: ${c.healthVault().length}'),
@@ -465,5 +438,50 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
         ],
       ),
     );
+  }
+
+  List<Widget> _saludActions(SaludCompletaController c) {
+    return [
+      FilledButton(
+        onPressed: () => _run(() => c.ensurePet(archived: false)),
+        child: const Text('Open active pet'),
+      ),
+      FilledButton(
+        onPressed: () => _run(() => c.ensurePet(archived: true)),
+        child: const Text('Open archived pet'),
+      ),
+      FilledButton(
+        onPressed: () => _run(() => c.addWeightSample(kg: 4.8)),
+        child: const Text('Add weight'),
+      ),
+      FilledButton(
+        onPressed: () => _run(c.addMedHistory),
+        child: const Text('Save med history'),
+      ),
+      FilledButton(
+        onPressed: () => _run(c.addClinicalNote),
+        child: const Text('Add clinical note'),
+      ),
+      FilledButton(
+        onPressed: () => _run(c.addLab),
+        child: const Text('Add lab result'),
+      ),
+      FilledButton(
+        onPressed: () => _run(c.addTreatmentPlan),
+        child: const Text('Add treatment plan'),
+      ),
+      FilledButton(
+        onPressed: () => _run(c.addHealthDoc),
+        child: const Text('Add health vault doc'),
+      ),
+      FilledButton(
+        onPressed: () => _run(() async {
+          final ok = await confirmHouseholdFileDelete(context);
+          if (!ok) return;
+          await c.deleteHealthDoc();
+        }),
+        child: const Text('Delete household file'),
+      ),
+    ];
   }
 }

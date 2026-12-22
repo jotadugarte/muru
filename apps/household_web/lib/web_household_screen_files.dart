@@ -42,4 +42,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     await client.delete(id);
     return client.error;
   }
+
+  @override
+  Future<void> refreshListed() => client.refreshListed();
 }

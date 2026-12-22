@@ -86,11 +86,17 @@ class LocalDocumentStore {
 
   StorageBytes get totalBytes {
     var sum = 0;
+    const max = 100000;
+    var n = 0;
     for (final d in _docs.values) {
+      if (n >= max) break;
       sum += d.size.value;
+      n++;
     }
     for (final p in _photos.values) {
+      if (n >= max) break;
       sum += p.size.value;
+      n++;
     }
     return StorageBytes(sum);
   }

@@ -160,6 +160,7 @@ class HouseholdFileMobileClient {
   final Map<String, List<int>> _local = {};
   final List<_PendingUpload> _pendingUploads = [];
   final List<String> pendingDeletes = [];
+  final Set<String> _knownRemote = {};
   static const int _maxPending = 10000;
 
   List<String> get pendingUploads =>
@@ -259,11 +260,13 @@ class HouseholdFileMobileClient {
   Future<void> refreshListed() async {
     if (!online) return;
     final rows = await api.list();
+    final listed = <String>{};
     const max = 100000;
     var n = 0;
     for (final row in rows) {
       if (n >= max) break;
       n++;
+      listed.add(row.id.value);
       if (localBytes(row.id) != null) continue;
       try {
         await openRemote(
@@ -275,6 +278,26 @@ class HouseholdFileMobileClient {
       } catch (_) {
         warning = 'Some household files could not be downloaded';
       }
+    }
+    _dropUnlisted(listed);
+    _knownRemote
+      ..clear()
+      ..addAll(listed);
+  }
+
+  void _dropUnlisted(Set<String> listed) {
+    final pending = {for (final id in pendingUploads) id};
+    final docs = store.allLocalDocuments();
+    const max = 100000;
+    var n = 0;
+    for (final doc in docs) {
+      if (n >= max) break;
+      n++;
+      if (listed.contains(doc.id.value)) continue;
+      if (pending.contains(doc.id.value)) continue;
+      if (!_knownRemote.contains(doc.id.value)) continue;
+      store.delete(doc.id);
+      _local.remove(doc.id.value);
     }
   }
 
@@ -326,8 +349,11 @@ class HouseholdFileMobileClient {
         petId: pending.petId,
         kind: pending.kind,
       );
-    } on HouseholdFileRejectedException {
-      warning = 'Upload rejected';
+      _knownRemote.add(pending.id.value);
+    } on HouseholdFileRejectedException catch (rejected) {
+      warning = rejected.error == 'upload_pace'
+          ? 'Wait before uploading more files'
+          : 'Upload rejected';
     } catch (_) {
       _queue(pending);
       warning = 'Upload pending; will retry';

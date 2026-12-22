@@ -63,14 +63,18 @@ class AdminHttpHandlers {
     if (!PlanCatalogStore.knownTierIds.contains(tierId)) {
       return (status: 400, body: {'error': 'unknown_tier'});
     }
+    final current = (await catalog.readCatalog())
+        .tiers
+        .singleWhere((t) => t.id == tierId);
     final maxFileSize = body['maxFileSizeBytes'] is int
         ? body['maxFileSizeBytes']! as int
-        : 10 * 1024 * 1024;
-    final paceFiles =
-        body['uploadPaceFiles'] is int ? body['uploadPaceFiles']! as int : 20;
+        : current.maxFileSizeBytes;
+    final paceFiles = body['uploadPaceFiles'] is int
+        ? body['uploadPaceFiles']! as int
+        : current.uploadPaceFiles;
     final paceWindow = body['uploadPaceWindowMinutes'] is int
         ? body['uploadPaceWindowMinutes']! as int
-        : 10;
+        : current.uploadPaceWindowMinutes;
     if (maxSeats <= 0 ||
         maxBytes <= 0 ||
         maxPets <= 0 ||

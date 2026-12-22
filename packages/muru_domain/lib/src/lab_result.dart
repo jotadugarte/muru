@@ -87,6 +87,7 @@ class LabResultBook {
     const max = 5000;
     var n = 0;
     for (final lab in _labs.values.toList()) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       if (lab.attachmentId == documentId) {
         _labs[lab.id.value] = lab.withoutAttachment();

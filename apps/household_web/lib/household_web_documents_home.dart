@@ -1,16 +1,28 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/household_file_delete_confirm.dart';
 
 import 'household_web_files.dart';
 import 'household_web_zip.dart';
+import 'household_web_zip_download.dart';
+
+typedef HouseholdZipDownload =
+    Future<void> Function(Uint8List bytes, String filename);
 
 /// Household web Documents/ZIP screen. REQ-DOC-003 / REQ-WEB-001 / REQ-DOC-005
 class HouseholdWebDocumentsHome extends StatefulWidget {
-  const HouseholdWebDocumentsHome({super.key, required this.zip, this.files});
+  const HouseholdWebDocumentsHome({
+    super.key,
+    required this.zip,
+    this.files,
+    this.download,
+  });
 
   final HouseholdWebZipExporter zip;
   final HouseholdWebFileClient? files;
+  final HouseholdZipDownload? download;
 
   @override
   State<HouseholdWebDocumentsHome> createState() =>
@@ -37,12 +49,16 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
   Future<void> _export() async {
     await widget.files?.refreshListed();
     final bytes = await widget.zip.exportHousehold();
+    if (bytes != null) {
+      final save = widget.download ?? downloadHouseholdZip;
+      await save(bytes, 'muru-household.zip');
+    }
     setState(() {
       if (bytes == null) {
         status = widget.zip.error ?? 'No documents to export';
         return;
       }
-      status = 'zip-ready';
+      status = 'shared';
     });
     assert(status != null, 'post: zip status');
   }
