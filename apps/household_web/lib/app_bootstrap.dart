@@ -12,6 +12,7 @@ import 'package:muru_mobile/salud_completa_flow.dart';
 import 'package:muru_mobile/services_flow.dart';
 import 'package:muru_sync/muru_sync.dart';
 
+import 'api_auth_client.dart';
 import 'browser_document_store.dart';
 import 'web_calendar_bridge.dart';
 
@@ -59,6 +60,18 @@ class HouseholdWebBootstrap {
       ownerUserId: owner,
       ownerParticipantId: actor,
       ownerEmail: ownerEmail,
+      remoteIssueInvite: () {
+        final bearer = token;
+        if (base.isEmpty || bearer == null || bearer.isEmpty) return null;
+        return ({required String inviteeContact}) async {
+          final issued = await ApiAuthClient(baseUrl: base).issueInvite(
+            token: bearer,
+            inviteeContact: inviteeContact,
+          );
+          if (issued == null) return null;
+          return (code: issued.code, magicToken: issued.magicToken);
+        };
+      }(),
     );
     primer = PrimerProductoController(
       repo: repo,
@@ -84,12 +97,43 @@ class HouseholdWebBootstrap {
     required HouseholdWebBootstrap prior,
     required AuthSession session,
   }) async {
-    var householdId = await prior.repo.householdForUser(session.userId);
     final participantId = ParticipantId('p-${session.userId.value}');
-    if (householdId == null) {
+    final membership = await prior.repo.householdForUser(session.userId);
+    // Prefer API householdId so invitees join the owner's household, not an orphan.
+    final HouseholdId householdId;
+    if (session.householdId != null) {
+      householdId = session.householdId!;
+      if (membership == null) {
+        final hash = (await prior.repo.getUser(session.userId))?.passwordHash;
+        if (hash == null) {
+          throw StateError(
+            'authenticated user is missing passwordHash — register/login first',
+          );
+        }
+        final existingHh = await prior.repo.getHousehold(householdId);
+        if (existingHh == null) {
+          await prior.repo.createHouseholdWithOwner(
+            userId: session.userId,
+            email: session.email,
+            householdId: householdId,
+            participantId: participantId,
+            passwordHash: hash,
+          );
+        } else {
+          await prior.repo.addMember(
+            participantId: participantId,
+            householdId: householdId,
+            userId: session.userId,
+            email: session.email,
+            role: MemberRole.member,
+          );
+        }
+      }
+    } else if (membership != null) {
+      householdId = membership;
+    } else {
       householdId = HouseholdId('h-${session.userId.value}');
-      final existing = await prior.repo.getUser(session.userId);
-      final hash = existing?.passwordHash;
+      final hash = (await prior.repo.getUser(session.userId))?.passwordHash;
       if (hash == null) {
         throw StateError(
           'authenticated user is missing passwordHash — register/login first',

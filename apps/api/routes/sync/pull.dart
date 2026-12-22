@@ -28,7 +28,13 @@ Future<Response> onRequest(RequestContext context) async {
     final result = await store.pull(afterRevision: after);
     final filtered = [
       for (final row in result.rows)
-        if (auth.rowAllowedForSession(session, row.payload)) row,
+        if (auth.rowAllowedForSession(
+          session,
+          payload: row.payload,
+          entityType: row.entityType,
+          entityId: row.entityId,
+        ))
+          row,
     ];
     return Response.json(
       body: {

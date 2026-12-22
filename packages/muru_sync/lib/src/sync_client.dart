@@ -215,20 +215,39 @@ class SyncClient {
   final SyncApi api;
   int _cursor = 0;
 
+  /// Stamp household scope on every push payload (deny-by-default API authz).
+  List<Map<String, Object?>> _scopedPushRows(
+    HouseholdId householdId,
+    List<Map<String, Object?>> rows,
+  ) {
+    return [
+      for (final row in rows)
+        {
+          ...row,
+          'payload': {
+            ...Map<String, Object?>.from(row['payload']! as Map),
+            'householdId': householdId.value,
+          },
+        },
+    ];
+  }
+
   Future<void> pushLocalHousehold(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final household = await repo.getHousehold(householdId);
     if (household == null) {
       throw StateError('household missing');
     }
-    await api.push([
-      {
-        'entityType': 'household',
-        'entityId': household.householdId.value,
-        'payload': {'ownerUserId': household.ownerUserId.value},
-        'writtenAt': DateTime.now().toUtc().toIso8601String(),
-      },
-    ]);
+    await api.push(
+      _scopedPushRows(householdId, [
+        {
+          'entityType': 'household',
+          'entityId': household.householdId.value,
+          'payload': {'ownerUserId': household.ownerUserId.value},
+          'writtenAt': DateTime.now().toUtc().toIso8601String(),
+        },
+      ]),
+    );
   }
 
   Future<void> pullRemote() async {
@@ -296,7 +315,7 @@ class SyncClient {
     rows.addAll(await _pushCalendarRows(householdId));
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 
@@ -311,7 +330,7 @@ class SyncClient {
     rows.addAll(await _pushCalendarRows(householdId));
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 
@@ -325,7 +344,7 @@ class SyncClient {
     }
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 
@@ -341,7 +360,7 @@ class SyncClient {
     ];
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 

@@ -27,7 +27,12 @@ Future<Response> onRequest(RequestContext context) async {
   final rows = <SyncRow>[];
   for (final raw in rawRows) {
     final row = SyncRow.fromJson(Map<String, Object?>.from(raw as Map));
-    if (!auth.rowAllowedForSession(session, row.payload)) {
+    if (!auth.rowAllowedForSession(
+      session,
+      payload: row.payload,
+      entityType: row.entityType,
+      entityId: row.entityId,
+    )) {
       return Response.json(
         statusCode: 403,
         body: {'error': 'household_mismatch'},

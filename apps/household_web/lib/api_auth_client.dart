@@ -98,6 +98,28 @@ class ApiAuthClient {
     return _parseAuth(response.body);
   }
 
+  /// Issue invite as authenticated Dueño. REQ-INV-001
+  Future<({String code, String magicToken, String webLink})?> issueInvite({
+    required String token,
+    required String inviteeContact,
+  }) async {
+    final response = await _client.post(
+      _uri('/auth/invite/issue'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'inviteeContact': inviteeContact}),
+    );
+    if (response.statusCode != 200) return null;
+    final map = jsonDecode(response.body) as Map<String, dynamic>;
+    final code = map['code'] as String?;
+    final magic = map['magicToken'] as String?;
+    final link = map['webLink'] as String?;
+    if (code == null || magic == null || link == null) return null;
+    return (code: code, magicToken: magic, webLink: link);
+  }
+
   ApiAuthResult? _parseAuth(String body) {
     final map = jsonDecode(body) as Map<String, dynamic>;
     final token = map['token'] as String?;

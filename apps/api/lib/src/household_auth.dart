@@ -93,6 +93,7 @@ class HouseholdAuthMemory {
           email: email,
           hash: map['hash']! as String,
           householdId: HouseholdId(map['householdId']! as String),
+          isOwner: map['isOwner'] == true,
         );
       }
     }
@@ -103,6 +104,16 @@ class HouseholdAuthMemory {
         _invites[map['code']! as String] = _InviteRow(
           code: map['code']! as String,
           householdId: HouseholdId(map['householdId']! as String),
+        );
+      }
+    }
+    final resets = raw['resets'];
+    if (resets is List) {
+      for (final r in resets) {
+        final map = Map<String, Object?>.from(r as Map);
+        _resets[map['token']! as String] = _ResetRow(
+          userId: UserId(map['userId']! as String),
+          expiresAt: DateTime.parse(map['expiresAt']! as String).toUtc(),
         );
       }
     }
@@ -119,11 +130,20 @@ class HouseholdAuthMemory {
             'email': u.email.value,
             'hash': u.hash,
             'householdId': u.householdId.value,
+            'isOwner': u.isOwner,
           },
       ],
       'invites': [
         for (final i in _invites.values)
           {'code': i.code, 'householdId': i.householdId.value},
+      ],
+      'resets': [
+        for (final e in _resets.entries)
+          {
+            'token': e.key,
+            'userId': e.value.userId.value,
+            'expiresAt': e.value.expiresAt.toIso8601String(),
+          },
       ],
     };
     final file = File(path);
@@ -147,7 +167,13 @@ class HouseholdAuthMemory {
     final id = UserId(userId ?? 'u-${_opaqueId()}');
     final hid = HouseholdId(householdId ?? 'h-${id.value}');
     final hash = _hasher.hash(password);
-    _byEmail[key] = _UserRow(id: id, email: email, hash: hash, householdId: hid);
+    _byEmail[key] = _UserRow(
+      id: id,
+      email: email,
+      hash: hash,
+      householdId: hid,
+      isOwner: true,
+    );
     await _persist();
     return _mintSession(id, email, hid);
   }
@@ -202,16 +228,32 @@ class HouseholdAuthMemory {
       email: emailEntry.value.email,
       hash: hash,
       householdId: emailEntry.value.householdId,
+      isOwner: emailEntry.value.isOwner,
     );
     _byEmail[emailEntry.key] = updated;
     await _persist();
     return _mintSession(updated.id, updated.email, updated.householdId);
   }
 
+  static const int defaultMaxSeats = 4;
+
   Future<({String code, String magicToken, String webLink})?> issueInvite({
     required HouseholdSession actor,
     required String inviteeContact,
+    int maxSeats = defaultMaxSeats,
   }) async {
+    final actorRow = _byEmail[actor.email.normalized];
+    if (actorRow == null ||
+        !actorRow.isOwner ||
+        actorRow.householdId != actor.householdId) {
+      throw StateError('only household owner can invite');
+    }
+    final members = _byEmail.values
+        .where((u) => u.householdId == actor.householdId)
+        .length;
+    if (members >= maxSeats) {
+      throw StateError('seat quota exceeded');
+    }
     final code = _inviteCode();
     _invites[code] = _InviteRow(code: code, householdId: actor.householdId);
     final magic = 'ml-$code';
@@ -230,18 +272,25 @@ class HouseholdAuthMemory {
     required EmailAddress email,
     required String password,
   }) async {
-    final code = codeOrMagic.startsWith('ml-')
-        ? codeOrMagic.substring(3)
-        : codeOrMagic;
-    final invite = _invites.remove(code);
-    if (invite == null) return null;
     if (password.length < 8) {
       throw ArgumentError('password must be at least 8 characters');
     }
+    final code = codeOrMagic.startsWith('ml-')
+        ? codeOrMagic.substring(3)
+        : codeOrMagic;
+    final invite = _invites[code];
+    if (invite == null) return null;
     final key = email.normalized;
     if (_byEmail.containsKey(key)) {
-      return null;
+      return null; // email taken — keep invite for another attempt
     }
+    final members = _byEmail.values
+        .where((u) => u.householdId == invite.householdId)
+        .length;
+    if (members >= defaultMaxSeats) {
+      throw StateError('seat quota exceeded');
+    }
+    _invites.remove(code);
     final id = UserId('u-${_opaqueId()}');
     final hash = _hasher.hash(password);
     _byEmail[key] = _UserRow(
@@ -249,6 +298,7 @@ class HouseholdAuthMemory {
       email: email,
       hash: hash,
       householdId: invite.householdId,
+      isOwner: false,
     );
     await _persist();
     return _mintSession(id, email, invite.householdId);
@@ -258,10 +308,22 @@ class HouseholdAuthMemory {
     return _sessions[token];
   }
 
-  bool rowAllowedForSession(HouseholdSession session, Map<String, Object?> payload) {
+  /// Deny-by-default household scope. REQ-AUTH-001
+  bool rowAllowedForSession(
+    HouseholdSession session, {
+    required Map<String, Object?> payload,
+    String? entityType,
+    String? entityId,
+  }) {
     final hid = payload['householdId'];
-    if (hid == null) return true; // catalog-like rows without household
-    return hid == session.householdId.value;
+    if (hid != null) {
+      return hid == session.householdId.value;
+    }
+    // Household entity id *is* the household id.
+    if (entityType == 'household' && entityId != null) {
+      return entityId == session.householdId.value;
+    }
+    return false;
   }
 
   Future<HouseholdSession> _mintSession(
@@ -309,11 +371,13 @@ class _UserRow {
     required this.email,
     required this.hash,
     required this.householdId,
+    required this.isOwner,
   });
   final UserId id;
   final EmailAddress email;
   final String hash;
   final HouseholdId householdId;
+  final bool isOwner;
 }
 
 class _ResetRow {
@@ -436,21 +500,32 @@ class HouseholdHttpHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'});
     }
-    final issued = await auth.issueInvite(
-      actor: session,
-      inviteeContact: inviteeContact,
-    );
-    if (issued == null) {
-      return (status: 500, body: {'error': 'invite_failed'});
+    try {
+      final issued = await auth.issueInvite(
+        actor: session,
+        inviteeContact: inviteeContact,
+      );
+      if (issued == null) {
+        return (status: 500, body: {'error': 'invite_failed'});
+      }
+      return (
+        status: 200,
+        body: {
+          'code': issued.code,
+          'magicToken': issued.magicToken,
+          'webLink': issued.webLink,
+        },
+      );
+    } on StateError catch (e) {
+      final msg = e.message;
+      if (msg.contains('owner')) {
+        return (status: 403, body: {'error': 'only_owner_can_invite'});
+      }
+      if (msg.contains('seat')) {
+        return (status: 403, body: {'error': 'seat_quota_exceeded'});
+      }
+      return (status: 403, body: {'error': msg});
     }
-    return (
-      status: 200,
-      body: {
-        'code': issued.code,
-        'magicToken': issued.magicToken,
-        'webLink': issued.webLink,
-      },
-    );
   }
 
   Future<({int status, Map<String, Object?> body})> acceptInvite({

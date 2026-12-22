@@ -81,18 +81,63 @@ void main() {
     expect((accepted.body['token'] as String).startsWith('hh-'), isTrue);
   });
 
-  test('sync row authz is household-scoped [REQ-AUTH-001]', () async {
+  test('sync row authz is household-scoped deny-by-default [REQ-AUTH-001]', () async {
     final reg = await http.register(email: 'maria@muru.app', password: 'secret123');
     final session = await auth.sessionForToken(reg.body['token']! as String);
     expect(session, isNotNull);
     expect(
-      auth.rowAllowedForSession(session!, {'householdId': session.householdId.value}),
+      auth.rowAllowedForSession(
+        session!,
+        payload: {'householdId': session.householdId.value},
+      ),
       isTrue,
     );
     expect(
-      auth.rowAllowedForSession(session, {'householdId': 'h-other'}),
+      auth.rowAllowedForSession(
+        session,
+        payload: {'householdId': 'h-other'},
+      ),
       isFalse,
     );
+    expect(
+      auth.rowAllowedForSession(
+        session,
+        payload: {'ownerUserId': 'u-x'},
+        entityType: 'household',
+        entityId: session.householdId.value,
+      ),
+      isTrue,
+    );
+    expect(
+      auth.rowAllowedForSession(
+        session,
+        payload: {'title': 'note'},
+        entityType: 'clinicalNote',
+        entityId: 'note-1',
+      ),
+      isFalse,
+    );
+  });
+
+  test('non-owner cannot issue invite; seat quota enforced [REQ-INV-001]', () async {
+    final owner = await http.register(email: 'owner@muru.app', password: 'secret123');
+    final issued = await http.issueInvite(
+      authorization: 'Bearer ${owner.body['token']}',
+      inviteeContact: 'friend@muru.app',
+    );
+    expect(issued.status, 200);
+    final member = await http.acceptInvite(
+      code: issued.body['code'] as String?,
+      email: 'friend@muru.app',
+      password: 'invitee99',
+    );
+    expect(member.status, 200);
+    final denied = await http.issueInvite(
+      authorization: 'Bearer ${member.body['token']}',
+      inviteeContact: 'another@muru.app',
+    );
+    expect(denied.status, 403);
+    expect(denied.body['error'], 'only_owner_can_invite');
   });
 
   test('bearer gate rejects missing/invalid tokens [REQ-AUTH-001]', () async {

@@ -128,6 +128,7 @@ class _AuthGateState extends State<AuthGate> {
           userId: UserId(remote.userId),
           email: EmailAddress(_email.text),
           token: remote.token,
+          householdId: HouseholdId(remote.householdId),
         ),
       );
       return;
@@ -167,6 +168,7 @@ class _AuthGateState extends State<AuthGate> {
           userId: UserId(remote.userId),
           email: EmailAddress(_email.text),
           token: remote.token,
+          householdId: HouseholdId(remote.householdId),
         ),
       );
       return;
@@ -205,6 +207,7 @@ class _AuthGateState extends State<AuthGate> {
           userId: UserId(remote.userId),
           email: EmailAddress(_email.text),
           token: remote.token,
+          householdId: HouseholdId(remote.householdId),
         ),
       );
       return;
@@ -266,9 +269,11 @@ class _AuthGateState extends State<AuthGate> {
           password: _password.text,
         );
       } catch (_) {
-        await widget.auth.completePasswordReset(
-          token: PasswordResetToken(_resetToken.text),
-          newPassword: _password.text,
+        // API token is not a Drift reset token — update local hash by userId.
+        final hash = CaregiverPasswordHasher().hash(_password.text);
+        await widget.auth.repo.updateUserPasswordHash(
+          userId: UserId(remote.userId),
+          passwordHash: hash,
         );
       }
       widget.onAuthenticated(
@@ -276,6 +281,7 @@ class _AuthGateState extends State<AuthGate> {
           userId: UserId(remote.userId),
           email: EmailAddress(_email.text),
           token: remote.token,
+          householdId: HouseholdId(remote.householdId),
         ),
       );
       return;

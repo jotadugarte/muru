@@ -4,25 +4,41 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/household_auth.dart';
 
 HouseholdAuthMemory? _householdAuthStore;
+Future<HouseholdAuthMemory>? _householdAuthReady;
 
 /// Process-wide caregiver auth (file-backed when MURU_HOUSEHOLD_AUTH_FILE set).
+/// Awaits durable load before first use so restart races cannot serve empty maps.
+Future<HouseholdAuthMemory> ensureHouseholdAuthStore() {
+  final pending = _householdAuthReady;
+  if (pending != null) return pending;
+  final future = () async {
+    final existing = _householdAuthStore;
+    if (existing != null) return existing;
+    final webBase = Platform.environment['MURU_HOUSEHOLD_WEB_BASE'] ??
+        'https://household.muru.app';
+    final persist = Platform.environment['MURU_HOUSEHOLD_AUTH_FILE'];
+    final store = HouseholdAuthMemory(
+      householdWebBaseUrl: webBase,
+      persistPath: persist,
+      onSendResetEmail: (to, link) async {
+        // Ops sink: durable logs until a real email provider is wired.
+        stderr.writeln('MURU_HOUSEHOLD_MAIL to=$to link=$link');
+      },
+    );
+    await store.loadPersisted();
+    _householdAuthStore = store;
+    return store;
+  }();
+  _householdAuthReady = future;
+  return future;
+}
+
+/// Sync accessor for tests that already warm the store.
 HouseholdAuthMemory get householdAuthStore {
-  final existing = _householdAuthStore;
-  if (existing != null) return existing;
-  final webBase = Platform.environment['MURU_HOUSEHOLD_WEB_BASE'] ??
-      'https://household.muru.app';
-  final persist = Platform.environment['MURU_HOUSEHOLD_AUTH_FILE'];
-  final store = HouseholdAuthMemory(
-    householdWebBaseUrl: webBase,
-    persistPath: persist,
-    onSendResetEmail: (to, link) async {
-      // Ops sink: durable logs until a real email provider is wired.
-      stderr.writeln('MURU_HOUSEHOLD_MAIL to=$to link=$link');
-    },
-  );
-  // Best-effort sync load; async load also kicked below.
-  _householdAuthStore = store;
-  store.loadPersisted().then((_) {});
+  final store = _householdAuthStore;
+  if (store == null) {
+    throw StateError('household auth store not ready — await ensureHouseholdAuthStore');
+  }
   return store;
 }
 
@@ -36,10 +52,11 @@ const _defaultCorsOrigins = <String>[
 
 /// CORS for Flutter Web + household auth DI. REQ-ADMIN-001 / REQ-AUTH-002
 Handler middleware(Handler handler) {
-  final withAuth = handler.use(
-    provider<HouseholdAuthMemory>((_) => householdAuthStore),
-  );
   return (context) async {
+    final store = await ensureHouseholdAuthStore();
+    final withAuth = handler.use(
+      provider<HouseholdAuthMemory>((_) => store),
+    );
     if (context.request.method == HttpMethod.options) {
       return Response(
         statusCode: 204,

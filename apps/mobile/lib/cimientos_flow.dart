@@ -25,6 +25,7 @@ class CimientosFlowController {
     UserId? ownerUserId,
     ParticipantId? ownerParticipantId,
     EmailAddress? ownerEmail,
+    this.remoteIssueInvite,
   })  : householdId = householdId ?? HouseholdId('h-flow'),
         ownerUserId = ownerUserId ?? UserId('u-owner'),
         ownerParticipantId = ownerParticipantId ?? ParticipantId('p-owner'),
@@ -38,6 +39,11 @@ class CimientosFlowController {
   final UserId ownerUserId;
   final ParticipantId ownerParticipantId;
   final EmailAddress ownerEmail;
+
+  /// When set (API deploy), issue via `/auth/invite/issue` for cross-device accept.
+  final Future<({String code, String magicToken})?> Function({
+    required String inviteeContact,
+  })? remoteIssueInvite;
 
   String? inviteCode;
   String? status;
@@ -61,6 +67,17 @@ class CimientosFlowController {
       CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
       CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
     ]);
+    final remote = remoteIssueInvite;
+    if (remote != null) {
+      final issued = await remote(inviteeContact: 'join@muru.app');
+      if (issued == null) {
+        throw StateError('API invite issue failed');
+      }
+      inviteCode = issued.code;
+      deepLinks.handle(issued.magicToken);
+      status = 'invite-ready';
+      return;
+    }
     final issued = await invites.issue(
       householdId: householdId,
       actor: ownerUserId,

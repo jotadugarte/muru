@@ -4,10 +4,16 @@ import 'dart:math';
 import 'package:muru_domain/muru_domain.dart';
 
 class AuthSession {
-  AuthSession({required this.userId, required this.email, required this.token});
+  AuthSession({
+    required this.userId,
+    required this.email,
+    required this.token,
+    this.householdId,
+  });
   final UserId userId;
   final EmailAddress email;
   final String token;
+  final HouseholdId? householdId;
 }
 
 /// REQ-AUTH-001 — opaque `hh-…` tokens (24 secure bytes), never admin-shaped.
