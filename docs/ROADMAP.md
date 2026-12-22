@@ -20,7 +20,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] **D3 — Household caregiver Web UI** — `apps/household_web`; caregiver password auth; same LWW sync API; browser-local docs; REQ-AUTH-002/003, REQ-WEB-001; BM-073…078 — 2026-12-21 — Branch: cursor/d3-household-web-d7c1 — Depends on: Design handoff PNG screens; Backup/export — PR #15
 
 ## In Progress
-- *(none)*
+- [ ] **Object storage for documents** (MUR-22) — Pending #9; ADR-0003 Accepted — Branch: cursor/object-storage-7ebc
 
 ## Pending (by priority)
 
@@ -41,7 +41,7 @@ Things done and things left to do. Update this when finishing branches; use `roa
 8. *(done — D3 household caregiver Web UI; see Done)*
    - Promoted from Backlog D3 on explore lock (2026-12-21); delivered as Pending #8 — PR #15
    - Owner order 2026-12-21: finish D3 before object storage / admin follow-up / D6
-9. [ ] **Object storage for documents** (MUR-22) — explore-task + ADR later; cross-device photos/labs — Depends on: D3 household web (Pending #8) preferred before this explore — **out of D3 build** (D3-4=A keeps FC-2=B local bytes)
+9. *(in progress — Object storage for documents / MUR-22; see In Progress)*
 10. [ ] **Admin web follow-ups** (beyond catalog MVP: audit UI / admin RBAC / shared web infra polish, etc.) — ops `apps/admin` already ships; out of D3 explore — Depends on: after object-storage explore per owner order (or parallel only if owner reorders)
 11. [ ] **D6 — Real billing / IAP** (StoreKit + Play Billing) — **last among Pending product** work (owner 2026-12-21); quota rules already locked without payments
 
