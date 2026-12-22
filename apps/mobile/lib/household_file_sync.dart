@@ -1,0 +1,247 @@
+import 'package:muru_domain/muru_domain.dart';
+
+abstract class HouseholdFileApi {
+  Future<void> upload({
+    required DocumentId id,
+    required List<int> bytes,
+    required MimeType mimeType,
+  });
+  Future<List<int>> download(DocumentId id);
+  Future<void> delete(DocumentId id);
+  Future<bool> exists(DocumentId id);
+}
+
+class FakeHouseholdFileApi implements HouseholdFileApi {
+  final Map<String, List<int>> remote = {};
+  final List<String> deleted = [];
+  final Map<String, int> uploadCount = {};
+  bool failNextUpload = false;
+
+  @override
+  Future<void> upload({
+    required DocumentId id,
+    required List<int> bytes,
+    required MimeType mimeType,
+  }) async {
+    if (failNextUpload) {
+      failNextUpload = false;
+      throw StateError('upload_failed');
+    }
+    if (remote.containsKey(id.value)) return;
+    remote[id.value] = List<int>.from(bytes);
+    uploadCount[id.value] = (uploadCount[id.value] ?? 0) + 1;
+  }
+
+  @override
+  Future<List<int>> download(DocumentId id) async {
+    final bytes = remote[id.value];
+    if (bytes == null) throw StateError('missing');
+    return List<int>.from(bytes);
+  }
+
+  @override
+  Future<void> delete(DocumentId id) async {
+    remote.remove(id.value);
+    deleted.add(id.value);
+  }
+
+  @override
+  Future<bool> exists(DocumentId id) async => remote.containsKey(id.value);
+}
+
+class _PendingUpload {
+  _PendingUpload({
+    required this.id,
+    required this.petId,
+    required this.mimeType,
+    required this.bytes,
+    required this.kind,
+  });
+  final DocumentId id;
+  final PetId petId;
+  final MimeType mimeType;
+  final List<int> bytes;
+  final LocalDocKind kind;
+}
+
+/// Phone cache, offline queue, leftover upload. REQ-DOC-005
+class HouseholdFileMobileClient {
+  HouseholdFileMobileClient({
+    required this.api,
+    required this.store,
+    required this.upload,
+  });
+
+  final HouseholdFileApi api;
+  final LocalDocumentStore store;
+  final HouseholdDocumentUpload upload;
+  bool online = true;
+  String? warning;
+  final Map<String, List<int>> _local = {};
+  final List<_PendingUpload> _pendingUploads = [];
+  final List<String> pendingDeletes = [];
+  static const int _maxPending = 10000;
+
+  List<String> get pendingUploads =>
+      [for (final p in _pendingUploads) p.id.value];
+
+  List<int>? localBytes(DocumentId id) => _local[id.value];
+
+  void rememberLocalBytes(DocumentId id, List<int> bytes) {
+    _local[id.value] = List<int>.from(bytes);
+  }
+
+  Future<void> openRemote({
+    required DocumentId id,
+    required PetId petId,
+    required MimeType mimeType,
+    required LocalDocKind kind,
+  }) async {
+    final bytes = await api.download(id);
+    rememberLocalBytes(id, bytes);
+    store.add(
+      LocalDocument(
+        id: id,
+        petId: petId,
+        mimeType: mimeType,
+        path: FilePath('/cache/${id.value}'),
+        size: StorageBytes(bytes.length),
+        kind: kind,
+      ),
+    );
+  }
+
+  Future<void> add({
+    required DocumentId id,
+    required PetId petId,
+    MimeType? mimeType,
+    String? mimeTypeWire,
+    required List<int> bytes,
+    required LocalDocKind kind,
+  }) async {
+    warning = null;
+    late final MimeType mime;
+    try {
+      mime = mimeType ?? MimeType.fromWire(mimeTypeWire ?? '');
+      final prepared = await upload.prepare(
+        id: id,
+        petId: petId,
+        mimeType: mime,
+        bytes: bytes,
+        kind: kind,
+      );
+      store.add(
+        LocalDocument(
+          id: id,
+          petId: petId,
+          mimeType: prepared.mimeType,
+          path: FilePath('/cache/${id.value}'),
+          size: prepared.size,
+          kind: kind,
+        ),
+      );
+      rememberLocalBytes(id, prepared.bytes);
+      await _uploadOrQueue(
+        _PendingUpload(
+          id: id,
+          petId: petId,
+          mimeType: prepared.mimeType,
+          bytes: prepared.bytes,
+          kind: kind,
+        ),
+      );
+    } on FileTooLargeException {
+      warning = 'File exceeds 10 MB';
+    } on UnsupportedDocumentTypeException {
+      warning = 'File type is not allowed';
+    } on HeicConversionFailedException {
+      warning = 'Could not convert HEIC to JPG';
+    }
+  }
+
+  Future<void> delete(DocumentId id) async {
+    store.delete(id);
+    _local.remove(id.value);
+    if (!online) {
+      pendingDeletes.add(id.value);
+      return;
+    }
+    try {
+      await api.delete(id);
+    } catch (_) {
+      pendingDeletes.add(id.value);
+      warning = 'Delete pending; will retry';
+    }
+  }
+
+  Future<void> flushPending() async {
+    if (!online) return;
+    await _flushUploads();
+    await _flushDeletes();
+  }
+
+  Future<void> uploadLeftovers() async {
+    if (!online) return;
+    const max = 100000;
+    var n = 0;
+    for (final doc in store.allLocalDocuments()) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      if (await api.exists(doc.id)) continue;
+      final bytes = _local[doc.id.value];
+      if (bytes == null) continue;
+      await api.upload(id: doc.id, bytes: bytes, mimeType: doc.mimeType);
+    }
+  }
+
+  Future<void> _uploadOrQueue(_PendingUpload pending) async {
+    if (!online) {
+      _queue(pending);
+      return;
+    }
+    try {
+      await api.upload(
+        id: pending.id,
+        bytes: pending.bytes,
+        mimeType: pending.mimeType,
+      );
+    } catch (_) {
+      _queue(pending);
+      warning = 'Upload pending; will retry';
+    }
+  }
+
+  void _queue(_PendingUpload pending) {
+    assert(_pendingUploads.length < _maxPending, 'pre: pending bounded');
+    _pendingUploads.add(pending);
+  }
+
+  Future<void> _flushUploads() async {
+    final copy = List<_PendingUpload>.from(_pendingUploads);
+    _pendingUploads.clear();
+    const max = 10000;
+    var n = 0;
+    for (final pending in copy) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      await _uploadOrQueue(pending);
+    }
+  }
+
+  Future<void> _flushDeletes() async {
+    final copy = List<String>.from(pendingDeletes);
+    pendingDeletes.clear();
+    const max = 10000;
+    var n = 0;
+    for (final id in copy) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      try {
+        await api.delete(DocumentId(id));
+      } catch (_) {
+        pendingDeletes.add(id);
+        warning = 'Delete pending; will retry';
+      }
+    }
+  }
+}
