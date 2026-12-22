@@ -5,6 +5,29 @@ class HouseholdFileRejectedException implements Exception {
   final String error;
 }
 
+String householdUploadRejectNotice(
+  HouseholdFileRejectedException rejected,
+  StorageBytes cap,
+) {
+  if (rejected.error == 'upload_pace') {
+    return 'Wait before uploading more files';
+  }
+  if (rejected.error == 'file_too_large') {
+    const mb = 1024 * 1024;
+    if (cap.value >= mb && cap.value % mb == 0) {
+      return 'File exceeds ${cap.value ~/ mb} MB';
+    }
+    return 'File exceeds ${cap.value} bytes';
+  }
+  if (rejected.error == 'heic_conversion_failed') {
+    return 'Could not convert HEIC to JPG';
+  }
+  if (rejected.error == 'unsupported_type') {
+    return 'File type is not allowed';
+  }
+  return 'Upload rejected';
+}
+
 LocalDocKind localDocKindFromWire(String raw) {
   for (final kind in LocalDocKind.values) {
     if (kind.name == raw) return kind;
@@ -180,11 +203,13 @@ class HouseholdFileMobileClient {
   }) async {
     final bytes = await api.download(id);
     rememberLocalBytes(id, bytes);
+    final storedMime =
+        mimeType == MimeType.heic ? MimeType.jpeg : mimeType;
     store.rememberStored(
       LocalDocument(
         id: id,
         petId: petId,
-        mimeType: mimeType,
+        mimeType: storedMime,
         path: FilePath('/cache/${id.value}'),
         size: StorageBytes(bytes.length),
         kind: kind,
@@ -246,12 +271,6 @@ class HouseholdFileMobileClient {
     List<int> bytes,
     LocalDocKind kind,
   ) async {
-    try {
-      upload.assertFits(StorageBytes(bytes.length));
-    } on FileTooLargeException {
-      warning = _oversizeNotice(upload.maxFileSizeBytes);
-      return;
-    }
     rememberLocalBytes(id, bytes);
     await _uploadOrQueue(
       _PendingUpload(
@@ -321,7 +340,7 @@ class HouseholdFileMobileClient {
       n++;
       listed.add(row.id.value);
       if (pendingDeletes.contains(row.id.value)) continue;
-      if (localBytes(row.id) != null) continue;
+      if (_stored(row.id)) continue;
       try {
         await openRemote(
           id: row.id,
@@ -337,6 +356,17 @@ class HouseholdFileMobileClient {
     _knownRemote
       ..clear()
       ..addAll(listed);
+  }
+
+  bool _stored(DocumentId id) {
+    const max = 100000;
+    var n = 0;
+    for (final doc in store.allLocalDocuments()) {
+      if (n >= max) break;
+      n++;
+      if (doc.id == id) return true;
+    }
+    return false;
   }
 
   void _dropUnlisted(Set<String> listed) {
@@ -389,9 +419,10 @@ class HouseholdFileMobileClient {
           kind: doc.kind,
         );
       } on HouseholdFileRejectedException catch (rejected) {
-        warning = rejected.error == 'upload_pace'
-            ? 'Wait before uploading more files'
-            : 'Upload rejected';
+        warning = householdUploadRejectNotice(
+          rejected,
+          upload.maxFileSizeBytes,
+        );
       } catch (_) {
         _queue(
           _PendingUpload(
@@ -422,9 +453,10 @@ class HouseholdFileMobileClient {
       );
       _knownRemote.add(pending.id.value);
     } on HouseholdFileRejectedException catch (rejected) {
-      warning = rejected.error == 'upload_pace'
-          ? 'Wait before uploading more files'
-          : 'Upload rejected';
+      warning = householdUploadRejectNotice(
+        rejected,
+        upload.maxFileSizeBytes,
+      );
     } catch (_) {
       _queue(pending);
       warning = 'Upload pending; will retry';

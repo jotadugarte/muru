@@ -291,9 +291,7 @@ class HouseholdWebFileClient {
     } on HeicConversionFailedException {
       await _uploadHeicFallback(id, petId, mimeType, bytes, kind);
     } on HouseholdFileRejectedException catch (rejected) {
-      error = rejected.error == 'upload_pace'
-          ? 'Wait before uploading more files'
-          : 'Upload rejected';
+      error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
       _queueUploadRetry(id, petId, mimeType, bytes, kind);
@@ -338,9 +336,7 @@ class HouseholdWebFileClient {
       error = null;
       _retry = null;
     } on HouseholdFileRejectedException catch (rejected) {
-      error = rejected.error == 'upload_pace'
-          ? 'Wait before uploading more files'
-          : 'Upload rejected';
+      error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
       _queueUploadRetry(id, petId, mimeType, bytes, kind);

@@ -60,10 +60,16 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
     if (response.statusCode == 429) {
       throw HouseholdFileRejectedException('upload_pace');
     }
-    if (response.statusCode == 403 ||
-        response.statusCode == 413 ||
-        response.statusCode == 415 ||
-        response.statusCode == 422) {
+    if (response.statusCode == 413) {
+      throw HouseholdFileRejectedException('file_too_large');
+    }
+    if (response.statusCode == 415) {
+      throw HouseholdFileRejectedException('unsupported_type');
+    }
+    if (response.statusCode == 422) {
+      throw HouseholdFileRejectedException('heic_conversion_failed');
+    }
+    if (response.statusCode == 403) {
       throw HouseholdFileRejectedException('upload_rejected');
     }
     throw StateError('upload_failed');
