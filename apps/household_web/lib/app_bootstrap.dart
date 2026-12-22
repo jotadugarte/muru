@@ -130,6 +130,14 @@ class HouseholdWebBootstrap {
     );
   }
 
+  /// Catalog file cap for browser store and upload. REQ-DOC-007
+  Future<void> applyCatalogLimits() async {
+    final bytes = await repo.localDocumentByteLimit();
+    docs.applyLimit(StorageBytes(bytes));
+    webFiles.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
+    assert(docs.limit.value == bytes, 'post: catalog limit');
+  }
+
   static Future<HouseholdId> _resolveHouseholdId({
     required HouseholdWebBootstrap prior,
     required AuthSession session,

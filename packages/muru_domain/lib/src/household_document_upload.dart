@@ -54,8 +54,14 @@ class HouseholdDocumentUpload {
     required this.maxFileSizeBytes,
     required this.heicConverter,
   });
-  final StorageBytes maxFileSizeBytes;
+  StorageBytes maxFileSizeBytes;
   final HeicConverter heicConverter;
+
+  void applyMaxFileSizeBytes(StorageBytes next) {
+    assert(next.value > 0, 'pre: maxFileSizeBytes');
+    maxFileSizeBytes = next;
+    assert(maxFileSizeBytes.value == next.value, 'post: cap applied');
+  }
 
   void assertFits(StorageBytes size) {
     if (size.value > maxFileSizeBytes.value) {

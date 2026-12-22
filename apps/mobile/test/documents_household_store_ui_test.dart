@@ -359,6 +359,142 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
+  test('offline Primer delete keeps the household file and lastDocId', () async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final controller = PrimerProductoController(
+      repo: CimientosRepository(db),
+      calendarPush: ExternalCalendarPushService(
+        google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
+        apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
+      ),
+      documentStore: store,
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await controller.addLocalDoc(sizeBytes: 20);
+    expect(api.remote, isNotEmpty);
+    files.online = false;
+    await controller.deleteHouseholdFile();
+    expect(api.remote, isNotEmpty);
+    expect(controller.lastDocId, isNotNull);
+    expect(store.allLocalDocuments(), isNotEmpty);
+  });
+
+  test('offline Salud delete keeps the health vault file', () async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final controller = SaludCompletaController(
+      repo: CimientosRepository(db),
+      documentStore: store,
+      roster: PetRoster(householdId: HouseholdId('h-sc'), maxActivePets: 4),
+      actor: ParticipantId('p-sc'),
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await controller.ensurePet(archived: false);
+    await controller.addHealthDoc();
+    expect(api.remote, isNotEmpty);
+    files.online = false;
+    await controller.deleteHealthDoc();
+    expect(api.remote, isNotEmpty);
+    expect(controller.healthVault(), isNotEmpty);
+  });
+
+  test('offline incident photo delete keeps the photo id', () async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final controller = IncidentsController(
+      repo: CimientosRepository(db),
+      roster: PetRoster(householdId: HouseholdId('h-inc'), maxActivePets: 4),
+      actor: ParticipantId('p-inc'),
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await controller.ensurePet(archived: false);
+    await controller.attachPhoto();
+    expect(api.remote, isNotEmpty);
+    files.online = false;
+    await controller.deletePhoto();
+    expect(api.remote, isNotEmpty);
+    expect(controller.photoDocumentId, isNotNull);
+  });
+
+  test('offline Documents delete keeps the household file', () async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final primer = PrimerProductoController(
+      repo: CimientosRepository(db),
+      calendarPush: ExternalCalendarPushService(
+        google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
+        apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
+      ),
+      documentStore: store,
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await primer.addLocalDoc(sizeBytes: 20);
+    final backup = DocumentBackupExportController(
+      documentStore: store,
+      actor: ParticipantId('p-pp'),
+      householdParticipants: [ParticipantId('p-pp')],
+      fileExists: (_) => false,
+      bytesForPath: (_) => const [],
+      share: (bytes, name) async => ShareOutcome.shared,
+      householdZip: HouseholdMobileZipExporter(files: files),
+      householdFiles: MobileHouseholdScreenFiles(files),
+      repo: CimientosRepository(db),
+    );
+    files.online = false;
+    await backup.deleteLastHouseholdFile();
+    expect(api.remote, isNotEmpty);
+    expect(store.allLocalDocuments(), isNotEmpty);
+  });
+
+  test('mobile main passes an API token and retries leftover uploads', () {
+    final src = File('lib/main.dart').readAsStringSync();
+    expect(src, contains('MURU_API_TOKEN'));
+    expect(src, contains('authToken'));
+    expect(src, contains('flushPending'));
+    expect(src, contains('uploadLeftovers'));
+  });
+
   test('mobile production HEIC converter yields JPEG', () async {
     final heic = await File('test/fixtures/tiny.heic').readAsBytes();
     final jpeg = await ProductionHeicConverter().toJpeg(heic);

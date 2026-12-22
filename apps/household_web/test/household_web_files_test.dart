@@ -25,6 +25,18 @@ void main() {
     expect(client.list(PetId('luna')).single.value, 'd1');
   });
 
+  test('refresh loads files uploaded on another device', () async {
+    await api.upload(
+      id: DocumentId('d-other'),
+      bytes: const [7, 7, 7],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+    );
+    await client.refreshListed();
+    expect(client.listedIds.map((id) => id.value), contains('d-other'));
+    expect(client.list(PetId('luna')).map((id) => id.value), contains('d-other'));
+  });
+
   test('open always downloads from the server; no durable browser copy',
       () async {
     api.remote['d1'] = const [4, 5, 6];

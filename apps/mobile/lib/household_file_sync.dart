@@ -1,5 +1,16 @@
 import 'package:muru_domain/muru_domain.dart';
 
+class HouseholdFileListing {
+  HouseholdFileListing({
+    required this.id,
+    required this.petId,
+    required this.mimeType,
+  });
+  final DocumentId id;
+  final PetId petId;
+  final MimeType mimeType;
+}
+
 abstract class HouseholdFileApi {
   Future<void> upload({
     required DocumentId id,
@@ -10,10 +21,13 @@ abstract class HouseholdFileApi {
   Future<List<int>> download(DocumentId id);
   Future<void> delete(DocumentId id);
   Future<bool> exists(DocumentId id);
+  Future<List<HouseholdFileListing>> list();
 }
 
 class FakeHouseholdFileApi implements HouseholdFileApi {
   final Map<String, List<int>> remote = {};
+  final Map<String, PetId> remotePets = {};
+  final Map<String, MimeType> remoteMimes = {};
   final List<String> deleted = [];
   final Map<String, int> uploadCount = {};
   bool failNextUpload = false;
@@ -31,6 +45,8 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
     }
     if (remote.containsKey(id.value)) return;
     remote[id.value] = List<int>.from(bytes);
+    remotePets[id.value] = petId ?? PetId('unknown');
+    remoteMimes[id.value] = mimeType;
     uploadCount[id.value] = (uploadCount[id.value] ?? 0) + 1;
   }
 
@@ -44,11 +60,32 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
   @override
   Future<void> delete(DocumentId id) async {
     remote.remove(id.value);
+    remotePets.remove(id.value);
+    remoteMimes.remove(id.value);
     deleted.add(id.value);
   }
 
   @override
   Future<bool> exists(DocumentId id) async => remote.containsKey(id.value);
+
+  @override
+  Future<List<HouseholdFileListing>> list() async {
+    final out = <HouseholdFileListing>[];
+    const max = 100000;
+    var n = 0;
+    for (final id in remote.keys) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(
+        HouseholdFileListing(
+          id: DocumentId(id),
+          petId: remotePets[id] ?? PetId('unknown'),
+          mimeType: remoteMimes[id] ?? MimeType.pdf,
+        ),
+      );
+    }
+    return out;
+  }
 }
 
 class _PendingUpload {

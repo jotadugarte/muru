@@ -74,6 +74,12 @@ class LocalDocumentStore {
   LocalDocumentStore({required StorageBytes limit}) : _maxFileSize = limit;
   StorageBytes _maxFileSize;
   StorageBytes get limit => _maxFileSize;
+
+  void applyLimit(StorageBytes limit) {
+    assert(limit.value > 0, 'pre: limit');
+    _maxFileSize = limit;
+    assert(_maxFileSize.value == limit.value, 'post: limit applied');
+  }
   final Map<String, LocalDocument> _docs = {};
   final Map<String, LocalDocument> _photos = {};
   static const int _maxDocs = 100000;

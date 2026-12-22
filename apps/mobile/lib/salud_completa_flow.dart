@@ -277,8 +277,6 @@ class SaludCompletaController {
     }
     final id = vault.first.id;
     assert(id.value.isNotEmpty, 'pre: id');
-    documentStore.delete(id);
-    await repo.deleteLocalDocumentMeta(id);
     final files = householdFiles;
     if (files != null) {
       final err = await files.deleteDocument(id);
@@ -287,6 +285,8 @@ class SaludCompletaController {
         return;
       }
     }
+    documentStore.delete(id);
+    await repo.deleteLocalDocumentMeta(id);
     status = 'health-doc-deleted';
     assert(healthVault().every((d) => d.id != id), 'post: deleted');
   }

@@ -7296,6 +7296,21 @@ class $LabResultRowsTable extends LabResultRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _attachmentMissingMeta = const VerificationMeta(
+    'attachmentMissing',
+  );
+  @override
+  late final GeneratedColumn<bool> attachmentMissing = GeneratedColumn<bool>(
+    'attachment_missing',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("attachment_missing" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _writtenAtMeta = const VerificationMeta(
     'writtenAt',
   );
@@ -7316,6 +7331,7 @@ class $LabResultRowsTable extends LabResultRows
     clinic,
     analytesJson,
     attachmentId,
+    attachmentMissing,
     writtenAt,
   ];
   @override
@@ -7385,6 +7401,15 @@ class $LabResultRowsTable extends LabResultRows
         ),
       );
     }
+    if (data.containsKey('attachment_missing')) {
+      context.handle(
+        _attachmentMissingMeta,
+        attachmentMissing.isAcceptableOrUnknown(
+          data['attachment_missing']!,
+          _attachmentMissingMeta,
+        ),
+      );
+    }
     if (data.containsKey('written_at')) {
       context.handle(
         _writtenAtMeta,
@@ -7430,6 +7455,10 @@ class $LabResultRowsTable extends LabResultRows
         DriftSqlType.string,
         data['${effectivePrefix}attachment_id'],
       ),
+      attachmentMissing: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}attachment_missing'],
+      )!,
       writtenAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}written_at'],
@@ -7451,6 +7480,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
   final String? clinic;
   final String analytesJson;
   final String? attachmentId;
+  final bool attachmentMissing;
   final DateTime writtenAt;
   const LabResultRow({
     required this.id,
@@ -7460,6 +7490,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     this.clinic,
     required this.analytesJson,
     this.attachmentId,
+    required this.attachmentMissing,
     required this.writtenAt,
   });
   @override
@@ -7476,6 +7507,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     if (!nullToAbsent || attachmentId != null) {
       map['attachment_id'] = Variable<String>(attachmentId);
     }
+    map['attachment_missing'] = Variable<bool>(attachmentMissing);
     map['written_at'] = Variable<DateTime>(writtenAt);
     return map;
   }
@@ -7493,6 +7525,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       attachmentId: attachmentId == null && nullToAbsent
           ? const Value.absent()
           : Value(attachmentId),
+      attachmentMissing: Value(attachmentMissing),
       writtenAt: Value(writtenAt),
     );
   }
@@ -7510,6 +7543,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       clinic: serializer.fromJson<String?>(json['clinic']),
       analytesJson: serializer.fromJson<String>(json['analytesJson']),
       attachmentId: serializer.fromJson<String?>(json['attachmentId']),
+      attachmentMissing: serializer.fromJson<bool>(json['attachmentMissing']),
       writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
     );
   }
@@ -7524,6 +7558,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       'clinic': serializer.toJson<String?>(clinic),
       'analytesJson': serializer.toJson<String>(analytesJson),
       'attachmentId': serializer.toJson<String?>(attachmentId),
+      'attachmentMissing': serializer.toJson<bool>(attachmentMissing),
       'writtenAt': serializer.toJson<DateTime>(writtenAt),
     };
   }
@@ -7536,6 +7571,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     Value<String?> clinic = const Value.absent(),
     String? analytesJson,
     Value<String?> attachmentId = const Value.absent(),
+    bool? attachmentMissing,
     DateTime? writtenAt,
   }) => LabResultRow(
     id: id ?? this.id,
@@ -7545,6 +7581,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     clinic: clinic.present ? clinic.value : this.clinic,
     analytesJson: analytesJson ?? this.analytesJson,
     attachmentId: attachmentId.present ? attachmentId.value : this.attachmentId,
+    attachmentMissing: attachmentMissing ?? this.attachmentMissing,
     writtenAt: writtenAt ?? this.writtenAt,
   );
   LabResultRow copyWithCompanion(LabResultRowsCompanion data) {
@@ -7562,6 +7599,9 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       attachmentId: data.attachmentId.present
           ? data.attachmentId.value
           : this.attachmentId,
+      attachmentMissing: data.attachmentMissing.present
+          ? data.attachmentMissing.value
+          : this.attachmentMissing,
       writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
     );
   }
@@ -7576,6 +7616,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
           ..write('clinic: $clinic, ')
           ..write('analytesJson: $analytesJson, ')
           ..write('attachmentId: $attachmentId, ')
+          ..write('attachmentMissing: $attachmentMissing, ')
           ..write('writtenAt: $writtenAt')
           ..write(')'))
         .toString();
@@ -7590,6 +7631,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     clinic,
     analytesJson,
     attachmentId,
+    attachmentMissing,
     writtenAt,
   );
   @override
@@ -7603,6 +7645,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
           other.clinic == this.clinic &&
           other.analytesJson == this.analytesJson &&
           other.attachmentId == this.attachmentId &&
+          other.attachmentMissing == this.attachmentMissing &&
           other.writtenAt == this.writtenAt);
 }
 
@@ -7614,6 +7657,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
   final Value<String?> clinic;
   final Value<String> analytesJson;
   final Value<String?> attachmentId;
+  final Value<bool> attachmentMissing;
   final Value<DateTime> writtenAt;
   final Value<int> rowid;
   const LabResultRowsCompanion({
@@ -7624,6 +7668,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     this.clinic = const Value.absent(),
     this.analytesJson = const Value.absent(),
     this.attachmentId = const Value.absent(),
+    this.attachmentMissing = const Value.absent(),
     this.writtenAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -7635,6 +7680,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     this.clinic = const Value.absent(),
     required String analytesJson,
     this.attachmentId = const Value.absent(),
+    this.attachmentMissing = const Value.absent(),
     required DateTime writtenAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -7651,6 +7697,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     Expression<String>? clinic,
     Expression<String>? analytesJson,
     Expression<String>? attachmentId,
+    Expression<bool>? attachmentMissing,
     Expression<DateTime>? writtenAt,
     Expression<int>? rowid,
   }) {
@@ -7662,6 +7709,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
       if (clinic != null) 'clinic': clinic,
       if (analytesJson != null) 'analytes_json': analytesJson,
       if (attachmentId != null) 'attachment_id': attachmentId,
+      if (attachmentMissing != null) 'attachment_missing': attachmentMissing,
       if (writtenAt != null) 'written_at': writtenAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -7675,6 +7723,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     Value<String?>? clinic,
     Value<String>? analytesJson,
     Value<String?>? attachmentId,
+    Value<bool>? attachmentMissing,
     Value<DateTime>? writtenAt,
     Value<int>? rowid,
   }) {
@@ -7686,6 +7735,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
       clinic: clinic ?? this.clinic,
       analytesJson: analytesJson ?? this.analytesJson,
       attachmentId: attachmentId ?? this.attachmentId,
+      attachmentMissing: attachmentMissing ?? this.attachmentMissing,
       writtenAt: writtenAt ?? this.writtenAt,
       rowid: rowid ?? this.rowid,
     );
@@ -7715,6 +7765,9 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     if (attachmentId.present) {
       map['attachment_id'] = Variable<String>(attachmentId.value);
     }
+    if (attachmentMissing.present) {
+      map['attachment_missing'] = Variable<bool>(attachmentMissing.value);
+    }
     if (writtenAt.present) {
       map['written_at'] = Variable<DateTime>(writtenAt.value);
     }
@@ -7734,6 +7787,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
           ..write('clinic: $clinic, ')
           ..write('analytesJson: $analytesJson, ')
           ..write('attachmentId: $attachmentId, ')
+          ..write('attachmentMissing: $attachmentMissing, ')
           ..write('writtenAt: $writtenAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -16111,6 +16165,7 @@ typedef $$LabResultRowsTableCreateCompanionBuilder =
       Value<String?> clinic,
       required String analytesJson,
       Value<String?> attachmentId,
+      Value<bool> attachmentMissing,
       required DateTime writtenAt,
       Value<int> rowid,
     });
@@ -16123,6 +16178,7 @@ typedef $$LabResultRowsTableUpdateCompanionBuilder =
       Value<String?> clinic,
       Value<String> analytesJson,
       Value<String?> attachmentId,
+      Value<bool> attachmentMissing,
       Value<DateTime> writtenAt,
       Value<int> rowid,
     });
@@ -16168,6 +16224,11 @@ class $$LabResultRowsTableFilterComposer
 
   ColumnFilters<String> get attachmentId => $composableBuilder(
     column: $table.attachmentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get attachmentMissing => $composableBuilder(
+    column: $table.attachmentMissing,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16221,6 +16282,11 @@ class $$LabResultRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get attachmentMissing => $composableBuilder(
+    column: $table.attachmentMissing,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
     column: $table.writtenAt,
     builder: (column) => ColumnOrderings(column),
@@ -16260,6 +16326,11 @@ class $$LabResultRowsTableAnnotationComposer
 
   GeneratedColumn<String> get attachmentId => $composableBuilder(
     column: $table.attachmentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get attachmentMissing => $composableBuilder(
+    column: $table.attachmentMissing,
     builder: (column) => column,
   );
 
@@ -16305,6 +16376,7 @@ class $$LabResultRowsTableTableManager
                 Value<String?> clinic = const Value.absent(),
                 Value<String> analytesJson = const Value.absent(),
                 Value<String?> attachmentId = const Value.absent(),
+                Value<bool> attachmentMissing = const Value.absent(),
                 Value<DateTime> writtenAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LabResultRowsCompanion(
@@ -16315,6 +16387,7 @@ class $$LabResultRowsTableTableManager
                 clinic: clinic,
                 analytesJson: analytesJson,
                 attachmentId: attachmentId,
+                attachmentMissing: attachmentMissing,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),
@@ -16327,6 +16400,7 @@ class $$LabResultRowsTableTableManager
                 Value<String?> clinic = const Value.absent(),
                 required String analytesJson,
                 Value<String?> attachmentId = const Value.absent(),
+                Value<bool> attachmentMissing = const Value.absent(),
                 required DateTime writtenAt,
                 Value<int> rowid = const Value.absent(),
               }) => LabResultRowsCompanion.insert(
@@ -16337,6 +16411,7 @@ class $$LabResultRowsTableTableManager
                 clinic: clinic,
                 analytesJson: analytesJson,
                 attachmentId: attachmentId,
+                attachmentMissing: attachmentMissing,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),

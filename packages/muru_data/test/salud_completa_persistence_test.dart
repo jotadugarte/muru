@@ -217,4 +217,28 @@ void main() {
     expect(item.linked.map((e) => e.value), containsAll(['e2', 'e3']));
     expect(item.writtenAt, planClock);
   });
+
+  test('deleting a household file marks the lab attachment missing after reload',
+      () async {
+    final db = MuruDatabase.memory();
+    final repo = CimientosRepository(db);
+    await repo.upsertPetProfile(_pet('pet1'), writtenAt: DateTime.utc(2026, 1, 1));
+    await repo.saveLabResult(
+      LabResult(
+        id: LabResultId('lab-miss'),
+        petId: PetId('pet1'),
+        title: 'CBC',
+        recordedAt: DateTime.utc(2026, 12, 3),
+        analytes: [
+          LabAnalyte(name: 'WBC', valueText: '9', unitText: 'k'),
+        ],
+        attachmentId: DocumentId('pdf1'),
+      ),
+    );
+    await repo.deleteLocalDocumentMeta(DocumentId('pdf1'));
+    final lab = (await repo.labResultsFor(PetId('pet1')))
+        .singleWhere((row) => row.id.value == 'lab-miss');
+    expect(lab.attachmentMissing, isTrue);
+    await db.close();
+  });
 }

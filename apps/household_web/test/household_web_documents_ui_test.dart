@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_household_web/app_bootstrap.dart';
 import 'package:muru_household_web/household_web_documents_home.dart';
@@ -13,6 +14,23 @@ import 'package:muru_mobile/salud_completa_flow.dart';
 
 /// REQ-WEB-001 / REQ-DOC-005 — household web screens use the household store
 void main() {
+  test('web bootstrap store and upload caps come from the plan catalog', () async {
+    final boot = HouseholdWebBootstrap();
+    addTearDown(boot.db.close);
+    await boot.repo.cachePlanCatalog([
+      CachedPlanTier(
+        tier: PlanTier.free,
+        maxSeats: 2,
+        maxFileSizeBytes: 40,
+        uploadPaceFiles: 5,
+        uploadPaceWindowMinutes: 10,
+      ),
+    ]);
+    await boot.applyCatalogLimits();
+    await boot.primer.addLocalDoc(sizeBytes: 41);
+    expect(boot.primer.status, isNot('doc-saved'));
+  });
+
   testWidgets(
     'web Primer add uploads and open downloads without a browser copy',
     (tester) async {
@@ -136,6 +154,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Confirm delete'), findsOneWidget);
       expect(api.remote, isNotEmpty);
+      await tester.tap(find.text('Confirm delete'));
+      await tester.pumpAndSettle();
+      expect(api.remote, isEmpty);
+    },
+  );
+
+  test('web Primer delete keeps the file when the browser is offline', () async {
+    final api = FakeHouseholdFileApi();
+    final boot = HouseholdWebBootstrap(fileApi: api);
+    addTearDown(boot.db.close);
+    await boot.primer.addLocalDoc(sizeBytes: 20);
+    expect(api.remote, isNotEmpty);
+    boot.webFiles.online = false;
+    await boot.primer.deleteHouseholdFile();
+    expect(api.remote, isNotEmpty);
+    expect(boot.primer.lastDocId, isNotNull);
+  });
+
+  testWidgets(
+    'web Documents delete works after a phone upload and reload',
+    (tester) async {
+      final api = FakeHouseholdFileApi();
+      await api.upload(
+        id: DocumentId('from-phone'),
+        bytes: const [1, 2, 3, 4],
+        mimeType: MimeType.pdf,
+        petId: PetId('luna'),
+      );
+      final boot = HouseholdWebBootstrap(fileApi: api);
+      addTearDown(boot.db.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HouseholdWebDocumentsHome(zip: boot.zip, files: boot.webFiles),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete household file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm delete'), findsOneWidget);
       await tester.tap(find.text('Confirm delete'));
       await tester.pumpAndSettle();
       expect(api.remote, isEmpty);

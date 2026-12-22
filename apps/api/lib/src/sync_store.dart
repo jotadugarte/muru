@@ -205,6 +205,23 @@ RETURNING entity_id
     return PullResult(rows: rows, serverRevision: _revisionSeq);
   }
 
+  Future<bool> isPetArchived(String petId) async {
+    assert(petId.trim().isNotEmpty, 'pre: petId');
+    final result = await _conn.execute(
+      Sql.named(
+        'SELECT payload FROM sync_rows '
+        "WHERE entity_type = 'pet' AND entity_id = @id",
+      ),
+      parameters: {'id': petId},
+    );
+    if (result.isEmpty) return false;
+    final payload = result.first[0];
+    final map = payload is Map
+        ? Map<String, Object?>.from(payload)
+        : Map<String, Object?>.from(jsonDecode(payload as String) as Map);
+    return map['archived'] == true;
+  }
+
   Future<PlanCatalog> catalog() => planCatalog.readCatalog();
 
   Future<void> close() => _conn.close();

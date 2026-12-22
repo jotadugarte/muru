@@ -314,6 +314,11 @@ class HouseholdAuthMemory {
     assert(_householdPlanTiers[householdId.value] == tier, 'post: tier stored');
   }
 
+  PlanTier planTierFor(HouseholdId householdId) {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    return _householdPlanTiers[householdId.value] ?? PlanTier.free;
+  }
+
   int maxSeatsFor(HouseholdId householdId) {
     final tier = _householdPlanTiers[householdId.value] ?? PlanTier.free;
     final tiers = _catalogProvider().tiers;

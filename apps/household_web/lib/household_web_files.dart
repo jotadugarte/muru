@@ -57,6 +57,23 @@ class HouseholdWebFileClient {
 
   List<DocumentId> get listedIds => [for (final row in _listed) row.id];
 
+  Future<void> refreshListed() async {
+    if (!online) {
+      error = 'List requires internet';
+      return;
+    }
+    final rows = await api.list();
+    _listed.clear();
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      rememberListed(row.id, row.petId, mimeType: row.mimeType);
+    }
+    error = null;
+  }
+
   PetId? petOf(DocumentId id) {
     const max = 100000;
     var n = 0;

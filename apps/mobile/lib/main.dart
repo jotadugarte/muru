@@ -12,6 +12,7 @@ import 'package:muru_mobile/production_heic_converter.dart';
 import 'package:muru_sync/muru_sync.dart';
 
 const String kMuruApiBase = String.fromEnvironment('MURU_API_BASE');
+const String kMuruApiToken = String.fromEnvironment('MURU_API_TOKEN');
 
 /// App entry: Primer producto + Documents/Settings backup-export (Pending #7).
 Future<void> main() async {
@@ -27,7 +28,7 @@ Future<void> main() async {
   const apiBase = kMuruApiBase;
   final fileApi = apiBase.trim().isEmpty
       ? FakeHouseholdFileApi()
-      : HttpHouseholdFileApi(baseUrl: apiBase);
+      : HttpHouseholdFileApi(baseUrl: apiBase, authToken: kMuruApiToken);
   final fileClient = HouseholdFileMobileClient(
     api: fileApi,
     store: documentStore,
@@ -36,6 +37,8 @@ Future<void> main() async {
       heicConverter: ProductionHeicConverter(),
     ),
   );
+  await fileClient.flushPending();
+  await fileClient.uploadLeftovers();
   final householdFiles = MobileHouseholdScreenFiles(fileClient);
   final primer = PrimerProductoController(
     repo: repo,

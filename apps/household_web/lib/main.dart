@@ -28,6 +28,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final boot = HouseholdWebBootstrap();
   await boot.sync.syncPlanCatalog();
+  await boot.applyCatalogLimits();
   final launch = parseHouseholdWebLaunchUri(Uri.base);
   runApp(
     HouseholdWebApp(
@@ -64,6 +65,7 @@ class _HouseholdWebAppState extends State<HouseholdWebApp> {
       prior: _boot,
       session: session,
     );
+    await rebound.applyCatalogLimits();
     if (!mounted) return;
     setState(() {
       _boot = rebound;

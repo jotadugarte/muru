@@ -33,20 +33,25 @@ Future<HouseholdFileHandlers> householdFileHandlers(
     objects: FileObjectStore(Directory(dir)),
     heicConverter: ProductionHeicConverter(),
     metaStore: store.householdFiles,
+    syncStore: store,
   );
   _handlers = created;
   return created;
 }
 
 Future<Response> onRequest(RequestContext context) async {
-  if (context.request.method != HttpMethod.post) {
-    return Response(statusCode: HttpStatus.methodNotAllowed);
-  }
   final auth = context.read<HouseholdAuthMemory>();
   final handlers = await householdFileHandlers(auth);
   final header = context.request.headers['authorization'] ?? '';
   final token =
       header.startsWith('Bearer ') ? header.substring('Bearer '.length) : null;
+  if (context.request.method == HttpMethod.get) {
+    final listed = await handlers.list(bearerToken: token);
+    return Response.json(statusCode: listed.status, body: listed.body);
+  }
+  if (context.request.method != HttpMethod.post) {
+    return Response(statusCode: HttpStatus.methodNotAllowed);
+  }
   final body = await context.request.json() as Map<String, dynamic>;
   final raw = body['bytesBase64'] as String? ?? '';
   final bytes = raw.isEmpty ? <int>[] : base64Decode(raw);

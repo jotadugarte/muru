@@ -215,17 +215,16 @@ class PrimerProductoController {
       return;
     }
     assert(id.value.isNotEmpty, 'pre: id');
-    documentStore.delete(id);
-    await repo.deleteLocalDocumentMeta(id);
     final files = householdFiles;
     if (files != null) {
       final err = await files.deleteDocument(id);
       if (err != null) {
         status = err;
-        lastDocId = null;
         return;
       }
     }
+    documentStore.delete(id);
+    await repo.deleteLocalDocumentMeta(id);
     lastDocId = null;
     status = 'doc-deleted';
     assert(lastDocId == null, 'post: deleted');

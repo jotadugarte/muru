@@ -8,10 +8,12 @@ class HouseholdFileMeta {
     required this.householdId,
     required this.mimeType,
     required this.sizeBytes,
+    this.petId = '',
   });
   final HouseholdId householdId;
   final MimeType mimeType;
   final int sizeBytes;
+  final String petId;
 }
 
 /// Postgres metadata and household keys. Bytes stay in the object store.
@@ -38,9 +40,19 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
   document_id TEXT PRIMARY KEY,
   household_id TEXT NOT NULL,
   mime_type TEXT NOT NULL,
-  size_bytes INT NOT NULL
+  size_bytes INT NOT NULL,
+  pet_id TEXT NOT NULL DEFAULT ''
 )
 ''');
+    final petCol = await _conn.execute(
+      "SELECT column_name FROM information_schema.columns "
+      "WHERE table_name = 'household_file_meta' AND column_name = 'pet_id'",
+    );
+    if (petCol.isEmpty) {
+      await _conn.execute(
+        "ALTER TABLE household_file_meta ADD COLUMN pet_id TEXT NOT NULL DEFAULT ''",
+      );
+    }
   }
 
   Future<void> resetForTests() async {
@@ -81,7 +93,7 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
     assert(documentId.isNotEmpty, 'pre: documentId');
     final rows = await _conn.execute(
       Sql.named(
-        'SELECT household_id, mime_type, size_bytes FROM household_file_meta '
+        'SELECT household_id, mime_type, size_bytes, pet_id FROM household_file_meta '
         'WHERE document_id = @id',
       ),
       parameters: {'id': documentId},
@@ -91,7 +103,33 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
       householdId: HouseholdId(rows.first[0]! as String),
       mimeType: MimeType.fromWire(rows.first[1]! as String),
       sizeBytes: rows.first[2]! as int,
+      petId: '${rows.first[3] ?? ''}',
     );
+  }
+
+  Future<List<({String documentId, HouseholdFileMeta meta})>> listForHousehold(
+    HouseholdId householdId,
+  ) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final rows = await _conn.execute(
+      Sql.named(
+        'SELECT document_id, household_id, mime_type, size_bytes, pet_id '
+        'FROM household_file_meta WHERE household_id = @hh',
+      ),
+      parameters: {'hh': householdId.value},
+    );
+    return [
+      for (final row in rows)
+        (
+          documentId: row[0]! as String,
+          meta: HouseholdFileMeta(
+            householdId: HouseholdId(row[1]! as String),
+            mimeType: MimeType.fromWire(row[2]! as String),
+            sizeBytes: row[3]! as int,
+            petId: '${row[4] ?? ''}',
+          ),
+        ),
+    ];
   }
 
   Future<void> saveMeta({
@@ -102,8 +140,8 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
     await _conn.execute(
       Sql.named(
         'INSERT INTO household_file_meta '
-        '(document_id, household_id, mime_type, size_bytes) '
-        'VALUES (@id, @hh, @mime, @size) '
+        '(document_id, household_id, mime_type, size_bytes, pet_id) '
+        'VALUES (@id, @hh, @mime, @size, @pet) '
         'ON CONFLICT (document_id) DO NOTHING',
       ),
       parameters: {
@@ -111,6 +149,7 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
         'hh': meta.householdId.value,
         'mime': meta.mimeType.name,
         'size': meta.sizeBytes,
+        'pet': meta.petId,
       },
     );
   }

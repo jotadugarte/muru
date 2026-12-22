@@ -224,16 +224,15 @@ class IncidentsController {
       return;
     }
     assert(id.value.isNotEmpty, 'pre: id');
-    await repo.deleteLocalDocumentMeta(id);
     final files = householdFiles;
     if (files != null) {
       final err = await files.deleteDocument(id);
       if (err != null) {
         status = err;
-        photoDocumentId = null;
         return;
       }
     }
+    await repo.deleteLocalDocumentMeta(id);
     photoDocumentId = null;
     status = 'photo-deleted';
     assert(photoDocumentId == null, 'post: photo gone');

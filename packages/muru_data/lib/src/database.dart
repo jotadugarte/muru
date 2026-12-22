@@ -39,7 +39,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(openConnection());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -59,6 +59,7 @@ class MuruDatabase extends _$MuruDatabase {
     if (from < 8) await _upgradeToV8(m);
     if (from < 9) await _upgradeToV9();
     if (from < 10) await _upgradeToV10(m);
+    if (from < 11) await _upgradeToV11(m);
   }
 
   Future<void> _upgradeToV2(Migrator m) async {
@@ -143,5 +144,9 @@ class MuruDatabase extends _$MuruDatabase {
       planCatalogCache,
       planCatalogCache.uploadPaceWindowMinutes,
     );
+  }
+
+  Future<void> _upgradeToV11(Migrator m) async {
+    await m.addColumn(labResultRows, labResultRows.attachmentMissing);
   }
 }

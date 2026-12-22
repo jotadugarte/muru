@@ -20,6 +20,7 @@ class HouseholdWebZipExporter {
       error = 'ZIP requires internet';
       return null;
     }
+    await files.refreshListed();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final bytesByPath = <String, List<int>>{};
     final ids = files.listedIds;

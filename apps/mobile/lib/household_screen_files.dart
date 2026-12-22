@@ -66,8 +66,13 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
   @override
   Future<String?> deleteDocument(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
+    if (!client.online) {
+      client.warning = 'Delete requires internet';
+      return client.warning;
+    }
     await client.delete(id);
+    if (client.warning != null) return client.warning;
     assert(client.localBytes(id) == null, 'post: local copy gone');
-    return client.warning;
+    return null;
   }
 }

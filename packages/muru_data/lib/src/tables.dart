@@ -182,6 +182,7 @@ class LabResultRows extends Table {
   TextColumn get clinic => text().nullable()();
   TextColumn get analytesJson => text()();
   TextColumn get attachmentId => text().nullable()();
+  BoolColumn get attachmentMissing => boolean().withDefault(const Constant(false))();
   DateTimeColumn get writtenAt => dateTime()();
 
   @override

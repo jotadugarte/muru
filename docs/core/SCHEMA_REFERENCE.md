@@ -4,7 +4,7 @@
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)  
 **Household file store:** private object/file store beside the API (ADR-0003). Postgres holds metadata and household keys, never file bytes.
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth); version **9** adds unique `users.email`; version **10** adds plan-catalog cache columns `maxFileSizeBytes`, `uploadPaceFiles`, and `uploadPaceWindowMinutes`.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth); version **9** adds unique `users.email`; version **10** adds plan-catalog cache columns `maxFileSizeBytes`, `uploadPaceFiles`, and `uploadPaceWindowMinutes`; version **11** adds `lab_result_rows.attachmentMissing`.
 
 ## users
 | Column | Type | Notes |
@@ -77,7 +77,7 @@ Dated weight samples (`value`, `unit`, `recordedAt`, `writtenAt`) per pet (REQ-S
 Human-authored notes with label wire `note`\|`diagnosis_record`\|`procedure`, required `authorId`, optional calendar/lab links (REQ-SAL-004). Sync entity `clinical_note`.
 
 ## lab_result_rows
-Lab header + `analytesJson` (name/value/unit text rows); optional clinic and health-doc `attachmentId` (REQ-SAL-005). Sync entity `lab_result`. App never interprets high/low.
+Lab header + `analytesJson` (name/value/unit text rows); optional clinic and health-doc `attachmentId` (REQ-SAL-005). `attachmentMissing` records that the linked household file was deleted (schema v11). Sync entity `lab_result`. App never interprets high/low.
 
 ## treatment_plan_rows
 Durable vet-ordered plans (`instructions`, start/end, status) with `linkedEventIdsJson` (REQ-SAL-006). Sync entity `treatment_plan`. Link-only updates preserve `writtenAt`.
@@ -112,7 +112,7 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 | featuresJson | text | JSON map of closed keys `ai` / `plusPermissions` (REQ-PLAN-003); no `pets` stub |
 | cachedAt | datetime | Last successful catalog sync |
 
-**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001/004). Household file max size, upload pace, and feature soft-gates come from this cache, not UI hard-codes. Missing keyed flag ⇒ false; Salud/Incidents stay unkeyed. Schema v10 persists the three household-file catalog columns.
+**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001/004). Household file max size, upload pace, and feature soft-gates come from this cache, not UI hard-codes. Missing keyed flag ⇒ false; Salud/Incidents stay unkeyed. Schema v10 persists the three household-file catalog columns. Schema v11 persists lab `attachmentMissing`.
 
 ## PostgreSQL sync (API)
 - `sync_rows(entity_type, entity_id, payload jsonb, written_at, revision)` PK `(entity_type, entity_id)`
@@ -125,7 +125,7 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 ## PostgreSQL plan catalog + AdminUser (API)
 - `plan_tiers(id, max_seats, max_local_document_bytes, max_pets, features jsonb, updated_by, updated_at, max_file_size_bytes, upload_pace_files, upload_pace_window_minutes)` — mutable O4=B catalog; seeded from former hard-coded defaults (REQ-PLAN-002, REQ-DOC-007)
 - `household_file_keys(household_id PK, secret_bytes BYTEA)` — automatic household encryption key; included in DB backup (REQ-DOC-008, OS-FC-9=A)
-- `household_file_meta(document_id PK, household_id, mime_type, size_bytes)` — stored-file metadata after a successful upload; first DocumentId wins. No file-byte column.
+- `household_file_meta(document_id PK, household_id, mime_type, size_bytes, pet_id)` — stored-file metadata after a successful upload; first DocumentId wins. No file-byte column. Members list household files with `GET /household/files`.
 - Private object/file store beside the API holds encrypted bytes keyed by `householdId/documentId`. No public URL. Delete removes the object (ADR-0003).
 - `admin_users(id, email UNIQUE, password_hash, created_at)` — ops operators; passwords salted SHA-256 iterated hashes (REQ-ADMIN-001)
 - `admin_sessions(token, admin_user_id FK, created_at)` — bearer tokens for admin write routes

@@ -46,6 +46,29 @@ void main() {
     expect(archive.files.any((f) => f.name.contains('d1')), isTrue);
   });
 
+  test('web ZIP packs a file uploaded on another device after reload', () async {
+    final api = FakeHouseholdFileApi();
+    await api.upload(
+      id: DocumentId('d-phone'),
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+    );
+    final files = HouseholdWebFileClient(
+      api: api,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: FakeHeicConverter(jpegBytes: const [1, 2, 3]),
+      ),
+    );
+    files.online = true;
+    final exporter = HouseholdWebZipExporter(files: files, api: api);
+    final zip = await exporter.exportHousehold();
+    expect(zip, isNotNull);
+    final archive = ZipDecoder().decodeBytes(zip!);
+    expect(archive.files.any((f) => f.name.contains('d-phone')), isTrue);
+  });
+
   test('web copy says files live in Müru and are encrypted', () {
     expect(
       BrowserLocalDocumentStore.guidance.toLowerCase(),

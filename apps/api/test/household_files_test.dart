@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:muru_api/muru_api.dart';
 import 'package:muru_domain/muru_domain.dart';
@@ -32,6 +33,7 @@ void main() {
       objects: objects,
       heicConverter: FakeHeicConverter(jpegBytes: utf8.encode('jpeg-bytes')),
       metaStore: store.householdFiles,
+      syncStore: store,
     );
   });
 
@@ -44,6 +46,28 @@ void main() {
     expect(reg.status, 200);
     return reg.body;
   }
+
+  test('_storeNew stays within the 60-line function limit', () {
+    final src = File('lib/src/household_files.dart').readAsStringSync();
+    final start = src.indexOf('Future<({int status, Map<String, Object?> body, List<int>? bytes})> _storeNew');
+    expect(start, greaterThan(0));
+    final brace = src.indexOf('{', start);
+    var depth = 0;
+    var end = brace;
+    for (var i = brace; i < src.length; i++) {
+      if (src[i] == '{') depth++;
+      if (src[i] == '}') {
+        depth--;
+        if (depth == 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    final body = src.substring(start, end + 1);
+    final lines = body.split('\n').length;
+    expect(lines, lessThanOrEqualTo(60));
+  });
 
   test('HTTPS session required; missing session denied', () async {
     final denied = await files.upload(
@@ -246,15 +270,37 @@ void main() {
   test('archived pet rejects upload; first DocumentId wins', () async {
     final a = await register('maria@muru.app');
     final token = a['token'] as String;
+    await store.push(
+      rows: [
+        SyncRow(
+          entityType: 'pet',
+          entityId: 'luna',
+          payload: {'name': 'Luna', 'archived': true},
+          writtenAt: DateTime.utc(2026, 12, 1),
+          revision: 1,
+        ),
+      ],
+    );
     final archived = await files.upload(
       bearerToken: token,
       documentId: 'arch',
       petId: 'luna',
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-a'),
-      archived: true,
+      archived: false,
     );
     expect(archived.status, 403);
+    await store.push(
+      rows: [
+        SyncRow(
+          entityType: 'pet',
+          entityId: 'luna',
+          payload: {'name': 'Luna', 'archived': false},
+          writtenAt: DateTime.utc(2026, 12, 2),
+          revision: 2,
+        ),
+      ],
+    );
     final first = await files.upload(
       bearerToken: token,
       documentId: 'same',
@@ -320,5 +366,146 @@ void main() {
     final names = blob.map((r) => '${r[0]}').toList();
     expect(names, isNot(contains('bytes')));
     expect(names, isNot(contains('ciphertext')));
+  });
+
+  test('archived pet rejects upload even if the client omits archived', () async {
+    final a = await register('arch-omit@muru.app');
+    final token = a['token'] as String;
+    await store.push(
+      rows: [
+        SyncRow(
+          entityType: 'pet',
+          entityId: 'luna',
+          payload: {'name': 'Luna', 'archived': true},
+          writtenAt: DateTime.utc(2026, 12, 1),
+          revision: 1,
+        ),
+      ],
+    );
+    final archived = await files.upload(
+      bearerToken: token,
+      documentId: 'arch-omit',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-a'),
+      archived: false,
+    );
+    expect(archived.status, 403);
+    expect(archived.body['error'], 'archived_pet');
+    expect(await objects.get(
+      ObjectKey.forDocument(
+        householdId: HouseholdId(a['householdId'] as String),
+        documentId: DocumentId('arch-omit'),
+      ),
+    ), isNull);
+  });
+
+  test('archived pet rejects delete', () async {
+    final a = await register('arch-del@muru.app');
+    final token = a['token'] as String;
+    final up = await files.upload(
+      bearerToken: token,
+      documentId: 'keep-arch',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-keep'),
+      archived: false,
+    );
+    expect(up.status, 200);
+    await store.push(
+      rows: [
+        SyncRow(
+          entityType: 'pet',
+          entityId: 'luna',
+          payload: {'name': 'Luna', 'archived': true},
+          writtenAt: DateTime.utc(2026, 12, 2),
+          revision: 1,
+        ),
+      ],
+    );
+    final deleted = await files.delete(
+      bearerToken: token,
+      documentId: 'keep-arch',
+    );
+    expect(deleted.status, 403);
+    final dl = await files.download(
+      bearerToken: token,
+      documentId: 'keep-arch',
+    );
+    expect(dl.status, 200);
+  });
+
+  test('empty documentId or petId returns 400', () async {
+    final a = await register('empty-id@muru.app');
+    final token = a['token'] as String;
+    final emptyDoc = await files.upload(
+      bearerToken: token,
+      documentId: '',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-a'),
+      archived: false,
+    );
+    expect(emptyDoc.status, 400);
+    final emptyPet = await files.upload(
+      bearerToken: token,
+      documentId: 'ok-id',
+      petId: '  ',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-a'),
+      archived: false,
+    );
+    expect(emptyPet.status, 400);
+  });
+
+  test('member lists household files uploaded earlier', () async {
+    final a = await register('list@muru.app');
+    final token = a['token'] as String;
+    final up = await files.upload(
+      bearerToken: token,
+      documentId: 'listed-1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-list'),
+      archived: false,
+    );
+    expect(up.status, 200);
+    final listed = await files.list(bearerToken: token);
+    expect(listed.status, 200);
+    final rows = listed.body['files'] as List<Object?>;
+    expect(rows, isNotEmpty);
+    expect(
+      rows.any((row) => (row as Map)['documentId'] == 'listed-1'),
+      isTrue,
+    );
+  });
+
+  test('family household uses the family file cap, not free', () async {
+    final a = await register('family-cap@muru.app');
+    final token = a['token'] as String;
+    auth.assignPlanTier(
+      HouseholdId(a['householdId'] as String),
+      PlanTier.family,
+    );
+    await store.planCatalog.updateTier(
+      id: 'family',
+      maxSeats: 6,
+      maxLocalDocumentBytes: 5 * 1024 * 1024,
+      maxPets: 8,
+      maxFileSizeBytes: 40,
+      uploadPaceFiles: 20,
+      uploadPaceWindowMinutes: 10,
+      features: const {'ai': false, 'plusPermissions': false},
+      updatedBy: 'adm',
+    );
+    final over = await files.upload(
+      bearerToken: token,
+      documentId: 'fam-over',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: List<int>.filled(41, 1),
+      archived: false,
+    );
+    expect(over.status, 413);
   });
 }

@@ -90,4 +90,33 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
       return false;
     }
   }
+
+  @override
+  Future<List<HouseholdFileListing>> list() async {
+    final response = await _client.get(
+      _uri('/household/files'),
+      headers: _headers,
+    );
+    if (response.statusCode != 200) {
+      throw StateError('list_failed');
+    }
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final raw = body['files'] as List<dynamic>? ?? const [];
+    final out = <HouseholdFileListing>[];
+    const max = 100000;
+    var n = 0;
+    for (final item in raw) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      final row = Map<String, dynamic>.from(item as Map);
+      out.add(
+        HouseholdFileListing(
+          id: DocumentId('${row['documentId'] ?? ''}'),
+          petId: PetId('${row['petId'] ?? 'unknown'}'),
+          mimeType: MimeType.fromWire('${row['mimeType'] ?? 'pdf'}'),
+        ),
+      );
+    }
+    return out;
+  }
 }

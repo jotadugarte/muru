@@ -746,12 +746,25 @@ class CimientosRepository {
     assert(id.value.isNotEmpty, 'pre: id');
     await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
         .go();
+    await _markLabAttachmentsMissing(id);
     assert(
       (await (db.select(db.localDocumentRows)
                 ..where((t) => t.id.equals(id.value)))
               .get())
           .isEmpty,
       'post: meta deleted',
+    );
+  }
+
+  Future<void> _markLabAttachmentsMissing(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    await (db.update(db.labResultRows)
+          ..where((t) => t.attachmentId.equals(id.value)))
+        .write(
+      const LabResultRowsCompanion(
+        attachmentId: Value(null),
+        attachmentMissing: Value(true),
+      ),
     );
   }
 
@@ -1373,6 +1386,7 @@ class CimientosRepository {
       clinic: Value(lab.clinic),
       analytesJson: jsonEncode(analytes),
       attachmentId: Value(lab.attachmentId?.value),
+      attachmentMissing: Value(lab.attachmentMissing),
       writtenAt: at,
     );
     await db.into(db.labResultRows).insert(
@@ -1426,6 +1440,7 @@ class CimientosRepository {
       analytes: analytes,
       attachmentId:
           row.attachmentId == null ? null : DocumentId(row.attachmentId!),
+      attachmentMissing: row.attachmentMissing,
     );
   }
 

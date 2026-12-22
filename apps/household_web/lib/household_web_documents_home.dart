@@ -19,7 +19,22 @@ class HouseholdWebDocumentsHome extends StatefulWidget {
 class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
   String? status;
 
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final client = widget.files;
+    if (client == null) return;
+    await client.refreshListed();
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> _export() async {
+    await widget.files?.refreshListed();
     final bytes = await widget.zip.exportHousehold();
     setState(() {
       if (bytes == null) {
@@ -33,6 +48,7 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
 
   Future<void> _delete() async {
     final client = widget.files;
+    if (client != null) await client.refreshListed();
     if (client == null || client.listedIds.isEmpty) {
       setState(() => status = 'need-doc');
       return;
