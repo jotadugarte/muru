@@ -1,0 +1,125 @@
+import 'dart:typed_data';
+
+import 'package:muru_domain/muru_domain.dart';
+import 'package:postgres/postgres.dart';
+
+class HouseholdFileMeta {
+  HouseholdFileMeta({
+    required this.householdId,
+    required this.mimeType,
+    required this.sizeBytes,
+  });
+  final HouseholdId householdId;
+  final MimeType mimeType;
+  final int sizeBytes;
+}
+
+/// Postgres metadata and household keys. Bytes stay in the object store.
+/// REQ-DOC-005 / REQ-DOC-008
+class HouseholdFileMetaStore {
+  HouseholdFileMetaStore._(this._conn);
+  final Connection _conn;
+
+  static Future<HouseholdFileMetaStore> attach(Connection conn) async {
+    final store = HouseholdFileMetaStore._(conn);
+    await store._ensureSchema();
+    return store;
+  }
+
+  Future<void> _ensureSchema() async {
+    await _conn.execute('''
+CREATE TABLE IF NOT EXISTS household_file_keys (
+  household_id TEXT PRIMARY KEY,
+  secret_bytes BYTEA NOT NULL
+)
+''');
+    await _conn.execute('''
+CREATE TABLE IF NOT EXISTS household_file_meta (
+  document_id TEXT PRIMARY KEY,
+  household_id TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  size_bytes INT NOT NULL
+)
+''');
+  }
+
+  Future<void> resetForTests() async {
+    await _conn.execute('TRUNCATE household_file_meta');
+    await _conn.execute('TRUNCATE household_file_keys');
+  }
+
+  Future<HouseholdFileKey?> readKey(HouseholdId householdId) async {
+    final rows = await _conn.execute(
+      Sql.named(
+        'SELECT secret_bytes FROM household_file_keys WHERE household_id = @id',
+      ),
+      parameters: {'id': householdId.value},
+    );
+    if (rows.isEmpty) return null;
+    final raw = rows.first[0];
+    final bytes = raw is Uint8List
+        ? raw
+        : Uint8List.fromList(List<int>.from(raw as List));
+    return HouseholdFileKey(householdId: householdId, secretBytes: bytes);
+  }
+
+  Future<void> saveKey(HouseholdFileKey key) async {
+    assert(key.secretBytes.length == 32, 'pre: key length');
+    await _conn.execute(
+      Sql.named(
+        'INSERT INTO household_file_keys (household_id, secret_bytes) '
+        'VALUES (@id, @secret) ON CONFLICT (household_id) DO NOTHING',
+      ),
+      parameters: {
+        'id': key.householdId.value,
+        'secret': TypedValue(Type.byteArray, Uint8List.fromList(key.secretBytes)),
+      },
+    );
+  }
+
+  Future<HouseholdFileMeta?> readMeta(String documentId) async {
+    assert(documentId.isNotEmpty, 'pre: documentId');
+    final rows = await _conn.execute(
+      Sql.named(
+        'SELECT household_id, mime_type, size_bytes FROM household_file_meta '
+        'WHERE document_id = @id',
+      ),
+      parameters: {'id': documentId},
+    );
+    if (rows.isEmpty) return null;
+    return HouseholdFileMeta(
+      householdId: HouseholdId(rows.first[0]! as String),
+      mimeType: MimeType.fromWire(rows.first[1]! as String),
+      sizeBytes: rows.first[2]! as int,
+    );
+  }
+
+  Future<void> saveMeta({
+    required String documentId,
+    required HouseholdFileMeta meta,
+  }) async {
+    assert(documentId.isNotEmpty, 'pre: documentId');
+    await _conn.execute(
+      Sql.named(
+        'INSERT INTO household_file_meta '
+        '(document_id, household_id, mime_type, size_bytes) '
+        'VALUES (@id, @hh, @mime, @size) '
+        'ON CONFLICT (document_id) DO NOTHING',
+      ),
+      parameters: {
+        'id': documentId,
+        'hh': meta.householdId.value,
+        'mime': meta.mimeType.name,
+        'size': meta.sizeBytes,
+      },
+    );
+  }
+
+  Future<void> deleteMeta(String documentId) async {
+    assert(documentId.isNotEmpty, 'pre: documentId');
+    await _conn.execute(
+      Sql.named('DELETE FROM household_file_meta WHERE document_id = @id'),
+      parameters: {'id': documentId},
+    );
+  }
+}

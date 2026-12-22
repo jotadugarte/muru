@@ -235,6 +235,12 @@ class PlanCatalogCache extends Table {
   IntColumn get maxPets => integer().withDefault(const Constant(2))();
   TextColumn get featuresJson =>
       text().withDefault(const Constant('{}'))();
+  IntColumn get maxFileSizeBytes =>
+      integer().withDefault(const Constant(10485760))();
+  IntColumn get uploadPaceFiles =>
+      integer().withDefault(const Constant(20))();
+  IntColumn get uploadPaceWindowMinutes =>
+      integer().withDefault(const Constant(10))();
   DateTimeColumn get cachedAt => dateTime()();
 
   @override

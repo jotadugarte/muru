@@ -808,6 +808,9 @@ class CimientosRepository {
                 maxLocalDocumentBytes: Value(t.maxLocalDocumentBytes),
                 maxPets: Value(t.maxPets),
                 featuresJson: Value(jsonEncode(t.features)),
+                maxFileSizeBytes: Value(t.maxFileSizeBytes),
+                uploadPaceFiles: Value(t.uploadPaceFiles),
+                uploadPaceWindowMinutes: Value(t.uploadPaceWindowMinutes),
                 cachedAt: now,
               ),
             );
@@ -824,6 +827,9 @@ class CimientosRepository {
           maxSeats: row.maxSeats,
           maxLocalDocumentBytes: row.maxLocalDocumentBytes,
           maxPets: row.maxPets,
+          maxFileSizeBytes: row.maxFileSizeBytes,
+          uploadPaceFiles: row.uploadPaceFiles,
+          uploadPaceWindowMinutes: row.uploadPaceWindowMinutes,
           features: _decodeFeatures(row.featuresJson),
         ),
     ];

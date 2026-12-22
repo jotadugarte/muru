@@ -32,6 +32,7 @@ Future<HouseholdFileHandlers> householdFileHandlers(
     catalog: store.planCatalog,
     objects: FileObjectStore(Directory(dir)),
     heicConverter: FailingHeicConverter(),
+    metaStore: store.householdFiles,
   );
   _handlers = created;
   return created;

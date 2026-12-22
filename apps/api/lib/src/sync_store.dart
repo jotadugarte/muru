@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:postgres/postgres.dart';
 
 import 'admin_auth.dart';
+import 'household_file_meta_store.dart';
 import 'plan_catalog.dart';
 import 'plan_catalog_store.dart';
 
@@ -59,6 +60,7 @@ class SyncStore {
   int _revisionSeq = 0;
   late final PlanCatalogStore planCatalog;
   late final AdminAuthStore adminAuth;
+  late final HouseholdFileMetaStore householdFiles;
 
   static Future<SyncStore> connect({
     required String endpoint,
@@ -82,6 +84,7 @@ class SyncStore {
     await store._ensureSchema();
     store.planCatalog = await PlanCatalogStore.attach(conn);
     store.adminAuth = await AdminAuthStore.attach(conn);
+    store.householdFiles = await HouseholdFileMetaStore.attach(conn);
     // RISK-BOOTSTRAP / REQ-ADMIN-001 — never fail attach if seed fails.
     try {
       await store.adminAuth.bootstrapFromEnv(
@@ -127,6 +130,12 @@ ON CONFLICT (id) DO NOTHING
     _revisionSeq = 0;
     await adminAuth.resetForTests();
     await planCatalog.resetForTests();
+    await householdFiles.resetForTests();
+  }
+
+  Future<List<List<Object?>>> debugQuery(String sql) async {
+    final rows = await _conn.execute(sql);
+    return [for (final row in rows) row.toList()];
   }
 
   Future<PushResult> push({required List<SyncRow> rows}) async {

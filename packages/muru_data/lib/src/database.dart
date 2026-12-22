@@ -39,7 +39,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(openConnection());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,6 +58,7 @@ class MuruDatabase extends _$MuruDatabase {
     if (from < 7) await _upgradeToV7(m);
     if (from < 8) await _upgradeToV8(m);
     if (from < 9) await _upgradeToV9();
+    if (from < 10) await _upgradeToV10(m);
   }
 
   Future<void> _upgradeToV2(Migrator m) async {
@@ -132,6 +133,15 @@ class MuruDatabase extends _$MuruDatabase {
     // Unique email for caregiver accounts (REQ-AUTH-002).
     await customStatement(
       'CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (email)',
+    );
+  }
+
+  Future<void> _upgradeToV10(Migrator m) async {
+    await m.addColumn(planCatalogCache, planCatalogCache.maxFileSizeBytes);
+    await m.addColumn(planCatalogCache, planCatalogCache.uploadPaceFiles);
+    await m.addColumn(
+      planCatalogCache,
+      planCatalogCache.uploadPaceWindowMinutes,
     );
   }
 }

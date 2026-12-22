@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:muru_domain/muru_domain.dart';
 
 import 'household_auth.dart';
+import 'household_file_meta_store.dart';
 import 'plan_catalog.dart';
 import 'plan_catalog_store.dart';
 
@@ -63,6 +64,7 @@ class HouseholdFileHandlers {
     required this.objects,
     required this.heicConverter,
     this.paceMaxFiles,
+    this.metaStore,
     HouseholdFileCipher? cipher,
   }) : cipher = cipher ?? HouseholdFileCipher();
 
@@ -71,6 +73,7 @@ class HouseholdFileHandlers {
   final ObjectStorePort objects;
   final HeicConverter heicConverter;
   final int? paceMaxFiles;
+  final HouseholdFileMetaStore? metaStore;
   final HouseholdFileCipher cipher;
   final Map<String, HouseholdFileKey> _keys = {};
   final Map<String, _FileMeta> _meta = {};
@@ -92,7 +95,7 @@ class HouseholdFileHandlers {
     if (archived) {
       return (status: 403, body: {'error': 'archived_pet'}, bytes: null);
     }
-    final existing = _meta[documentId];
+    final existing = await _readMeta(documentId);
     if (existing != null) {
       if (existing.householdId != session.householdId) {
         return (status: 403, body: {'error': 'forbidden'}, bytes: null);
@@ -147,18 +150,20 @@ class HouseholdFileHandlers {
         bytes: null,
       );
     }
-    final key = _keyFor(session.householdId);
+    final key = await _keyFor(session.householdId);
     final sealed = await cipher.encrypt(key: key, plaintext: prepared.bytes);
     final objectKey = ObjectKey.forDocument(
       householdId: session.householdId,
       documentId: prepared.id,
     );
     await objects.put(objectKey, sealed);
-    assert(_meta.length < _maxMeta, 'pre: meta bounded');
-    _meta[documentId] = _FileMeta(
-      householdId: session.householdId,
-      mimeType: prepared.mimeType,
-      sizeBytes: prepared.size.value,
+    await _writeMeta(
+      documentId,
+      _FileMeta(
+        householdId: session.householdId,
+        mimeType: prepared.mimeType,
+        sizeBytes: prepared.size.value,
+      ),
     );
     _paceFor(session, tier).record(
       userId: session.userId,
@@ -179,7 +184,7 @@ class HouseholdFileHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'}, bytes: null);
     }
-    final meta = _meta[documentId];
+    final meta = await _readMeta(documentId);
     if (meta == null) {
       return (status: 404, body: {'error': 'not_found'}, bytes: null);
     }
@@ -195,7 +200,7 @@ class HouseholdFileHandlers {
       return (status: 404, body: {'error': 'not_found'}, bytes: null);
     }
     final plain = await HouseholdFileAccess(cipher: cipher).decryptForMember(
-      key: _keyFor(session.householdId),
+      key: await _keyFor(session.householdId),
       ciphertext: sealed,
       memberHouseholdId: session.householdId,
       signedIn: true,
@@ -215,7 +220,7 @@ class HouseholdFileHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'});
     }
-    final meta = _meta[documentId];
+    final meta = await _readMeta(documentId);
     if (meta == null) {
       return (status: 404, body: {'error': 'not_found'});
     }
@@ -228,7 +233,7 @@ class HouseholdFileHandlers {
         documentId: DocumentId(documentId),
       ),
     );
-    _meta.remove(documentId);
+    await _deleteMeta(documentId);
     return (status: 200, body: {'ok': true});
   }
 
@@ -240,11 +245,46 @@ class HouseholdFileHandlers {
     return session;
   }
 
-  HouseholdFileKey _keyFor(HouseholdId householdId) {
-    return _keys.putIfAbsent(
-      householdId.value,
-      () => HouseholdFileKey.generate(householdId),
+  Future<HouseholdFileKey> _keyFor(HouseholdId householdId) async {
+    final persisted = await metaStore?.readKey(householdId);
+    if (persisted != null) return persisted;
+    final cached = _keys[householdId.value];
+    if (cached != null) return cached;
+    final created = HouseholdFileKey.generate(householdId);
+    _keys[householdId.value] = created;
+    await metaStore?.saveKey(created);
+    assert(created.secretBytes.length == 32, 'post: key stored');
+    return created;
+  }
+
+  Future<_FileMeta?> _readMeta(String documentId) async {
+    final persisted = await metaStore?.readMeta(documentId);
+    if (persisted != null) {
+      return _FileMeta(
+        householdId: persisted.householdId,
+        mimeType: persisted.mimeType,
+        sizeBytes: persisted.sizeBytes,
+      );
+    }
+    return _meta[documentId];
+  }
+
+  Future<void> _writeMeta(String documentId, _FileMeta meta) async {
+    assert(_meta.length < _maxMeta, 'pre: meta bounded');
+    _meta[documentId] = meta;
+    await metaStore?.saveMeta(
+      documentId: documentId,
+      meta: HouseholdFileMeta(
+        householdId: meta.householdId,
+        mimeType: meta.mimeType,
+        sizeBytes: meta.sizeBytes,
+      ),
     );
+  }
+
+  Future<void> _deleteMeta(String documentId) async {
+    _meta.remove(documentId);
+    await metaStore?.deleteMeta(documentId);
   }
 
   Future<PlanTierConfig> _tierFor(HouseholdId householdId) async {

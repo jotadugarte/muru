@@ -99,6 +99,10 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {email},
+  ];
+  @override
   User map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return User(
@@ -2537,6 +2541,42 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _maxFileSizeBytesMeta = const VerificationMeta(
+    'maxFileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> maxFileSizeBytes = GeneratedColumn<int>(
+    'max_file_size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10485760),
+  );
+  static const VerificationMeta _uploadPaceFilesMeta = const VerificationMeta(
+    'uploadPaceFiles',
+  );
+  @override
+  late final GeneratedColumn<int> uploadPaceFiles = GeneratedColumn<int>(
+    'upload_pace_files',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(20),
+  );
+  static const VerificationMeta _uploadPaceWindowMinutesMeta =
+      const VerificationMeta('uploadPaceWindowMinutes');
+  @override
+  late final GeneratedColumn<int> uploadPaceWindowMinutes =
+      GeneratedColumn<int>(
+        'upload_pace_window_minutes',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(10),
+      );
   static const VerificationMeta _cachedAtMeta = const VerificationMeta(
     'cachedAt',
   );
@@ -2555,6 +2595,9 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     maxLocalDocumentBytes,
     maxPets,
     featuresJson,
+    maxFileSizeBytes,
+    uploadPaceFiles,
+    uploadPaceWindowMinutes,
     cachedAt,
   ];
   @override
@@ -2609,6 +2652,33 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
         ),
       );
     }
+    if (data.containsKey('max_file_size_bytes')) {
+      context.handle(
+        _maxFileSizeBytesMeta,
+        maxFileSizeBytes.isAcceptableOrUnknown(
+          data['max_file_size_bytes']!,
+          _maxFileSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('upload_pace_files')) {
+      context.handle(
+        _uploadPaceFilesMeta,
+        uploadPaceFiles.isAcceptableOrUnknown(
+          data['upload_pace_files']!,
+          _uploadPaceFilesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('upload_pace_window_minutes')) {
+      context.handle(
+        _uploadPaceWindowMinutesMeta,
+        uploadPaceWindowMinutes.isAcceptableOrUnknown(
+          data['upload_pace_window_minutes']!,
+          _uploadPaceWindowMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('cached_at')) {
       context.handle(
         _cachedAtMeta,
@@ -2646,6 +2716,18 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
         DriftSqlType.string,
         data['${effectivePrefix}features_json'],
       )!,
+      maxFileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_file_size_bytes'],
+      )!,
+      uploadPaceFiles: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upload_pace_files'],
+      )!,
+      uploadPaceWindowMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upload_pace_window_minutes'],
+      )!,
       cachedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}cached_at'],
@@ -2666,6 +2748,9 @@ class PlanCatalogCacheData extends DataClass
   final int maxLocalDocumentBytes;
   final int maxPets;
   final String featuresJson;
+  final int maxFileSizeBytes;
+  final int uploadPaceFiles;
+  final int uploadPaceWindowMinutes;
   final DateTime cachedAt;
   const PlanCatalogCacheData({
     required this.tier,
@@ -2673,6 +2758,9 @@ class PlanCatalogCacheData extends DataClass
     required this.maxLocalDocumentBytes,
     required this.maxPets,
     required this.featuresJson,
+    required this.maxFileSizeBytes,
+    required this.uploadPaceFiles,
+    required this.uploadPaceWindowMinutes,
     required this.cachedAt,
   });
   @override
@@ -2683,6 +2771,9 @@ class PlanCatalogCacheData extends DataClass
     map['max_local_document_bytes'] = Variable<int>(maxLocalDocumentBytes);
     map['max_pets'] = Variable<int>(maxPets);
     map['features_json'] = Variable<String>(featuresJson);
+    map['max_file_size_bytes'] = Variable<int>(maxFileSizeBytes);
+    map['upload_pace_files'] = Variable<int>(uploadPaceFiles);
+    map['upload_pace_window_minutes'] = Variable<int>(uploadPaceWindowMinutes);
     map['cached_at'] = Variable<DateTime>(cachedAt);
     return map;
   }
@@ -2694,6 +2785,9 @@ class PlanCatalogCacheData extends DataClass
       maxLocalDocumentBytes: Value(maxLocalDocumentBytes),
       maxPets: Value(maxPets),
       featuresJson: Value(featuresJson),
+      maxFileSizeBytes: Value(maxFileSizeBytes),
+      uploadPaceFiles: Value(uploadPaceFiles),
+      uploadPaceWindowMinutes: Value(uploadPaceWindowMinutes),
       cachedAt: Value(cachedAt),
     );
   }
@@ -2711,6 +2805,11 @@ class PlanCatalogCacheData extends DataClass
       ),
       maxPets: serializer.fromJson<int>(json['maxPets']),
       featuresJson: serializer.fromJson<String>(json['featuresJson']),
+      maxFileSizeBytes: serializer.fromJson<int>(json['maxFileSizeBytes']),
+      uploadPaceFiles: serializer.fromJson<int>(json['uploadPaceFiles']),
+      uploadPaceWindowMinutes: serializer.fromJson<int>(
+        json['uploadPaceWindowMinutes'],
+      ),
       cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
     );
   }
@@ -2723,6 +2822,11 @@ class PlanCatalogCacheData extends DataClass
       'maxLocalDocumentBytes': serializer.toJson<int>(maxLocalDocumentBytes),
       'maxPets': serializer.toJson<int>(maxPets),
       'featuresJson': serializer.toJson<String>(featuresJson),
+      'maxFileSizeBytes': serializer.toJson<int>(maxFileSizeBytes),
+      'uploadPaceFiles': serializer.toJson<int>(uploadPaceFiles),
+      'uploadPaceWindowMinutes': serializer.toJson<int>(
+        uploadPaceWindowMinutes,
+      ),
       'cachedAt': serializer.toJson<DateTime>(cachedAt),
     };
   }
@@ -2733,6 +2837,9 @@ class PlanCatalogCacheData extends DataClass
     int? maxLocalDocumentBytes,
     int? maxPets,
     String? featuresJson,
+    int? maxFileSizeBytes,
+    int? uploadPaceFiles,
+    int? uploadPaceWindowMinutes,
     DateTime? cachedAt,
   }) => PlanCatalogCacheData(
     tier: tier ?? this.tier,
@@ -2740,6 +2847,10 @@ class PlanCatalogCacheData extends DataClass
     maxLocalDocumentBytes: maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
     maxPets: maxPets ?? this.maxPets,
     featuresJson: featuresJson ?? this.featuresJson,
+    maxFileSizeBytes: maxFileSizeBytes ?? this.maxFileSizeBytes,
+    uploadPaceFiles: uploadPaceFiles ?? this.uploadPaceFiles,
+    uploadPaceWindowMinutes:
+        uploadPaceWindowMinutes ?? this.uploadPaceWindowMinutes,
     cachedAt: cachedAt ?? this.cachedAt,
   );
   PlanCatalogCacheData copyWithCompanion(PlanCatalogCacheCompanion data) {
@@ -2753,6 +2864,15 @@ class PlanCatalogCacheData extends DataClass
       featuresJson: data.featuresJson.present
           ? data.featuresJson.value
           : this.featuresJson,
+      maxFileSizeBytes: data.maxFileSizeBytes.present
+          ? data.maxFileSizeBytes.value
+          : this.maxFileSizeBytes,
+      uploadPaceFiles: data.uploadPaceFiles.present
+          ? data.uploadPaceFiles.value
+          : this.uploadPaceFiles,
+      uploadPaceWindowMinutes: data.uploadPaceWindowMinutes.present
+          ? data.uploadPaceWindowMinutes.value
+          : this.uploadPaceWindowMinutes,
       cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
     );
   }
@@ -2765,6 +2885,9 @@ class PlanCatalogCacheData extends DataClass
           ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
           ..write('maxPets: $maxPets, ')
           ..write('featuresJson: $featuresJson, ')
+          ..write('maxFileSizeBytes: $maxFileSizeBytes, ')
+          ..write('uploadPaceFiles: $uploadPaceFiles, ')
+          ..write('uploadPaceWindowMinutes: $uploadPaceWindowMinutes, ')
           ..write('cachedAt: $cachedAt')
           ..write(')'))
         .toString();
@@ -2777,6 +2900,9 @@ class PlanCatalogCacheData extends DataClass
     maxLocalDocumentBytes,
     maxPets,
     featuresJson,
+    maxFileSizeBytes,
+    uploadPaceFiles,
+    uploadPaceWindowMinutes,
     cachedAt,
   );
   @override
@@ -2788,6 +2914,9 @@ class PlanCatalogCacheData extends DataClass
           other.maxLocalDocumentBytes == this.maxLocalDocumentBytes &&
           other.maxPets == this.maxPets &&
           other.featuresJson == this.featuresJson &&
+          other.maxFileSizeBytes == this.maxFileSizeBytes &&
+          other.uploadPaceFiles == this.uploadPaceFiles &&
+          other.uploadPaceWindowMinutes == this.uploadPaceWindowMinutes &&
           other.cachedAt == this.cachedAt);
 }
 
@@ -2797,6 +2926,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
   final Value<int> maxLocalDocumentBytes;
   final Value<int> maxPets;
   final Value<String> featuresJson;
+  final Value<int> maxFileSizeBytes;
+  final Value<int> uploadPaceFiles;
+  final Value<int> uploadPaceWindowMinutes;
   final Value<DateTime> cachedAt;
   final Value<int> rowid;
   const PlanCatalogCacheCompanion({
@@ -2805,6 +2937,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     this.maxLocalDocumentBytes = const Value.absent(),
     this.maxPets = const Value.absent(),
     this.featuresJson = const Value.absent(),
+    this.maxFileSizeBytes = const Value.absent(),
+    this.uploadPaceFiles = const Value.absent(),
+    this.uploadPaceWindowMinutes = const Value.absent(),
     this.cachedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2814,6 +2949,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     this.maxLocalDocumentBytes = const Value.absent(),
     this.maxPets = const Value.absent(),
     this.featuresJson = const Value.absent(),
+    this.maxFileSizeBytes = const Value.absent(),
+    this.uploadPaceFiles = const Value.absent(),
+    this.uploadPaceWindowMinutes = const Value.absent(),
     required DateTime cachedAt,
     this.rowid = const Value.absent(),
   }) : tier = Value(tier),
@@ -2825,6 +2963,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     Expression<int>? maxLocalDocumentBytes,
     Expression<int>? maxPets,
     Expression<String>? featuresJson,
+    Expression<int>? maxFileSizeBytes,
+    Expression<int>? uploadPaceFiles,
+    Expression<int>? uploadPaceWindowMinutes,
     Expression<DateTime>? cachedAt,
     Expression<int>? rowid,
   }) {
@@ -2835,6 +2976,10 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
         'max_local_document_bytes': maxLocalDocumentBytes,
       if (maxPets != null) 'max_pets': maxPets,
       if (featuresJson != null) 'features_json': featuresJson,
+      if (maxFileSizeBytes != null) 'max_file_size_bytes': maxFileSizeBytes,
+      if (uploadPaceFiles != null) 'upload_pace_files': uploadPaceFiles,
+      if (uploadPaceWindowMinutes != null)
+        'upload_pace_window_minutes': uploadPaceWindowMinutes,
       if (cachedAt != null) 'cached_at': cachedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2846,6 +2991,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     Value<int>? maxLocalDocumentBytes,
     Value<int>? maxPets,
     Value<String>? featuresJson,
+    Value<int>? maxFileSizeBytes,
+    Value<int>? uploadPaceFiles,
+    Value<int>? uploadPaceWindowMinutes,
     Value<DateTime>? cachedAt,
     Value<int>? rowid,
   }) {
@@ -2856,6 +3004,10 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
           maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
       maxPets: maxPets ?? this.maxPets,
       featuresJson: featuresJson ?? this.featuresJson,
+      maxFileSizeBytes: maxFileSizeBytes ?? this.maxFileSizeBytes,
+      uploadPaceFiles: uploadPaceFiles ?? this.uploadPaceFiles,
+      uploadPaceWindowMinutes:
+          uploadPaceWindowMinutes ?? this.uploadPaceWindowMinutes,
       cachedAt: cachedAt ?? this.cachedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2881,6 +3033,17 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     if (featuresJson.present) {
       map['features_json'] = Variable<String>(featuresJson.value);
     }
+    if (maxFileSizeBytes.present) {
+      map['max_file_size_bytes'] = Variable<int>(maxFileSizeBytes.value);
+    }
+    if (uploadPaceFiles.present) {
+      map['upload_pace_files'] = Variable<int>(uploadPaceFiles.value);
+    }
+    if (uploadPaceWindowMinutes.present) {
+      map['upload_pace_window_minutes'] = Variable<int>(
+        uploadPaceWindowMinutes.value,
+      );
+    }
     if (cachedAt.present) {
       map['cached_at'] = Variable<DateTime>(cachedAt.value);
     }
@@ -2898,6 +3061,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
           ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
           ..write('maxPets: $maxPets, ')
           ..write('featuresJson: $featuresJson, ')
+          ..write('maxFileSizeBytes: $maxFileSizeBytes, ')
+          ..write('uploadPaceFiles: $uploadPaceFiles, ')
+          ..write('uploadPaceWindowMinutes: $uploadPaceWindowMinutes, ')
           ..write('cachedAt: $cachedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -13496,6 +13662,9 @@ typedef $$PlanCatalogCacheTableCreateCompanionBuilder =
       Value<int> maxLocalDocumentBytes,
       Value<int> maxPets,
       Value<String> featuresJson,
+      Value<int> maxFileSizeBytes,
+      Value<int> uploadPaceFiles,
+      Value<int> uploadPaceWindowMinutes,
       required DateTime cachedAt,
       Value<int> rowid,
     });
@@ -13506,6 +13675,9 @@ typedef $$PlanCatalogCacheTableUpdateCompanionBuilder =
       Value<int> maxLocalDocumentBytes,
       Value<int> maxPets,
       Value<String> featuresJson,
+      Value<int> maxFileSizeBytes,
+      Value<int> uploadPaceFiles,
+      Value<int> uploadPaceWindowMinutes,
       Value<DateTime> cachedAt,
       Value<int> rowid,
     });
@@ -13541,6 +13713,21 @@ class $$PlanCatalogCacheTableFilterComposer
 
   ColumnFilters<String> get featuresJson => $composableBuilder(
     column: $table.featuresJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxFileSizeBytes => $composableBuilder(
+    column: $table.maxFileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get uploadPaceFiles => $composableBuilder(
+    column: $table.uploadPaceFiles,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get uploadPaceWindowMinutes => $composableBuilder(
+    column: $table.uploadPaceWindowMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13584,6 +13771,21 @@ class $$PlanCatalogCacheTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get maxFileSizeBytes => $composableBuilder(
+    column: $table.maxFileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get uploadPaceFiles => $composableBuilder(
+    column: $table.uploadPaceFiles,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get uploadPaceWindowMinutes => $composableBuilder(
+    column: $table.uploadPaceWindowMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
     column: $table.cachedAt,
     builder: (column) => ColumnOrderings(column),
@@ -13615,6 +13817,21 @@ class $$PlanCatalogCacheTableAnnotationComposer
 
   GeneratedColumn<String> get featuresJson => $composableBuilder(
     column: $table.featuresJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxFileSizeBytes => $composableBuilder(
+    column: $table.maxFileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get uploadPaceFiles => $composableBuilder(
+    column: $table.uploadPaceFiles,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get uploadPaceWindowMinutes => $composableBuilder(
+    column: $table.uploadPaceWindowMinutes,
     builder: (column) => column,
   );
 
@@ -13664,6 +13881,9 @@ class $$PlanCatalogCacheTableTableManager
                 Value<int> maxLocalDocumentBytes = const Value.absent(),
                 Value<int> maxPets = const Value.absent(),
                 Value<String> featuresJson = const Value.absent(),
+                Value<int> maxFileSizeBytes = const Value.absent(),
+                Value<int> uploadPaceFiles = const Value.absent(),
+                Value<int> uploadPaceWindowMinutes = const Value.absent(),
                 Value<DateTime> cachedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion(
@@ -13672,6 +13892,9 @@ class $$PlanCatalogCacheTableTableManager
                 maxLocalDocumentBytes: maxLocalDocumentBytes,
                 maxPets: maxPets,
                 featuresJson: featuresJson,
+                maxFileSizeBytes: maxFileSizeBytes,
+                uploadPaceFiles: uploadPaceFiles,
+                uploadPaceWindowMinutes: uploadPaceWindowMinutes,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),
@@ -13682,6 +13905,9 @@ class $$PlanCatalogCacheTableTableManager
                 Value<int> maxLocalDocumentBytes = const Value.absent(),
                 Value<int> maxPets = const Value.absent(),
                 Value<String> featuresJson = const Value.absent(),
+                Value<int> maxFileSizeBytes = const Value.absent(),
+                Value<int> uploadPaceFiles = const Value.absent(),
+                Value<int> uploadPaceWindowMinutes = const Value.absent(),
                 required DateTime cachedAt,
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion.insert(
@@ -13690,6 +13916,9 @@ class $$PlanCatalogCacheTableTableManager
                 maxLocalDocumentBytes: maxLocalDocumentBytes,
                 maxPets: maxPets,
                 featuresJson: featuresJson,
+                maxFileSizeBytes: maxFileSizeBytes,
+                uploadPaceFiles: uploadPaceFiles,
+                uploadPaceWindowMinutes: uploadPaceWindowMinutes,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),

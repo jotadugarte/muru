@@ -1,9 +1,10 @@
 # Schema Reference — Cimientos through D3 household web (on-device Drift)
 
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
-**Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)
+**Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)  
+**Household file store:** private object/file store beside the API (ADR-0003). Postgres holds metadata and household keys, never file bytes.
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth); version **9** adds unique `users.email`.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth); version **9** adds unique `users.email`; version **10** adds plan-catalog cache columns `maxFileSizeBytes`, `uploadPaceFiles`, and `uploadPaceWindowMinutes`.
 
 ## users
 | Column | Type | Notes |
@@ -82,11 +83,11 @@ Lab header + `analytesJson` (name/value/unit text rows); optional clinic and hea
 Durable vet-ordered plans (`instructions`, start/end, status) with `linkedEventIdsJson` (REQ-SAL-006). Sync entity `treatment_plan`. Link-only updates preserve `writtenAt`.
 
 ## local_document_rows
-On-device (or in-browser on household web) doc metadata only (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`); binary bytes never sync and stay on that device/browser (REQ-DOC-001/002, REQ-WEB-001, FC-2=B, SC-2=A). Health vault = filter on `kind=health`.
+Document metadata (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`). Metadata stays LWW. Bytes travel by authenticated household upload/download (REQ-DOC-005), not pull/push. The caregiver app may keep a local copy at `path`; household web always downloads on open and does not keep a durable browser copy (REQ-WEB-001, OS-3). Health vault = filter on `kind=health`.
 
 
 ## incident_rows
-Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`|`cough`|`lethargy`|`other`, optional severity `mild`|`moderate`|`severe`, optional duration minutes+text, optional `photoDocumentId` (metadata only), optional soft `clinicalNoteId` (REQ-INC-001…003, REQ-SYNC-004). Photo bytes never sync (FC-2=B).
+Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`|`cough`|`lethargy`|`other`, optional severity `mild`|`moderate`|`severe`, optional duration minutes+text, optional `photoDocumentId` (metadata only), optional soft `clinicalNoteId` (REQ-INC-001…003, REQ-SYNC-004). Photo bytes follow household file upload/download (REQ-DOC-005).
 
 ## invite_rows
 | Column | Type | Notes |
@@ -103,12 +104,15 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 |--------|------|-------|
 | tier | text PK | `PlanTier` name |
 | maxSeats | int | Configurable seat limit |
-| maxLocalDocumentBytes | int | Local doc byte ceiling (default 5 MiB Free smoke); FC-C1 |
+| maxLocalDocumentBytes | int | Retired as a household-file limiter (OS-FC-5=A); column kept for older caches |
 | maxPets | int | Remote active-pet quota (REQ-PLAN-002 / RISK-MAXPETS); default 2 |
+| maxFileSizeBytes | int | Per-file household upload cap (default 10 × 1024 × 1024); REQ-DOC-007 |
+| uploadPaceFiles | int | Per-person upload pace count (default 20); REQ-DOC-007 |
+| uploadPaceWindowMinutes | int | Pace window minutes (default 10); REQ-DOC-007 |
 | featuresJson | text | JSON map of closed keys `ai` / `plusPermissions` (REQ-PLAN-003); no `pets` stub |
 | cachedAt | datetime | Last successful catalog sync |
 
-**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001/004). Client document store limit and feature soft-gates come from this cache, not UI hard-codes. Missing keyed flag ⇒ false; Salud/Incidents stay unkeyed.
+**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001/004). Household file max size, upload pace, and feature soft-gates come from this cache, not UI hard-codes. Missing keyed flag ⇒ false; Salud/Incidents stay unkeyed. Schema v10 persists the three household-file catalog columns.
 
 ## PostgreSQL sync (API)
 - `sync_rows(entity_type, entity_id, payload jsonb, written_at, revision)` PK `(entity_type, entity_id)`
@@ -116,13 +120,17 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 - Upserts apply only when `written_at <= EXCLUDED.written_at` (atomic LWW)
 - Primer producto structured types: pet, feeding_schedule, feeding_log, calendar_event, medication, vaccine, local_document_meta (not binary bytes)
 - Salud completa structured types: weight_entry, clinical_note, lab_result, treatment_plan (plus extended medication/vaccine/pet/calendar/local_document_meta payloads); never document binary bytes (REQ-SYNC-003)
+- Document bytes use `/household/files` upload, download, and delete (REQ-DOC-005)
 
 ## PostgreSQL plan catalog + AdminUser (API)
-- `plan_tiers(id, max_seats, max_local_document_bytes, max_pets, features jsonb, updated_by, updated_at)` — mutable O4=B catalog; seeded from former hard-coded defaults (REQ-PLAN-002)
+- `plan_tiers(id, max_seats, max_local_document_bytes, max_pets, features jsonb, updated_by, updated_at, max_file_size_bytes, upload_pace_files, upload_pace_window_minutes)` — mutable O4=B catalog; seeded from former hard-coded defaults (REQ-PLAN-002, REQ-DOC-007)
+- `household_file_keys(household_id PK, secret_bytes BYTEA)` — automatic household encryption key; included in DB backup (REQ-DOC-008, OS-FC-9=A)
+- `household_file_meta(document_id PK, household_id, mime_type, size_bytes)` — stored-file metadata after a successful upload; first DocumentId wins. No file-byte column.
+- Private object/file store beside the API holds encrypted bytes keyed by `householdId/documentId`. No public URL. Delete removes the object (ADR-0003).
 - `admin_users(id, email UNIQUE, password_hash, created_at)` — ops operators; passwords salted SHA-256 iterated hashes (REQ-ADMIN-001)
 - `admin_sessions(token, admin_user_id FK, created_at)` — bearer tokens for admin write routes
 - Public `GET /plan/catalog` reads `plan_tiers` without AdminUser auth
-- Admin `POST /admin/login` + `PUT /admin/plan/tiers/:id` require AdminUser session; household Dueño credentials never authorize
+- Admin `POST /admin/login` + `PUT /admin/plan/tiers/:id` require AdminUser session; household Dueño credentials never authorize. Admin cannot download household files (REQ-ADMIN-002).
 
 ## care_task_rows / care_task_completion_rows (Drift schemaVersion 7)
 

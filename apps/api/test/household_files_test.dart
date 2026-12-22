@@ -31,6 +31,7 @@ void main() {
       catalog: store.planCatalog,
       objects: objects,
       heicConverter: FakeHeicConverter(jpegBytes: utf8.encode('jpeg-bytes')),
+      metaStore: store.householdFiles,
     );
   });
 
@@ -274,5 +275,50 @@ void main() {
     expect(second.status, 200);
     final dl = await files.download(bearerToken: token, documentId: 'same');
     expect(dl.bytes, utf8.encode('%PDF-first'));
+  });
+
+  test('file metadata and household key persist in Postgres; bytes stay in the store',
+      () async {
+    final a = await register('persist@muru.app');
+    final token = a['token'] as String;
+    final up = await files.upload(
+      bearerToken: token,
+      documentId: 'keep',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-keep'),
+      archived: false,
+    );
+    expect(up.status, 200);
+
+    final restarted = HouseholdFileHandlers(
+      auth: auth,
+      catalog: store.planCatalog,
+      objects: objects,
+      heicConverter: FakeHeicConverter(jpegBytes: utf8.encode('jpeg-bytes')),
+      metaStore: store.householdFiles,
+    );
+    final dl = await restarted.download(
+      bearerToken: token,
+      documentId: 'keep',
+    );
+    expect(dl.status, 200);
+    expect(dl.bytes, utf8.encode('%PDF-keep'));
+
+    final keyRows = await store.debugQuery(
+      "SELECT household_id FROM household_file_keys",
+    );
+    expect(keyRows, isNotEmpty);
+    final metaRows = await store.debugQuery(
+      "SELECT document_id FROM household_file_meta WHERE document_id = 'keep'",
+    );
+    expect(metaRows, isNotEmpty);
+    final blob = await store.debugQuery(
+      "SELECT column_name FROM information_schema.columns "
+      "WHERE table_name = 'household_file_meta'",
+    );
+    final names = blob.map((r) => '${r[0]}').toList();
+    expect(names, isNot(contains('bytes')));
+    expect(names, isNot(contains('ciphertext')));
   });
 }
