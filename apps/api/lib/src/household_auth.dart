@@ -10,18 +10,23 @@ class HouseholdPasswordHasher {
   static const int _saltBytes = 16;
 
   String hash(String password, {String? salt}) {
-    assert(password.length >= 8, 'pre: password');
+    if (password.length < 8) {
+      throw ArgumentError('password must be at least 8 characters');
+    }
     final usedSalt = salt ?? _randomSalt();
     var digest = sha256.convert(utf8.encode('$usedSalt:$password'));
     for (var i = 0; i < _iterations; i++) {
       digest = sha256.convert(digest.bytes);
     }
     final encoded = '$usedSalt\$${digest.toString()}';
-    assert(!encoded.contains(password), 'post: hash hides password');
+    if (encoded.contains(password)) {
+      throw StateError('hash must hide the password');
+    }
     return encoded;
   }
 
   bool verify(String password, String stored) {
+    if (password.length < 8) return false;
     final parts = stored.split(r'$');
     if (parts.length != 2) return false;
     return hash(password, salt: parts[0]) == stored;
@@ -47,10 +52,21 @@ class HouseholdSession {
 
 /// Shared in-memory household auth for API (middleware-scoped). REQ-AUTH-002 / REQ-AUTH-003
 class HouseholdAuthMemory {
-  HouseholdAuthMemory({HouseholdPasswordHasher? hasher})
-      : _hasher = hasher ?? HouseholdPasswordHasher();
+  HouseholdAuthMemory({
+    HouseholdPasswordHasher? hasher,
+    this.householdWebBaseUrl = 'https://household.muru.app',
+    this.onSendResetEmail,
+  }) : _hasher = hasher ?? HouseholdPasswordHasher();
 
   final HouseholdPasswordHasher _hasher;
+  final String householdWebBaseUrl;
+
+  /// Optional email port for reset links (REQ-AUTH-003).
+  final Future<void> Function(String to, String resetLink)? onSendResetEmail;
+
+  /// Links that would have been emailed (tests / local ops).
+  final List<String> resetLinksSent = [];
+
   final Map<String, _UserRow> _byEmail = {};
   final Map<String, HouseholdSession> _sessions = {};
   final Map<String, _ResetRow> _resets = {};
@@ -60,8 +76,10 @@ class HouseholdAuthMemory {
     required String password,
     String? userId,
   }) async {
-    assert(password.length >= 8, 'pre: password');
-    final key = email.value.toLowerCase();
+    if (password.length < 8) {
+      throw ArgumentError('password must be at least 8 characters');
+    }
+    final key = email.normalized;
     if (_byEmail.containsKey(key)) {
       return null; // duplicate — caller maps to 409
     }
@@ -75,23 +93,31 @@ class HouseholdAuthMemory {
     required EmailAddress email,
     required String password,
   }) async {
-    final row = _byEmail[email.value.toLowerCase()];
+    final row = _byEmail[email.normalized];
     if (row == null) return null;
     if (!_hasher.verify(password, row.hash)) return null;
     final session = await _mintSession(row.id, row.email);
-    assert(!session.token.startsWith('admin-'), 'post: not admin token');
+    if (session.token.startsWith('admin-')) {
+      throw StateError('household session must not look like admin');
+    }
     return session;
   }
 
-  /// Always returns an opaque token; persists only when the account exists.
+  /// Always returns an opaque token; persists + emails only when the account exists.
   Future<String> requestReset({required EmailAddress email}) async {
     final token = _opaqueToken();
-    final row = _byEmail[email.value.toLowerCase()];
+    final row = _byEmail[email.normalized];
     if (row != null) {
       _resets[token] = _ResetRow(
         userId: row.id,
         expiresAt: DateTime.now().toUtc().add(const Duration(hours: 2)),
       );
+      final link = '$householdWebBaseUrl/reset?token=$token';
+      resetLinksSent.add(link);
+      final send = onSendResetEmail;
+      if (send != null) {
+        await send(row.email.value, link);
+      }
     }
     return token;
   }
@@ -163,17 +189,21 @@ class HouseholdHttpHandlers {
     if (parsed == null) {
       return (status: 400, body: {'error': 'email_and_password_required'});
     }
-    final session = await auth.register(
-      email: parsed.email,
-      password: parsed.password,
-    );
-    if (session == null) {
-      return (status: 409, body: {'error': 'email_already_registered'});
+    try {
+      final session = await auth.register(
+        email: parsed.email,
+        password: parsed.password,
+      );
+      if (session == null) {
+        return (status: 409, body: {'error': 'email_already_registered'});
+      }
+      return (
+        status: 200,
+        body: {'token': session.token, 'userId': session.userId.value},
+      );
+    } on ArgumentError {
+      return (status: 400, body: {'error': 'email_and_password_required'});
     }
-    return (
-      status: 200,
-      body: {'token': session.token, 'userId': session.userId.value},
-    );
   }
 
   Future<({int status, Map<String, Object?> body})> login({

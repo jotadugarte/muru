@@ -8,6 +8,11 @@ class Users extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {email},
+      ];
 }
 
 /// Caregiver password reset tokens. REQ-AUTH-003

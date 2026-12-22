@@ -93,7 +93,11 @@ class InviteService {
     required ParticipantId participantId,
     required String password,
   }) async {
-    assert(password.length >= 8, 'pre: password on accept');
+    if (password.length < CaregiverPasswordHasher.minPasswordLength) {
+      throw ArgumentError(
+        'password must be at least ${CaregiverPasswordHasher.minPasswordLength} characters',
+      );
+    }
     final existing = await repo.householdForUser(userId);
     if (existing != null) {
       throw AlreadyInHouseholdException();

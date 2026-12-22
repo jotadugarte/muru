@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:muru_auth/muru_auth.dart';
 import 'package:muru_domain/muru_domain.dart';
 
+import 'api_auth_client.dart';
+import 'app_bootstrap.dart';
+
 /// Login / register / invite-code / reset entry. REQ-AUTH-002 / REQ-AUTH-003 / REQ-WEB-001
 class AuthGate extends StatefulWidget {
   const AuthGate({
@@ -13,6 +16,7 @@ class AuthGate extends StatefulWidget {
     required this.onAuthenticated,
     this.initialInviteToken,
     this.initialResetToken,
+    this.apiBase = kMuruApiBase,
   });
 
   final CaregiverAuthService auth;
@@ -20,6 +24,7 @@ class AuthGate extends StatefulWidget {
   final void Function(AuthSession session) onAuthenticated;
   final String? initialInviteToken;
   final String? initialResetToken;
+  final String apiBase;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -80,7 +85,24 @@ class _AuthGateState extends State<AuthGate> {
     }
   }
 
+  Future<AuthSession> _withApiBearer(AuthSession local, {required bool register}) async {
+    final base = widget.apiBase.trim();
+    if (base.isEmpty) return local;
+    final client = ApiAuthClient(baseUrl: base);
+    final token = register
+        ? await client.register(email: _email.text, password: _password.text)
+        : await client.login(email: _email.text, password: _password.text);
+    if (token == null || !token.startsWith('hh-')) {
+      throw StateError('API household session required when MURU_API_BASE is set');
+    }
+    return AuthSession(userId: local.userId, email: local.email, token: token);
+  }
+
   Future<void> _login() async {
+    if (_password.text.length < CaregiverPasswordHasher.minPasswordLength) {
+      setState(() => _status = 'Password must be at least 8 characters');
+      return;
+    }
     final session = await widget.auth.login(
       emailAddress: EmailAddress(_email.text),
       password: _password.text,
@@ -89,19 +111,27 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Login failed');
       return;
     }
-    widget.onAuthenticated(session);
+    widget.onAuthenticated(await _withApiBearer(session, register: false));
   }
 
   Future<void> _register() async {
+    if (_password.text.length < CaregiverPasswordHasher.minPasswordLength) {
+      setState(() => _status = 'Password must be at least 8 characters');
+      return;
+    }
     final session = await widget.auth.registerWithPassword(
       userId: _newUserId(),
       emailAddress: EmailAddress(_email.text),
       password: _password.text,
     );
-    widget.onAuthenticated(session);
+    widget.onAuthenticated(await _withApiBearer(session, register: true));
   }
 
   Future<void> _acceptInvite() async {
+    if (_password.text.length < CaregiverPasswordHasher.minPasswordLength) {
+      setState(() => _status = 'Password must be at least 8 characters');
+      return;
+    }
     final userId = _newUserId();
     final code = InviteService.codeFromLaunchToken(_inviteCode.text);
     await widget.invites.accept(
@@ -119,7 +149,7 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Invite accepted but login failed');
       return;
     }
-    widget.onAuthenticated(session);
+    widget.onAuthenticated(await _withApiBearer(session, register: true));
   }
 
   Future<void> _requestReset() async {

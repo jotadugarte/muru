@@ -1,0 +1,39 @@
+import 'dart:io';
+
+import 'package:dart_frog/dart_frog.dart';
+import 'package:muru_api/src/household_auth.dart';
+import 'package:muru_api/src/sync_http.dart';
+import 'package:muru_api/src/sync_store.dart';
+
+/// REQ-SYNC-001 / REQ-AUTH-001 — authenticated household sync push
+Future<Response> onRequest(RequestContext context) async {
+  if (context.request.method != HttpMethod.post) {
+    return Response(statusCode: HttpStatus.methodNotAllowed);
+  }
+  final auth = context.read<HouseholdAuthMemory>();
+  final session = await requireHouseholdBearer(
+    auth: auth,
+    authorizationHeader: context.request.headers['authorization'],
+  );
+  if (session == null) {
+    return Response.json(statusCode: 401, body: {'error': 'unauthorized'});
+  }
+
+  final body = await context.request.json() as Map<String, dynamic>;
+  final rawRows = body['rows'];
+  if (rawRows is! List) {
+    return Response.json(statusCode: 400, body: {'error': 'rows_required'});
+  }
+  final rows = <SyncRow>[
+    for (final raw in rawRows)
+      SyncRow.fromJson(Map<String, Object?>.from(raw as Map)),
+  ];
+
+  final store = await connectSyncStoreFromEnv();
+  try {
+    final result = await store.push(rows: rows);
+    return Response.json(body: {'accepted': result.accepted});
+  } finally {
+    await store.close();
+  }
+}

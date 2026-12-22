@@ -31,11 +31,17 @@ class CaregiverAuthService {
     required EmailAddress emailAddress,
     required String password,
   }) async {
-    assert(password.length >= 8, 'pre: password length');
+    if (password.length < CaregiverPasswordHasher.minPasswordLength) {
+      throw ArgumentError(
+        'password must be at least ${CaregiverPasswordHasher.minPasswordLength} characters',
+      );
+    }
     final hash = hasher.hash(password);
     await repo.setUserPassword(userId: userId, email: emailAddress, passwordHash: hash);
     final session = sessions.startSession(userId, emailAddress);
-    assert(session.token.isNotEmpty, 'post: session');
+    if (session.token.isEmpty || !session.token.startsWith('hh-')) {
+      throw StateError('household session token required');
+    }
     return session;
   }
 
@@ -43,7 +49,7 @@ class CaregiverAuthService {
     required EmailAddress emailAddress,
     required String password,
   }) async {
-    assert(password.isNotEmpty, 'pre: password');
+    if (password.isEmpty) return null;
     final user = await repo.findUserByEmail(emailAddress);
     if (user == null || user.passwordHash == null) return null;
     if (!hasher.verify(password, user.passwordHash!)) return null;
@@ -80,7 +86,11 @@ class CaregiverAuthService {
     required PasswordResetToken token,
     required String newPassword,
   }) async {
-    assert(newPassword.length >= 8, 'pre: password length');
+    if (newPassword.length < CaregiverPasswordHasher.minPasswordLength) {
+      throw ArgumentError(
+        'password must be at least ${CaregiverPasswordHasher.minPasswordLength} characters',
+      );
+    }
     final row = await repo.consumePasswordResetToken(token);
     if (row == null) return null;
     final hash = hasher.hash(newPassword);

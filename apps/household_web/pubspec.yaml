@@ -22,6 +22,7 @@ dependencies:
     path: ../../packages/muru_sync
   muru_mobile:
     path: ../mobile
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:

@@ -89,8 +89,12 @@ class HouseholdWebBootstrap {
     if (householdId == null) {
       householdId = HouseholdId('h-${session.userId.value}');
       final existing = await prior.repo.getUser(session.userId);
-      final hash = existing?.passwordHash ??
-          CaregiverPasswordHasher().hash('session-bound');
+      final hash = existing?.passwordHash;
+      if (hash == null) {
+        throw StateError(
+          'authenticated user is missing passwordHash — register/login first',
+        );
+      }
       await prior.repo.createHouseholdWithOwner(
         userId: session.userId,
         email: session.email,

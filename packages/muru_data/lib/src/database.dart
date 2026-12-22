@@ -39,7 +39,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(openConnection());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +107,12 @@ class MuruDatabase extends _$MuruDatabase {
           if (from < 8) {
             await m.addColumn(users, users.passwordHash);
             await m.createTable(passwordResetRows);
+          }
+          if (from < 9) {
+            // Unique email for caregiver accounts (REQ-AUTH-002).
+            await customStatement(
+              'CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (email)',
+            );
           }
         },
       );

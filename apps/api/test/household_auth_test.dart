@@ -36,15 +36,16 @@ void main() {
     expect(bad.status, 401);
   });
 
-  test('reset request does not leak token; complete via server token [REQ-AUTH-003]', () async {
+  test('reset request emails link; HTTP body has no token [REQ-AUTH-003]', () async {
     await http.register(email: 'maria@muru.app', password: 'secret123');
     final asked = await http.requestReset(email: 'maria@muru.app');
     expect(asked.status, 200);
     expect(asked.body.containsKey('token'), isFalse);
     expect(asked.body['ok'], isTrue);
+    expect(auth.resetLinksSent, hasLength(1));
+    expect(auth.resetLinksSent.single, contains('/reset?token='));
 
-    // Token stays server-side; unit path uses auth memory directly.
-    final token = await auth.requestReset(email: EmailAddress('maria@muru.app'));
+    final token = auth.resetLinksSent.single.split('token=').last;
     final done = await http.resetComplete(token: token, newPassword: 'new-secret9');
     expect(done.status, 200);
     expect(
