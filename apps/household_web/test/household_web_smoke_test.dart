@@ -44,14 +44,18 @@ void main() {
     expect(boot.calendarPush.blockedPushCount, 1);
   });
 
-  test('browser docs guidance is local-only [REQ-WEB-001]', () {
+  test('browser docs guidance is household store [REQ-WEB-001]', () {
     expect(
       BrowserLocalDocumentStore.guidance.toLowerCase(),
-      contains('browser'),
+      contains('every device'),
     );
     expect(
-      BrowserLocalDocumentStore.guidance.toLowerCase().contains('sync to your phone'),
-      isTrue,
+      BrowserLocalDocumentStore.guidance.toLowerCase(),
+      contains('encrypted'),
+    );
+    expect(
+      BrowserLocalDocumentStore.guidance.toLowerCase(),
+      contains('does not keep a copy'),
     );
   });
 
