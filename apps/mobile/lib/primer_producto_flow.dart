@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
+import 'package:muru_auth/muru_auth.dart';
 
 /// Non-layout Primer producto controller. REQ-PET-002 / REQ-FEED-001 / REQ-CAL-001
 class PrimerProductoController {
@@ -27,6 +28,7 @@ class PrimerProductoController {
       email: EmailAddress('pp@muru.app'),
       householdId: HouseholdId('h-pp'),
       participantId: ParticipantId('p-pp'),
+      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
     );
   }
 

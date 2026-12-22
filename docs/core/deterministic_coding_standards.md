@@ -8,7 +8,8 @@
 
 ## Rule 2: Bounded Execution
 * **Constraint:** All loops (`while`, `for`) and recursive functions MUST have an explicit, hard-coded upper execution bound.
-* **Reasoning:** Prevents infinite loops and runaway processes in production.
+* **Constraint:** A debug-only assertion does not satisfy the loop or recursion bound; the hard upper bound must still hold in release builds.
+* **Reasoning:** Prevents infinite loops and runaway processes in production. Assertions can be stripped outside debug, so they cannot be the only bound.
 
 ## Rule 3: Assertion Density (Design by Contract)
 * **Constraint:** Critical state-mutating functions MUST contain explicit boundary assertions.

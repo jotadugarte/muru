@@ -2,25 +2,30 @@
 
 **Purpose:** Maps how entities mutate and propagate throughout the system. AI agents must consult this document to ensure they do not orphan data or bypass necessary side-effects.
 
-## 1. Primary Data Flow — Household sync (Cimientos through Hogar product flows)
+## 1. Primary Data Flow — Household sync (Cimientos through D3 household web)
 
-1. **Mobile (Drift/SQLite)** mutates a local row (User, Household, Participante, Pet profile, feeding, calendar, Salud completa entities, Incidents, Hogar CareTask/Expense/Service rows, local-doc meta, Invite, PlanCatalog cache) and stores per-row `writtenAt`.
+1. **Caregiver clients** — mobile (Drift/SQLite) and household web (`apps/household_web`, Drift in that browser) — mutate a local row (User, Household, Participante, Pet profile, feeding, calendar, Salud completa entities, Incidents, Hogar CareTask/Expense/Service rows, local-doc meta, Invite, PlanCatalog cache) and store per-row `writtenAt`.
 2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan`, `incident`, and Hogar structured types (`care_task`, `care_task_completion`, `household_currency`, `expense` with embedded shares, `service_contact`, `service_appointment`) (REQ-SYNC-002/003/004/005).
-3. **Dart Frog API** validates auth/session, applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
+3. **Dart Frog API** validates the household session, **denies** any household-scoped row the session cannot prove belongs to that household (missing household id is deny), applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
 4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners with atomic LWW (`DoUpdate` / CAS on `writtenAt`). The client advances its pull cursor **only after** a row applies successfully.
 5. **Plan catalog:** Public GET from API returns four configurable tiers from PostgreSQL (`maxSeats`, `maxLocalDocumentBytes`, `maxPets`, closed `features` map). Client stores a snapshot including features. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
 6. **Admin catalog mutate:** Flutter Web `apps/admin` authenticates as AdminUser (email+password) → admin session token → PUT tier flags/limits. Household User/Dueño paths never write the global catalog (REQ-ADMIN-001).
-7. **Soft-gate:** After a successful catalog sync, mobile reads cached features; keyed `ai` / `plusPermissions` false ⇒ hide/disable entry and keep data (REQ-PLAN-004). Unkeyed Salud/Incidents stay open.
-8. **Binary document / photo bytes** stay on-device paths and are never pushed (FC-2=B / REQ-DOC-001/002). Health vault docs share the same byte budget; only metadata syncs.
+7. **Soft-gate:** After a successful catalog sync, mobile and household web read cached features; keyed `ai` / `plusPermissions` false ⇒ hide/disable entry and keep data (REQ-PLAN-004). Unkeyed Salud/Incidents stay open.
+8. **Binary document / photo bytes** stay on-device or in that browser and are never pushed (FC-2=B / REQ-DOC-001/002 / REQ-WEB-001). Health vault docs share the same byte budget; only metadata syncs.
 9. **Local document backup/export (Pending #7):** OS backup inclusion keeps bytes on-device for phone restore (REQ-DOC-004). In-app export builds an unencrypted ZIP of local docs (household or per-pet) and egresses via the system share sheet (REQ-DOC-003); missing files are skipped with warn; no in-app import; temp ZIP bytes do not inflate the document store budget.
+10. **Caregiver password (D3):** Create/accept account sets a password on app and web (REQ-AUTH-002). Login with email+password issues an opaque household session. Forgot-password emails a single-use token to household web; completing reset writes a new `PasswordHash` (REQ-AUTH-003). Reset/invite secrets travel on the delivery channel only.
+11. **Household web calendar (D3-6′=A′):** Web CalendarEvent CRUD syncs via LWW. Google/Apple one-way push stays on mobile after sync (REQ-CAL-003 / REQ-WEB-001).
 
 ## 2. Cascading Side Effects
 
 | Trigger Action | Required Side Effect | Mechanism |
 |---|---|---|
 | Household created by User | Creator Participante with role `owner`; seat quota includes owner | Domain service + Drift/API transaction |
-| Invite issued | Magic-link token; delivery ports for email **and** SMS/WhatsApp; code visible on screen | Invite service + delivery ports |
-| Invite accepted | Create Participante `member` if User has no household; reject if already in one | Domain invariants + API |
+| Invite issued | Magic-link token; delivery ports for email **and** SMS/WhatsApp; code visible on screen; canonical URL opens household web | Invite service + delivery ports |
+| Invite accepted | Invitee sets a password; create Participante `member` if User has no household; reject if already in one | Domain invariants + API (REQ-AUTH-002) |
+| Caregiver login | Verify `PasswordHash`; issue opaque household session; never authorize AdminUser routes | Caregiver hasher + session (REQ-AUTH-002) |
+| Password reset requested | Email single-use token to household web; API/UI do not echo the token | Reset flow (REQ-AUTH-003) |
+| Web calendar saved | Persist CalendarEvent locally and queue LWW sync; do not call Google/Apple ports | Household web calendar bridge (REQ-WEB-001) |
 | Local row edited offline | Queued for push; on conflict LWW wins by stored `writtenAt` | Sync client + API LWW |
 | Catalog fetch failure | Retain previous PlanCatalog cache (features + limits) | Sync client cache policy (FC-C1) |
 | Admin updates tier flags/limits | Postgres `plan_tiers` row updated; next public GET / client sync observes | AdminAuth session + PlanCatalogStore |
@@ -47,4 +52,10 @@
 1. Mobile mutates CareTask / Expense / ServiceContact / ServiceAppointment via Drift (`CimientosRepository`).
 2. `SyncClient.pushHogar` / pull applies LWW for `hogarStructured` entity types (REQ-SYNC-005). History feed aggregates local source rows (read-only; not pushed).
 3. Expense delete removes shares in one local transaction before sync of remaining state.
+
+## D3 household caregiver web
+
+1. `apps/household_web` authenticates with caregiver email+password (same User store as mobile; AdminUser stays separate).
+2. Shell menu opens Done caregiver modules; local Drift + same LWW sync API as mobile (REQ-WEB-001).
+3. Document bytes remain in that browser; invite/reset links land on household web HTTPS.
 

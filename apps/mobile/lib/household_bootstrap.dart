@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
+import 'package:muru_auth/muru_auth.dart';
 
 /// Minimal Cimientos bootstrap — create owner+household only. REQ-HOG-001
 class HouseholdBootstrap {
@@ -15,6 +16,7 @@ class HouseholdBootstrap {
       email: EmailAddress('smoke@muru.app'),
       householdId: HouseholdId('h-smoke'),
       participantId: ParticipantId('p-smoke'),
+      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
     );
     assert(record.ownerUserId.value == 'u-smoke', 'post: owner');
     return record;

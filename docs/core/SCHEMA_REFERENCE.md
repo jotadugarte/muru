@@ -1,18 +1,29 @@
-# Schema Reference — Cimientos through Hogar product flows (on-device Drift)
+# Schema Reference — Cimientos through D3 household web (on-device Drift)
 
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth); version **9** adds unique `users.email`.
 
 ## users
 | Column | Type | Notes |
 |--------|------|-------|
 | id | text PK | `UserId` |
-| email | text | `EmailAddress` |
+| email | text **UNIQUE** | `EmailAddress` (schema v9 unique index; login is case-normalized at auth) |
+| passwordHash | text | `PasswordHash` wire (salt$hash); empty until set — REQ-AUTH-002 |
 | writtenAt | datetime | LWW / sync marker |
 
-**Semantics:** Stable login account; at most one household via `participantes.userId` uniqueness (REQ-USR-001).
+**Semantics:** Stable login account with caregiver password; at most one household via `participantes.userId` uniqueness (REQ-USR-001). Email uniqueness prevents a second caregiver account on the same address. Not AdminUser. On household web, Drift persists in that browser only.
+
+## password_reset_rows
+| Column | Type | Notes |
+|--------|------|-------|
+| token | text PK | `PasswordResetToken` |
+| userId | text | Target User |
+| expiresAt | datetime | Single-use / expiry — REQ-AUTH-003 |
+| writtenAt | datetime | |
+
+**Semantics:** Token is emailed to a household-web HTTPS URL. Completing reset writes a new `users.passwordHash`. The token is not returned in API JSON or shown on-screen except from the email link.
 
 ## households
 | Column | Type | Notes |
@@ -71,7 +82,7 @@ Lab header + `analytesJson` (name/value/unit text rows); optional clinic and hea
 Durable vet-ordered plans (`instructions`, start/end, status) with `linkedEventIdsJson` (REQ-SAL-006). Sync entity `treatment_plan`. Link-only updates preserve `writtenAt`.
 
 ## local_document_rows
-On-device doc metadata only (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`); binary bytes never sync (REQ-DOC-001/002, FC-2=B, SC-2=A). Health vault = filter on `kind=health`.
+On-device (or in-browser on household web) doc metadata only (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`); binary bytes never sync and stay on that device/browser (REQ-DOC-001/002, REQ-WEB-001, FC-2=B, SC-2=A). Health vault = filter on `kind=health`.
 
 
 ## incident_rows

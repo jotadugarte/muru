@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
+import 'package:muru_auth/muru_auth.dart';
 
 /// Non-layout CareTask controller. REQ-CARE-001/002
 class CareTasksController {
@@ -29,7 +30,8 @@ class CareTasksController {
         email: EmailAddress('care@muru.app'),
         householdId: HouseholdId('h-care'),
         participantId: ParticipantId('p-care'),
-      );
+      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
+    );
     }
     final pet = PetProfile(
       id: PetId('pet-care'),

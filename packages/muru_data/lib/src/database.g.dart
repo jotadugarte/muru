@@ -26,6 +26,18 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _passwordHashMeta = const VerificationMeta(
+    'passwordHash',
+  );
+  @override
+  late final GeneratedColumn<String> passwordHash = GeneratedColumn<String>(
+    'password_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _writtenAtMeta = const VerificationMeta(
     'writtenAt',
   );
@@ -38,7 +50,7 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, email, writtenAt];
+  List<GeneratedColumn> get $columns => [id, email, passwordHash, writtenAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -63,6 +75,15 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
       );
     } else if (isInserting) {
       context.missing(_emailMeta);
+    }
+    if (data.containsKey('password_hash')) {
+      context.handle(
+        _passwordHashMeta,
+        passwordHash.isAcceptableOrUnknown(
+          data['password_hash']!,
+          _passwordHashMeta,
+        ),
+      );
     }
     if (data.containsKey('written_at')) {
       context.handle(
@@ -89,6 +110,10 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         DriftSqlType.string,
         data['${effectivePrefix}email'],
       )!,
+      passwordHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}password_hash'],
+      )!,
       writtenAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}written_at'],
@@ -105,13 +130,20 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
 class User extends DataClass implements Insertable<User> {
   final String id;
   final String email;
+  final String passwordHash;
   final DateTime writtenAt;
-  const User({required this.id, required this.email, required this.writtenAt});
+  const User({
+    required this.id,
+    required this.email,
+    required this.passwordHash,
+    required this.writtenAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['email'] = Variable<String>(email);
+    map['password_hash'] = Variable<String>(passwordHash);
     map['written_at'] = Variable<DateTime>(writtenAt);
     return map;
   }
@@ -120,6 +152,7 @@ class User extends DataClass implements Insertable<User> {
     return UsersCompanion(
       id: Value(id),
       email: Value(email),
+      passwordHash: Value(passwordHash),
       writtenAt: Value(writtenAt),
     );
   }
@@ -132,6 +165,7 @@ class User extends DataClass implements Insertable<User> {
     return User(
       id: serializer.fromJson<String>(json['id']),
       email: serializer.fromJson<String>(json['email']),
+      passwordHash: serializer.fromJson<String>(json['passwordHash']),
       writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
     );
   }
@@ -141,19 +175,29 @@ class User extends DataClass implements Insertable<User> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'email': serializer.toJson<String>(email),
+      'passwordHash': serializer.toJson<String>(passwordHash),
       'writtenAt': serializer.toJson<DateTime>(writtenAt),
     };
   }
 
-  User copyWith({String? id, String? email, DateTime? writtenAt}) => User(
+  User copyWith({
+    String? id,
+    String? email,
+    String? passwordHash,
+    DateTime? writtenAt,
+  }) => User(
     id: id ?? this.id,
     email: email ?? this.email,
+    passwordHash: passwordHash ?? this.passwordHash,
     writtenAt: writtenAt ?? this.writtenAt,
   );
   User copyWithCompanion(UsersCompanion data) {
     return User(
       id: data.id.present ? data.id.value : this.id,
       email: data.email.present ? data.email.value : this.email,
+      passwordHash: data.passwordHash.present
+          ? data.passwordHash.value
+          : this.passwordHash,
       writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
     );
   }
@@ -163,36 +207,41 @@ class User extends DataClass implements Insertable<User> {
     return (StringBuffer('User(')
           ..write('id: $id, ')
           ..write('email: $email, ')
+          ..write('passwordHash: $passwordHash, ')
           ..write('writtenAt: $writtenAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, email, writtenAt);
+  int get hashCode => Object.hash(id, email, passwordHash, writtenAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is User &&
           other.id == this.id &&
           other.email == this.email &&
+          other.passwordHash == this.passwordHash &&
           other.writtenAt == this.writtenAt);
 }
 
 class UsersCompanion extends UpdateCompanion<User> {
   final Value<String> id;
   final Value<String> email;
+  final Value<String> passwordHash;
   final Value<DateTime> writtenAt;
   final Value<int> rowid;
   const UsersCompanion({
     this.id = const Value.absent(),
     this.email = const Value.absent(),
+    this.passwordHash = const Value.absent(),
     this.writtenAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UsersCompanion.insert({
     required String id,
     required String email,
+    this.passwordHash = const Value.absent(),
     required DateTime writtenAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -201,12 +250,14 @@ class UsersCompanion extends UpdateCompanion<User> {
   static Insertable<User> custom({
     Expression<String>? id,
     Expression<String>? email,
+    Expression<String>? passwordHash,
     Expression<DateTime>? writtenAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (email != null) 'email': email,
+      if (passwordHash != null) 'password_hash': passwordHash,
       if (writtenAt != null) 'written_at': writtenAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -215,12 +266,14 @@ class UsersCompanion extends UpdateCompanion<User> {
   UsersCompanion copyWith({
     Value<String>? id,
     Value<String>? email,
+    Value<String>? passwordHash,
     Value<DateTime>? writtenAt,
     Value<int>? rowid,
   }) {
     return UsersCompanion(
       id: id ?? this.id,
       email: email ?? this.email,
+      passwordHash: passwordHash ?? this.passwordHash,
       writtenAt: writtenAt ?? this.writtenAt,
       rowid: rowid ?? this.rowid,
     );
@@ -234,6 +287,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     }
     if (email.present) {
       map['email'] = Variable<String>(email.value);
+    }
+    if (passwordHash.present) {
+      map['password_hash'] = Variable<String>(passwordHash.value);
     }
     if (writtenAt.present) {
       map['written_at'] = Variable<DateTime>(writtenAt.value);
@@ -249,6 +305,319 @@ class UsersCompanion extends UpdateCompanion<User> {
     return (StringBuffer('UsersCompanion(')
           ..write('id: $id, ')
           ..write('email: $email, ')
+          ..write('passwordHash: $passwordHash, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PasswordResetRowsTable extends PasswordResetRows
+    with TableInfo<$PasswordResetRowsTable, PasswordResetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PasswordResetRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _tokenMeta = const VerificationMeta('token');
+  @override
+  late final GeneratedColumn<String> token = GeneratedColumn<String>(
+    'token',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiresAtMeta = const VerificationMeta(
+    'expiresAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expiresAt = GeneratedColumn<DateTime>(
+    'expires_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [token, userId, expiresAt, writtenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'password_reset_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PasswordResetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('token')) {
+      context.handle(
+        _tokenMeta,
+        token.isAcceptableOrUnknown(data['token']!, _tokenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tokenMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('expires_at')) {
+      context.handle(
+        _expiresAtMeta,
+        expiresAt.isAcceptableOrUnknown(data['expires_at']!, _expiresAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_expiresAtMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {token};
+  @override
+  PasswordResetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PasswordResetRow(
+      token: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}token'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      expiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expires_at'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PasswordResetRowsTable createAlias(String alias) {
+    return $PasswordResetRowsTable(attachedDatabase, alias);
+  }
+}
+
+class PasswordResetRow extends DataClass
+    implements Insertable<PasswordResetRow> {
+  final String token;
+  final String userId;
+  final DateTime expiresAt;
+  final DateTime writtenAt;
+  const PasswordResetRow({
+    required this.token,
+    required this.userId,
+    required this.expiresAt,
+    required this.writtenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['token'] = Variable<String>(token);
+    map['user_id'] = Variable<String>(userId);
+    map['expires_at'] = Variable<DateTime>(expiresAt);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  PasswordResetRowsCompanion toCompanion(bool nullToAbsent) {
+    return PasswordResetRowsCompanion(
+      token: Value(token),
+      userId: Value(userId),
+      expiresAt: Value(expiresAt),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory PasswordResetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PasswordResetRow(
+      token: serializer.fromJson<String>(json['token']),
+      userId: serializer.fromJson<String>(json['userId']),
+      expiresAt: serializer.fromJson<DateTime>(json['expiresAt']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'token': serializer.toJson<String>(token),
+      'userId': serializer.toJson<String>(userId),
+      'expiresAt': serializer.toJson<DateTime>(expiresAt),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  PasswordResetRow copyWith({
+    String? token,
+    String? userId,
+    DateTime? expiresAt,
+    DateTime? writtenAt,
+  }) => PasswordResetRow(
+    token: token ?? this.token,
+    userId: userId ?? this.userId,
+    expiresAt: expiresAt ?? this.expiresAt,
+    writtenAt: writtenAt ?? this.writtenAt,
+  );
+  PasswordResetRow copyWithCompanion(PasswordResetRowsCompanion data) {
+    return PasswordResetRow(
+      token: data.token.present ? data.token.value : this.token,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PasswordResetRow(')
+          ..write('token: $token, ')
+          ..write('userId: $userId, ')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(token, userId, expiresAt, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PasswordResetRow &&
+          other.token == this.token &&
+          other.userId == this.userId &&
+          other.expiresAt == this.expiresAt &&
+          other.writtenAt == this.writtenAt);
+}
+
+class PasswordResetRowsCompanion extends UpdateCompanion<PasswordResetRow> {
+  final Value<String> token;
+  final Value<String> userId;
+  final Value<DateTime> expiresAt;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const PasswordResetRowsCompanion({
+    this.token = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.expiresAt = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PasswordResetRowsCompanion.insert({
+    required String token,
+    required String userId,
+    required DateTime expiresAt,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : token = Value(token),
+       userId = Value(userId),
+       expiresAt = Value(expiresAt),
+       writtenAt = Value(writtenAt);
+  static Insertable<PasswordResetRow> custom({
+    Expression<String>? token,
+    Expression<String>? userId,
+    Expression<DateTime>? expiresAt,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (token != null) 'token': token,
+      if (userId != null) 'user_id': userId,
+      if (expiresAt != null) 'expires_at': expiresAt,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PasswordResetRowsCompanion copyWith({
+    Value<String>? token,
+    Value<String>? userId,
+    Value<DateTime>? expiresAt,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return PasswordResetRowsCompanion(
+      token: token ?? this.token,
+      userId: userId ?? this.userId,
+      expiresAt: expiresAt ?? this.expiresAt,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (token.present) {
+      map['token'] = Variable<String>(token.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (expiresAt.present) {
+      map['expires_at'] = Variable<DateTime>(expiresAt.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PasswordResetRowsCompanion(')
+          ..write('token: $token, ')
+          ..write('userId: $userId, ')
+          ..write('expiresAt: $expiresAt, ')
           ..write('writtenAt: $writtenAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -11720,6 +12089,8 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
   _$MuruDatabase(QueryExecutor e) : super(e);
   $MuruDatabaseManager get managers => $MuruDatabaseManager(this);
   late final $UsersTable users = $UsersTable(this);
+  late final $PasswordResetRowsTable passwordResetRows =
+      $PasswordResetRowsTable(this);
   late final $HouseholdsTable households = $HouseholdsTable(this);
   late final $ParticipantesTable participantes = $ParticipantesTable(this);
   late final $PetsTable pets = $PetsTable(this);
@@ -11765,6 +12136,7 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     users,
+    passwordResetRows,
     households,
     participantes,
     pets,
@@ -11795,6 +12167,7 @@ typedef $$UsersTableCreateCompanionBuilder =
     UsersCompanion Function({
       required String id,
       required String email,
+      Value<String> passwordHash,
       required DateTime writtenAt,
       Value<int> rowid,
     });
@@ -11802,6 +12175,7 @@ typedef $$UsersTableUpdateCompanionBuilder =
     UsersCompanion Function({
       Value<String> id,
       Value<String> email,
+      Value<String> passwordHash,
       Value<DateTime> writtenAt,
       Value<int> rowid,
     });
@@ -11821,6 +12195,11 @@ class $$UsersTableFilterComposer extends Composer<_$MuruDatabase, $UsersTable> {
 
   ColumnFilters<String> get email => $composableBuilder(
     column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get passwordHash => $composableBuilder(
+    column: $table.passwordHash,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11849,6 +12228,11 @@ class $$UsersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get passwordHash => $composableBuilder(
+    column: $table.passwordHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
     column: $table.writtenAt,
     builder: (column) => ColumnOrderings(column),
@@ -11869,6 +12253,11 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<String> get email =>
       $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get passwordHash => $composableBuilder(
+    column: $table.passwordHash,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get writtenAt =>
       $composableBuilder(column: $table.writtenAt, builder: (column) => column);
@@ -11904,11 +12293,13 @@ class $$UsersTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> email = const Value.absent(),
+                Value<String> passwordHash = const Value.absent(),
                 Value<DateTime> writtenAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UsersCompanion(
                 id: id,
                 email: email,
+                passwordHash: passwordHash,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),
@@ -11916,11 +12307,13 @@ class $$UsersTableTableManager
               ({
                 required String id,
                 required String email,
+                Value<String> passwordHash = const Value.absent(),
                 required DateTime writtenAt,
                 Value<int> rowid = const Value.absent(),
               }) => UsersCompanion.insert(
                 id: id,
                 email: email,
+                passwordHash: passwordHash,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),
@@ -11944,6 +12337,200 @@ typedef $$UsersTableProcessedTableManager =
       $$UsersTableUpdateCompanionBuilder,
       (User, BaseReferences<_$MuruDatabase, $UsersTable, User>),
       User,
+      PrefetchHooks Function()
+    >;
+typedef $$PasswordResetRowsTableCreateCompanionBuilder =
+    PasswordResetRowsCompanion Function({
+      required String token,
+      required String userId,
+      required DateTime expiresAt,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$PasswordResetRowsTableUpdateCompanionBuilder =
+    PasswordResetRowsCompanion Function({
+      Value<String> token,
+      Value<String> userId,
+      Value<DateTime> expiresAt,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$PasswordResetRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $PasswordResetRowsTable> {
+  $$PasswordResetRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PasswordResetRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $PasswordResetRowsTable> {
+  $$PasswordResetRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PasswordResetRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $PasswordResetRowsTable> {
+  $$PasswordResetRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get token =>
+      $composableBuilder(column: $table.token, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get expiresAt =>
+      $composableBuilder(column: $table.expiresAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$PasswordResetRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $PasswordResetRowsTable,
+          PasswordResetRow,
+          $$PasswordResetRowsTableFilterComposer,
+          $$PasswordResetRowsTableOrderingComposer,
+          $$PasswordResetRowsTableAnnotationComposer,
+          $$PasswordResetRowsTableCreateCompanionBuilder,
+          $$PasswordResetRowsTableUpdateCompanionBuilder,
+          (
+            PasswordResetRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $PasswordResetRowsTable,
+              PasswordResetRow
+            >,
+          ),
+          PasswordResetRow,
+          PrefetchHooks Function()
+        > {
+  $$PasswordResetRowsTableTableManager(
+    _$MuruDatabase db,
+    $PasswordResetRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PasswordResetRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PasswordResetRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PasswordResetRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> token = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<DateTime> expiresAt = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PasswordResetRowsCompanion(
+                token: token,
+                userId: userId,
+                expiresAt: expiresAt,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String token,
+                required String userId,
+                required DateTime expiresAt,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PasswordResetRowsCompanion.insert(
+                token: token,
+                userId: userId,
+                expiresAt: expiresAt,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PasswordResetRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $PasswordResetRowsTable,
+      PasswordResetRow,
+      $$PasswordResetRowsTableFilterComposer,
+      $$PasswordResetRowsTableOrderingComposer,
+      $$PasswordResetRowsTableAnnotationComposer,
+      $$PasswordResetRowsTableCreateCompanionBuilder,
+      $$PasswordResetRowsTableUpdateCompanionBuilder,
+      (
+        PasswordResetRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $PasswordResetRowsTable,
+          PasswordResetRow
+        >,
+      ),
+      PasswordResetRow,
       PrefetchHooks Function()
     >;
 typedef $$HouseholdsTableCreateCompanionBuilder =
@@ -17942,6 +18529,8 @@ class $MuruDatabaseManager {
   $MuruDatabaseManager(this._db);
   $$UsersTableTableManager get users =>
       $$UsersTableTableManager(_db, _db.users);
+  $$PasswordResetRowsTableTableManager get passwordResetRows =>
+      $$PasswordResetRowsTableTableManager(_db, _db.passwordResetRows);
   $$HouseholdsTableTableManager get households =>
       $$HouseholdsTableTableManager(_db, _db.households);
   $$ParticipantesTableTableManager get participantes =>

@@ -1,0 +1,33 @@
+name: muru_household_web
+description: Müru household caregiver Flutter Web — D3 / REQ-WEB-001
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  muru_domain:
+    path: ../../packages/muru_domain
+  muru_data:
+    path: ../../packages/muru_data
+  muru_auth:
+    path: ../../packages/muru_auth
+  muru_sync:
+    path: ../../packages/muru_sync
+  muru_mobile:
+    path: ../mobile
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

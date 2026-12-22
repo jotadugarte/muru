@@ -11,7 +11,9 @@
 | Term | Definition | Semantic Meaning |
 |------|------------|------------------|
 | Hogar / Household | Shared container for pets, members, entitlements | Root aggregate for sync |
-| User | Login/account identity (e.g. email) | Same person across devices; ≤1 household |
+| User | Login/account identity (email + caregiver password) | Same person across devices; ≤1 household; password stored only as `PasswordHash` |
+| PasswordHash | Salted caregiver password digest | Never stores or logs the raw password; distinct from AdminUser hashes |
+| PasswordResetToken | Single-use emailed reset secret | Opens household web reset URL; not shown in API JSON or on-screen UI |
 | Participante | Membership of a User in a Household | Role `owner` or `member`; consumes a seat |
 | Mascota / Pet | Minimal pet profile in a Household | Skeleton only in Cimientos |
 | Invite | Magic link and/or code to join a Household | Creates `member` Participante on accept |
@@ -21,7 +23,8 @@
 ## Core Entities & Relationships
 
 - **Household**: has_many Participantes, Pets, Invites; references plan tier from catalog
-- **User**: has_one Participante (at most); identified by UserId + EmailAddress
+- **User**: has_one Participante (at most); identified by UserId + EmailAddress; credential is `PasswordHash` (REQ-AUTH-002)
+- **PasswordResetToken**: belongs_to User; single-use; delivered by email to household web (REQ-AUTH-003)
 - **Participante**: belongs_to Household + User; MemberRole owner|member
 - **Pet**: belongs_to Household; PetId + SpeciesCode (skeleton)
 - **Invite**: belongs_to Household; InviteCode + MagicLinkToken; delivery via email and SMS/WhatsApp
@@ -29,10 +32,12 @@
 
 ## Key Workflows & Business Logic
 
-1. **Create household:** User creates Household; becomes owner Participante; seat quota includes owner (REQ-HOG-001, REQ-PAR-001).
-2. **Invite:** Owner issues invite; email and SMS/WhatsApp ports called; code on screen (REQ-INV-001).
-3. **Accept invite:** Invitee without household becomes member; if already in a household → reject (REQ-USR-001, REQ-INV-001).
-4. **Sync:** Push/pull deltas; LWW per row; catalog cache retained on failure (REQ-SYNC-001, REQ-PLAN-001).
+1. **Create household:** User sets a caregiver password, creates Household; becomes owner Participante; seat quota includes owner (REQ-HOG-001, REQ-PAR-001, REQ-AUTH-002).
+2. **Invite:** Owner issues invite; email and SMS/WhatsApp ports called; code on screen; canonical magic link opens household web (REQ-INV-001).
+3. **Accept invite:** Invitee sets a password and, if without household, becomes member; if already in a household → reject (REQ-USR-001, REQ-INV-001, REQ-AUTH-002).
+4. **Login / reset:** Email+password issues AuthSession on app or web; forgot-password emails a single-use token to household web (REQ-AUTH-002, REQ-AUTH-003).
+5. **Sync:** Push/pull deltas; LWW per row; household-scoped handlers deny rows the session cannot prove; catalog cache retained on failure (REQ-SYNC-001, REQ-PLAN-001, REQ-AUTH-001).
+6. **Household web:** `apps/household_web` shell reaches all Done caregiver modules; document bytes stay in that browser; web calendar CRUD syncs and does not call Google/Apple push ports (REQ-WEB-001).
 
 ## Requirements (Cimientos)
 
@@ -80,8 +85,11 @@
 - **REQ-DOC-004:** OS backup inclusion is configured so device backups can retain on-device document bytes, with short in-app guidance that must not imply server/cloud sync of binaries; guidance + export appear beside Documents and on a minimal Settings screen — BE-5=B, BE-12=C, BE-FC-1=A, FC-2=B.
 
 ### Invite / Auth
-- **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats.
+- **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats. Canonical invite magic-link URL opens household caregiver web (`apps/household_web`); on-screen codes work on web or mobile; mobile deep links may coexist — D3-8=A, D3-FC-4=A. Invite delivery copy tells the invitee to open in the browser.
 - **REQ-AUTH-001:** User session authenticates API sync and invite flows.
+- **REQ-AUTH-002:** Household `User` accounts require a password at create/accept (app and web). Passwords are stored only as `PasswordHash` (never raw). Login with email+password issues an AuthSession. Extends FC-1 (magic link/codes remain for invite delivery). Hasher and store are **distinct** from AdminUser — household credentials must never authorize admin catalog routes — D3-3=B, ADR-0002.
+- **REQ-AUTH-003:** Caregiver password reset uses a single-use token emailed to a household-web HTTPS URL; completing reset sets a new PasswordHash — D3-FC-1=A.
+- **REQ-WEB-001:** Household caregiver Flutter Web lives at `apps/household_web`, uses the same LWW sync API as mobile, navigates all Done caregiver modules via a shell menu, keeps LocalDocument bytes in that browser only (FC-2=B), and must **not** invoke Google/Apple calendar push ports (web CalendarEvent CRUD syncs; mobile pushes after LWW) — D3-1=A, D3-2=A, D3-4=A, D3-5=A, D3-6′=A′, D3-7=A.
 
 ### Plan catalog
 - **REQ-PLAN-001:** Four configurable tiers from remote catalog; offline clients use last cached snapshot (not fail-closed).

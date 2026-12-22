@@ -21,22 +21,66 @@ class CimientosFlowController {
     required this.invites,
     required this.sync,
     required this.deepLinks,
-  });
+    HouseholdId? householdId,
+    UserId? ownerUserId,
+    ParticipantId? ownerParticipantId,
+    EmailAddress? ownerEmail,
+    this.remoteIssueInvite,
+    this.apiBase = const String.fromEnvironment('MURU_API_BASE'),
+    this.authToken,
+  })  : householdId = householdId ?? HouseholdId('h-flow'),
+        ownerUserId = ownerUserId ?? UserId('u-owner'),
+        ownerParticipantId = ownerParticipantId ?? ParticipantId('p-owner'),
+        ownerEmail = ownerEmail ?? EmailAddress('owner@muru.app');
 
   final CimientosRepository repo;
   final InviteService invites;
   final SyncClient sync;
   final MagicLinkDeepLinkStub deepLinks;
+  final HouseholdId householdId;
+  final UserId ownerUserId;
+  final ParticipantId ownerParticipantId;
+  final EmailAddress ownerEmail;
+
+  /// When set (API deploy), issue via `/auth/invite/issue` for cross-device accept.
+  final Future<({String code, String magicToken})?> Function({
+    required String inviteeContact,
+  })? remoteIssueInvite;
+
+  /// Compile-time API origin; with [authToken], auto-wires remote invite issue.
+  final String apiBase;
+  final String? authToken;
 
   String? inviteCode;
   String? status;
 
-  Future<void> createHousehold() async {
+  Future<({String code, String magicToken})?> Function({
+    required String inviteeContact,
+  })? _effectiveRemoteIssue() {
+    if (remoteIssueInvite != null) return remoteIssueInvite;
+    final base = apiBase.trim();
+    final token = authToken?.trim();
+    if (base.isEmpty || token == null || token.isEmpty) return null;
+    final client = RemoteInviteClient(baseUrl: base);
+    return ({required String inviteeContact}) async {
+      final issued = await client.issueInvite(
+        token: token,
+        inviteeContact: inviteeContact,
+        inviteePhone: '+5067000',
+      );
+      if (issued == null) return null;
+      return (code: issued.code, magicToken: issued.magicToken);
+    };
+  }
+
+  Future<void> createHousehold({String password = 'demo-password'}) async {
+    final hash = CaregiverPasswordHasher().hash(password);
     await repo.createHouseholdWithOwner(
-      userId: UserId('u-owner'),
-      email: EmailAddress('owner@muru.app'),
-      householdId: HouseholdId('h-flow'),
-      participantId: ParticipantId('p-owner'),
+      userId: ownerUserId,
+      email: ownerEmail,
+      householdId: householdId,
+      participantId: ownerParticipantId,
+      passwordHash: hash,
     );
     status = 'household-ready';
   }
@@ -48,9 +92,20 @@ class CimientosFlowController {
       CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
       CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
     ]);
+    final remote = _effectiveRemoteIssue();
+    if (remote != null) {
+      final issued = await remote(inviteeContact: 'join@muru.app');
+      if (issued == null) {
+        throw StateError('API invite issue failed');
+      }
+      inviteCode = issued.code;
+      deepLinks.handle(issued.magicToken);
+      status = 'invite-ready';
+      return;
+    }
     final issued = await invites.issue(
-      householdId: HouseholdId('h-flow'),
-      actor: UserId('u-owner'),
+      householdId: householdId,
+      actor: ownerUserId,
       inviteeContact: 'join@muru.app',
       inviteePhone: '+5067000',
     );
@@ -66,12 +121,13 @@ class CimientosFlowController {
       userId: userId,
       email: EmailAddress('${userId.value}@muru.app'),
       participantId: ParticipantId('p-${userId.value}'),
+      password: 'invitee-password',
     );
     status = 'accepted';
   }
 
   Future<void> triggerSync() async {
-    await sync.pushLocalHousehold(HouseholdId('h-flow'));
+    await sync.pushLocalHousehold(householdId);
     await sync.pullRemote();
     status = 'synced';
   }

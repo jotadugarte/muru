@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_sync_contracts/muru_sync_contracts.dart';
@@ -19,6 +22,80 @@ abstract class SyncApi {
   Future<void> push(List<Map<String, Object?>> rows);
   Future<List<Map<String, Object?>>> pull({required int afterRevision});
   Future<List<CachedPlanTier>> fetchCatalog();
+}
+
+/// HTTP SyncApi against Dart Frog when `MURU_API_BASE` is set. REQ-SYNC-001 / REQ-AUTH-001
+class HttpSyncApi implements SyncApi {
+  HttpSyncApi({
+    required this.baseUrl,
+    this.authToken,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
+
+  final String baseUrl;
+  final String? authToken;
+  final http.Client _client;
+
+  Uri _uri(String path) {
+    final root = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+    return Uri.parse('$root$path');
+  }
+
+  Map<String, String> get _headers {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    final token = authToken;
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
+  @override
+  Future<void> push(List<Map<String, Object?>> rows) async {
+    final response = await _client.post(
+      _uri('/sync/push'),
+      headers: _headers,
+      body: jsonEncode({'rows': rows}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('sync push failed: ${response.statusCode}');
+    }
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> pull({required int afterRevision}) async {
+    final response = await _client.get(
+      _uri('/sync/pull?afterRevision=$afterRevision'),
+      headers: _headers,
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('sync pull failed: ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) return const [];
+    final rows = decoded['rows'];
+    if (rows is! List) return const [];
+    const maxPullRows = 1000;
+    final limit = rows.length < maxPullRows ? rows.length : maxPullRows;
+    final out = <Map<String, Object?>>[];
+    for (var i = 0; i < limit; i++) {
+      out.add(Map<String, Object?>.from(rows[i] as Map));
+    }
+    return out;
+  }
+
+  @override
+  Future<List<CachedPlanTier>> fetchCatalog() async {
+    final response = await _client.get(_uri('/plan/catalog'), headers: _headers);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('catalog failed: ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) {
+      throw FormatException('catalog JSON must be an object');
+    }
+    return PlanCatalogJsonParser.parse(Map<String, Object?>.from(decoded));
+  }
 }
 
 class FakeSyncApi implements SyncApi {
@@ -142,20 +219,45 @@ class SyncClient {
   final SyncApi api;
   int _cursor = 0;
 
+  /// Stamp household scope on every push payload (deny-by-default API authz).
+  List<Map<String, Object?>> _scopedPushRows(
+    HouseholdId householdId,
+    List<Map<String, Object?>> rows,
+  ) {
+    const maxPushRows = 1000;
+    if (rows.length > maxPushRows) {
+      throw StateError('push batch exceeds $maxPushRows');
+    }
+    final out = <Map<String, Object?>>[];
+    for (var i = 0; i < maxPushRows && i < rows.length; i++) {
+      final row = rows[i];
+      out.add({
+        ...row,
+        'payload': {
+          ...Map<String, Object?>.from(row['payload']! as Map),
+          'householdId': householdId.value,
+        },
+      });
+    }
+    return out;
+  }
+
   Future<void> pushLocalHousehold(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final household = await repo.getHousehold(householdId);
     if (household == null) {
       throw StateError('household missing');
     }
-    await api.push([
-      {
-        'entityType': 'household',
-        'entityId': household.householdId.value,
-        'payload': {'ownerUserId': household.ownerUserId.value},
-        'writtenAt': DateTime.now().toUtc().toIso8601String(),
-      },
-    ]);
+    await api.push(
+      _scopedPushRows(householdId, [
+        {
+          'entityType': 'household',
+          'entityId': household.householdId.value,
+          'payload': {'ownerUserId': household.ownerUserId.value},
+          'writtenAt': DateTime.now().toUtc().toIso8601String(),
+        },
+      ]),
+    );
   }
 
   Future<void> pullRemote() async {
@@ -223,7 +325,7 @@ class SyncClient {
     rows.addAll(await _pushCalendarRows(householdId));
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 
@@ -238,7 +340,7 @@ class SyncClient {
     rows.addAll(await _pushCalendarRows(householdId));
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 
@@ -252,7 +354,7 @@ class SyncClient {
     }
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 
@@ -268,7 +370,7 @@ class SyncClient {
     ];
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
-      await api.push(rows);
+      await api.push(_scopedPushRows(householdId, rows));
     }
   }
 

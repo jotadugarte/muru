@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
+import 'package:muru_auth/muru_auth.dart';
 
 /// Non-layout Expenses controller. REQ-EXP-001…003
 class ExpensesController {
@@ -23,7 +24,8 @@ class ExpensesController {
         email: EmailAddress('exp@muru.app'),
         householdId: HouseholdId('h-exp'),
         participantId: ParticipantId('p-exp'),
-      );
+      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
+    );
     }
     status = 'household-ready';
   }

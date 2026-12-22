@@ -22,6 +22,7 @@ void main() {
       email: EmailAddress('owner@muru.app'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p1'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     expect(created.householdId.value, 'h1');
     final loaded = await repo.getHousehold(HouseholdId('h1'));
@@ -37,6 +38,7 @@ void main() {
       email: EmailAddress('owner@muru.app'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p1'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await repo.addPet(
       petId: PetId('pet1'),
@@ -55,6 +57,7 @@ void main() {
       email: EmailAddress('owner@muru.app'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p1'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await repo.saveInvite(
       Invite(

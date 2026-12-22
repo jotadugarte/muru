@@ -33,6 +33,7 @@ void main() {
       email: EmailAddress('o@muru.app'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p1'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await repo.upsertPetProfile(_pet('pet1'), writtenAt: DateTime.utc(2026, 1, 1));
   });
