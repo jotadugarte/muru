@@ -6,10 +6,12 @@ class _ListedFile {
     required this.id,
     required this.petId,
     required this.mimeType,
+    this.kind = LocalDocKind.petDocument,
   });
   final DocumentId id;
   final PetId petId;
   final MimeType mimeType;
+  final LocalDocKind kind;
 }
 
 class _Retryable {
@@ -19,12 +21,14 @@ class _Retryable {
     this.petId,
     this.mimeType,
     this.bytes,
+    this.docKind = LocalDocKind.petDocument,
   });
   final String kind;
   final DocumentId? id;
   final PetId? petId;
   final MimeType? mimeType;
   final List<int>? bytes;
+  final LocalDocKind docKind;
 }
 
 /// Household web files: always download; no durable copy. REQ-WEB-001 / REQ-DOC-005
@@ -32,10 +36,12 @@ class HouseholdWebFileClient {
   HouseholdWebFileClient({
     required this.api,
     required this.upload,
+    this.documentStore,
   });
 
   final HouseholdFileApi api;
   final HouseholdDocumentUpload upload;
+  final LocalDocumentStore? documentStore;
   bool online = true;
   bool archived = false;
   String? error;
@@ -48,11 +54,35 @@ class HouseholdWebFileClient {
     DocumentId id,
     PetId petId, {
     MimeType mimeType = MimeType.pdf,
+    LocalDocKind kind = LocalDocKind.petDocument,
   }) {
     assert(id.value.isNotEmpty, 'pre: id');
     assert(_listed.length < _maxListed, 'pre: listed bounded');
-    _listed.add(_ListedFile(id: id, petId: petId, mimeType: mimeType));
+    _listed.add(
+      _ListedFile(id: id, petId: petId, mimeType: mimeType, kind: kind),
+    );
+    _rememberInStore(id, petId, mimeType, kind);
     assert(_listed.isNotEmpty, 'post: listed');
+  }
+
+  void _rememberInStore(
+    DocumentId id,
+    PetId petId,
+    MimeType mimeType,
+    LocalDocKind kind,
+  ) {
+    final store = documentStore;
+    if (store == null) return;
+    store.rememberStored(
+      LocalDocument(
+        id: id,
+        petId: petId,
+        mimeType: mimeType,
+        path: FilePath('/listed/${id.value}'),
+        size: StorageBytes(1),
+        kind: kind,
+      ),
+    );
   }
 
   List<DocumentId> get listedIds => [for (final row in _listed) row.id];
@@ -74,8 +104,14 @@ class HouseholdWebFileClient {
         if (row.id.value.trim().isEmpty || row.petId.value.trim().isEmpty) {
           continue;
         }
-        rememberListed(row.id, row.petId, mimeType: row.mimeType);
+        rememberListed(
+          row.id,
+          row.petId,
+          mimeType: row.mimeType,
+          kind: row.kind,
+        );
       }
+      _dropUnlistedFromStore();
       error = null;
     } catch (_) {
       error = 'Could not load files; retry';
@@ -143,9 +179,10 @@ class HouseholdWebFileClient {
     required PetId petId,
     required MimeType mimeType,
     required List<int> bytes,
+    LocalDocKind kind = LocalDocKind.petDocument,
   }) async {
-    if (!_allowWrite(id, petId, mimeType, bytes, 'add')) return;
-    await _uploadNow(id, petId, mimeType, bytes);
+    if (!_allowWrite(id, petId, mimeType, bytes, 'add', docKind: kind)) return;
+    await _uploadNow(id, petId, mimeType, bytes, kind);
   }
 
   Future<void> replace({
@@ -158,7 +195,7 @@ class HouseholdWebFileClient {
     if (!_allowWrite(id, petId, mimeType, bytes, 'replace')) return;
     await api.delete(oldId);
     _forget(oldId);
-    await _uploadNow(id, petId, mimeType, bytes);
+    await _uploadNow(id, petId, mimeType, bytes, LocalDocKind.petDocument);
   }
 
   Future<void> delete(DocumentId id) async {
@@ -196,6 +233,7 @@ class HouseholdWebFileClient {
       petId: pending.petId!,
       mimeType: pending.mimeType!,
       bytes: pending.bytes!,
+      kind: pending.docKind,
     );
   }
 
@@ -204,8 +242,9 @@ class HouseholdWebFileClient {
     PetId petId,
     MimeType mimeType,
     List<int> bytes,
-    String kind,
-  ) {
+    String kind, {
+    LocalDocKind docKind = LocalDocKind.petDocument,
+  }) {
     if (archived) {
       error = 'Archived pet is view-only';
       return false;
@@ -218,6 +257,7 @@ class HouseholdWebFileClient {
         petId: petId,
         mimeType: mimeType,
         bytes: bytes,
+        docKind: docKind,
       );
       return false;
     }
@@ -229,6 +269,7 @@ class HouseholdWebFileClient {
     PetId petId,
     MimeType mimeType,
     List<int> bytes,
+    LocalDocKind kind,
   ) async {
     try {
       final prepared = await upload.prepare(
@@ -236,53 +277,78 @@ class HouseholdWebFileClient {
         petId: petId,
         mimeType: mimeType,
         bytes: bytes,
-        kind: LocalDocKind.petDocument,
+        kind: kind,
       );
-      await api.upload(
-        id: id,
-        bytes: prepared.bytes,
-        mimeType: prepared.mimeType,
-        petId: petId,
-      );
-      rememberListed(id, petId, mimeType: prepared.mimeType);
-      error = null;
-      _retry = null;
-      assert(await api.exists(id), 'post: uploaded');
+      await _putPrepared(id, petId, prepared, kind);
     } on FileTooLargeException {
       error = _oversizeNotice(upload.maxFileSizeBytes);
     } on UnsupportedDocumentTypeException {
       error = 'File type is not allowed';
     } on HeicConversionFailedException {
-      try {
-        await api.upload(
-          id: id,
-          bytes: bytes,
-          mimeType: MimeType.heic,
-          petId: petId,
-        );
-        rememberListed(id, petId, mimeType: MimeType.jpeg);
-        error = null;
-        _retry = null;
-      } catch (_) {
-        error = 'Upload failed; retry';
-        _retry = _Retryable(
-          kind: 'add',
-          id: id,
-          petId: petId,
-          mimeType: mimeType,
-          bytes: bytes,
-        );
-      }
+      await _uploadHeicFallback(id, petId, mimeType, bytes, kind);
     } catch (_) {
-      error = 'Upload failed; retry';
-      _retry = _Retryable(
-        kind: 'add',
-        id: id,
-        petId: petId,
-        mimeType: mimeType,
-        bytes: bytes,
-      );
+      _queueUploadRetry(id, petId, mimeType, bytes, kind);
     }
+  }
+
+  Future<void> _putPrepared(
+    DocumentId id,
+    PetId petId,
+    PreparedHouseholdFile prepared,
+    LocalDocKind kind,
+  ) async {
+    await api.upload(
+      id: id,
+      bytes: prepared.bytes,
+      mimeType: prepared.mimeType,
+      petId: petId,
+      kind: kind,
+    );
+    rememberListed(id, petId, mimeType: prepared.mimeType, kind: kind);
+    error = null;
+    _retry = null;
+    assert(await api.exists(id), 'post: uploaded');
+  }
+
+  Future<void> _uploadHeicFallback(
+    DocumentId id,
+    PetId petId,
+    MimeType mimeType,
+    List<int> bytes,
+    LocalDocKind kind,
+  ) async {
+    try {
+      await api.upload(
+        id: id,
+        bytes: bytes,
+        mimeType: MimeType.heic,
+        petId: petId,
+        kind: kind,
+      );
+      rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
+      error = null;
+      _retry = null;
+    } catch (_) {
+      _queueUploadRetry(id, petId, mimeType, bytes, kind);
+    }
+  }
+
+  void _queueUploadRetry(
+    DocumentId id,
+    PetId petId,
+    MimeType mimeType,
+    List<int> bytes,
+    LocalDocKind kind,
+  ) {
+    error = 'Upload failed; retry';
+    _retry = _Retryable(
+      kind: 'add',
+      id: id,
+      petId: petId,
+      mimeType: mimeType,
+      bytes: bytes,
+      docKind: kind,
+    );
   }
 
   String _oversizeNotice(StorageBytes cap) {
@@ -293,7 +359,22 @@ class HouseholdWebFileClient {
     return 'File exceeds ${cap.value} bytes';
   }
 
+  void _dropUnlistedFromStore() {
+    final store = documentStore;
+    if (store == null) return;
+    final listed = {for (final row in _listed) row.id.value};
+    final docs = store.allLocalDocuments();
+    const max = 100000;
+    var n = 0;
+    for (final doc in docs) {
+      if (n >= max) break;
+      n++;
+      if (!listed.contains(doc.id.value)) store.delete(doc.id);
+    }
+  }
+
   void _forget(DocumentId id) {
     _listed.removeWhere((row) => row.id == id);
+    documentStore?.delete(id);
   }
 }

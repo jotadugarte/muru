@@ -147,4 +147,15 @@ void main() {
     expect(client.error, isNot(contains('10 MB')));
     expect(client.error, contains('40'));
   });
+
+  test('web add keeps a health vault kind on the household store', () async {
+    await client.add(
+      id: DocumentId('health-web'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      kind: LocalDocKind.health,
+    );
+    expect(api.remoteKinds['health-web'], LocalDocKind.health);
+  });
 }

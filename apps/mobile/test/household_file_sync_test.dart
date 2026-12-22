@@ -241,4 +241,24 @@ void main() {
     expect(client.store.documentsFor(PetId('luna')), isEmpty);
     expect(client.warning, isNull);
   });
+
+  test('openRemote keeps an already stored file after the cap is lowered',
+      () async {
+    final big = List<int>.filled(12, 1);
+    api.remote['big-stored'] = big;
+    api.remotePets['big-stored'] = PetId('luna');
+    api.remoteMimes['big-stored'] = MimeType.pdf;
+    client.store.applyPlanMaxFileSize(StorageBytes(10));
+    await client.openRemote(
+      id: DocumentId('big-stored'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      kind: LocalDocKind.petDocument,
+    );
+    expect(client.localBytes(DocumentId('big-stored')), big);
+    expect(
+      client.store.documentsFor(PetId('luna')).map((d) => d.id.value),
+      contains('big-stored'),
+    );
+  });
 }

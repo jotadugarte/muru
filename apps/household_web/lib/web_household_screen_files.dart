@@ -16,7 +16,13 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     required List<int> bytes,
     required LocalDocKind kind,
   }) async {
-    await client.add(id: id, petId: petId, mimeType: mimeType, bytes: bytes);
+    await client.add(
+      id: id,
+      petId: petId,
+      mimeType: mimeType,
+      bytes: bytes,
+      kind: kind,
+    );
     return client.error;
   }
 

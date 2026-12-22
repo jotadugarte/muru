@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -143,6 +144,7 @@ class HouseholdFileHandlers {
   final Map<String, HouseholdFileKey> _keys = {};
   final Map<String, _FileMeta> _meta = {};
   final Map<String, UploadPaceBook> _pace = {};
+  final Set<String> _putting = {};
   static const int _maxMeta = 100000;
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> upload({
@@ -178,7 +180,13 @@ class HouseholdFileHandlers {
       if (existing.householdId != session.householdId) {
         return (status: 403, body: {'error': 'forbidden'}, bytes: null);
       }
-      return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+      if (await _objectPresent(session.householdId, documentId)) {
+        return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+      }
+      final settled = await _awaitInFlightStore(session.householdId, documentId);
+      if (settled) {
+        return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+      }
     }
     return _storeNew(
       session: session,
@@ -314,13 +322,66 @@ class HouseholdFileHandlers {
     );
     final claimed = await _tryClaimMeta(prepared.id.value, meta);
     if (!claimed) {
-      return _duplicateOrForbidden(session, prepared.id.value);
+      return _finishExistingClaim(
+        session: session,
+        petId: petId,
+        prepared: prepared,
+        tier: tier,
+        kind: kind,
+      );
     }
-    final paced = await _claimPace(session, tier);
-    if (paced != null) {
-      await _deleteMeta(prepared.id.value);
-      return paced;
+    return _putClaimed(
+      session: session,
+      prepared: prepared,
+      tier: tier,
+    );
+  }
+
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
+      _finishExistingClaim({
+    required HouseholdSession session,
+    required String petId,
+    required PreparedHouseholdFile prepared,
+    required PlanTierConfig tier,
+    required String kind,
+  }) async {
+    final existing = await _readMeta(prepared.id.value);
+    if (existing != null && existing.householdId != session.householdId) {
+      return (status: 403, body: {'error': 'forbidden'}, bytes: null);
     }
+    if (await _objectPresent(session.householdId, prepared.id.value)) {
+      return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+    }
+    final settled = await _awaitInFlightStore(
+      session.householdId,
+      prepared.id.value,
+    );
+    if (settled) {
+      return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+    }
+    return _putClaimed(
+      session: session,
+      prepared: prepared,
+      tier: tier,
+      alreadyReserved: existing != null,
+    );
+  }
+
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
+      _putClaimed({
+    required HouseholdSession session,
+    required PreparedHouseholdFile prepared,
+    required PlanTierConfig tier,
+    bool alreadyReserved = false,
+  }) async {
+    if (!alreadyReserved) {
+      final paced = await _claimPace(session, tier);
+      if (paced != null) {
+        await _deleteMeta(prepared.id.value);
+        return paced;
+      }
+    }
+    _putting.add(prepared.id.value);
     try {
       final key = await _keyFor(session.householdId);
       final sealed = await cipher.encrypt(key: key, plaintext: prepared.bytes);
@@ -332,21 +393,36 @@ class HouseholdFileHandlers {
     } catch (_) {
       await _deleteMeta(prepared.id.value);
       rethrow;
+    } finally {
+      _putting.remove(prepared.id.value);
     }
     assert(prepared.id.value.isNotEmpty, 'post: stored');
     return null;
   }
 
-  Future<({int status, Map<String, Object?> body, List<int>? bytes})>
-      _duplicateOrForbidden(
-    HouseholdSession session,
+  Future<bool> _objectPresent(HouseholdId householdId, String documentId) async {
+    final sealed = await objects.get(
+      ObjectKey.forDocument(
+        householdId: householdId,
+        documentId: DocumentId(documentId),
+      ),
+    );
+    return sealed != null;
+  }
+
+  Future<bool> _awaitInFlightStore(
+    HouseholdId householdId,
     String documentId,
   ) async {
-    final existing = await _readMeta(documentId);
-    if (existing != null && existing.householdId != session.householdId) {
-      return (status: 403, body: {'error': 'forbidden'}, bytes: null);
+    const max = 50;
+    var n = 0;
+    while (n < max) {
+      if (await _objectPresent(householdId, documentId)) return true;
+      if (!_putting.contains(documentId)) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      n++;
     }
-    return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+    return _objectPresent(householdId, documentId);
   }
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> download({

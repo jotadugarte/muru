@@ -70,6 +70,7 @@ class ExportPackage {
     const max = 100000;
     var i = 0;
     for (final doc in selected) {
+      if (i >= max) break;
       assert(i < max, 'pre: bounded');
       final folder = petFolderName?.call(doc.petId) ?? doc.petId.value;
       final name = _fileName(doc);

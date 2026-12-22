@@ -108,6 +108,18 @@ class LocalDocumentStore {
     assert(_docs.containsKey(doc.id.value), 'post: added');
   }
 
+  /// Already stored household files stay listable/openable after a cap shrink.
+  /// REQ-DOC-007
+  void rememberStored(LocalDocument doc) {
+    assert(_docs.length < _maxDocs, 'pre: docs bounded');
+    if (_docs.containsKey(doc.id.value)) return;
+    if (!doc.mimeType.isStoredHouseholdType) {
+      throw UnsupportedDocumentTypeException();
+    }
+    _docs[doc.id.value] = doc;
+    assert(_docs.containsKey(doc.id.value), 'post: remembered');
+  }
+
   void delete(DocumentId id) {
     assert(id.value.isNotEmpty, 'pre: id');
     _docs.remove(id.value);
@@ -155,11 +167,13 @@ class LocalDocumentStore {
     const max = 100000;
     var n = 0;
     for (final d in _docs.values) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       out.add(d);
       n++;
     }
     for (final p in _photos.values) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       out.add(p);
       n++;

@@ -72,6 +72,7 @@ class HouseholdWebBootstrap {
         maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
         heicConverter: ProductionHeicConverter(),
       ),
+      documentStore: docs,
     );
     screenFiles = WebHouseholdScreenFiles(webFiles);
     zip = HouseholdWebZipExporter(files: webFiles, api: filesApi);
@@ -155,6 +156,7 @@ class HouseholdWebBootstrap {
     final bytes = await repo.localDocumentByteLimit();
     docs.applyLimit(StorageBytes(bytes));
     webFiles.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
+    await webFiles.refreshListed();
     assert(docs.limit.value == bytes, 'post: catalog limit');
   }
 

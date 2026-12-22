@@ -179,7 +179,7 @@ class HouseholdFileMobileClient {
   }) async {
     final bytes = await api.download(id);
     rememberLocalBytes(id, bytes);
-    store.add(
+    store.rememberStored(
       LocalDocument(
         id: id,
         petId: petId,

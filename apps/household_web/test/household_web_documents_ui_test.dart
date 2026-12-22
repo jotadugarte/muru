@@ -268,4 +268,25 @@ void main() {
       expect(api.remote.containsKey('keep-me'), isTrue);
     },
   );
+
+  test('web Salud vault lists a health file uploaded on another device',
+      () async {
+    final api = FakeHouseholdFileApi();
+    await api.upload(
+      id: DocumentId('health-remote'),
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+      kind: LocalDocKind.health,
+    );
+    final boot = HouseholdWebBootstrap(fileApi: api);
+    addTearDown(boot.db.close);
+    await boot.applyCatalogLimits();
+    boot.salud.selectedPetId = PetId('luna');
+    expect(
+      boot.salud.healthVault().map((d) => d.id.value),
+      contains('health-remote'),
+    );
+    expect(boot.webFiles.hasDurableCopy(DocumentId('health-remote')), isFalse);
+  });
 }

@@ -141,7 +141,7 @@ void main() {
       archived: false,
     );
     await gated.firstPutStarted.future;
-    final second = await raced.upload(
+    final secondFuture = raced.upload(
       bearerToken: token,
       documentId: 'same-id',
       petId: 'luna',
@@ -151,6 +151,7 @@ void main() {
     );
     gated.releaseFirstPut.complete();
     await first;
+    final second = await secondFuture;
     expect(second.status, 200);
     final down = await raced.download(
       bearerToken: token,
@@ -210,5 +211,38 @@ void main() {
   test('upload route catches malformed body instead of throwing', () {
     final src = File('routes/household/files/index.dart').readAsStringSync();
     expect(src, contains('parseHouseholdFileUploadBody'));
+  });
+
+  test('reserved DocumentId without bytes is stored on retry, not duplicate',
+      () async {
+    final a = await register('reserve@muru.app');
+    await seedPet(a);
+    final token = a['token'] as String;
+    await store.householdFiles.tryInsertMeta(
+      documentId: 'reserved-1',
+      meta: HouseholdFileMeta(
+        householdId: HouseholdId(a['householdId'] as String),
+        mimeType: MimeType.pdf,
+        sizeBytes: 8,
+        petId: 'luna',
+        kind: 'petDocument',
+      ),
+    );
+    final retryBytes = utf8.encode('%PDF-retry');
+    final up = await files.upload(
+      bearerToken: token,
+      documentId: 'reserved-1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: retryBytes,
+      archived: false,
+    );
+    expect(up.status, 200);
+    final down = await files.download(
+      bearerToken: token,
+      documentId: 'reserved-1',
+    );
+    expect(down.status, 200);
+    expect(down.bytes, retryBytes);
   });
 }
