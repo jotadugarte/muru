@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_sync_contracts/muru_sync_contracts.dart';
@@ -19,6 +22,64 @@ abstract class SyncApi {
   Future<void> push(List<Map<String, Object?>> rows);
   Future<List<Map<String, Object?>>> pull({required int afterRevision});
   Future<List<CachedPlanTier>> fetchCatalog();
+}
+
+/// HTTP SyncApi against Dart Frog when `MURU_API_BASE` is set. REQ-SYNC-001
+class HttpSyncApi implements SyncApi {
+  HttpSyncApi({
+    required this.baseUrl,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _client;
+
+  Uri _uri(String path) {
+    final root = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+    return Uri.parse('$root$path');
+  }
+
+  @override
+  Future<void> push(List<Map<String, Object?>> rows) async {
+    final response = await _client.post(
+      _uri('/sync/push'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'rows': rows}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('sync push failed: ${response.statusCode}');
+    }
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> pull({required int afterRevision}) async {
+    final response = await _client.get(
+      _uri('/sync/pull?afterRevision=$afterRevision'),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('sync pull failed: ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) return const [];
+    final rows = decoded['rows'];
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows) Map<String, Object?>.from(row as Map),
+    ];
+  }
+
+  @override
+  Future<List<CachedPlanTier>> fetchCatalog() async {
+    final response = await _client.get(_uri('/plan/catalog'));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('catalog failed: ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) {
+      throw FormatException('catalog JSON must be an object');
+    }
+    return PlanCatalogJsonParser.parse(Map<String, Object?>.from(decoded));
+  }
 }
 
 class FakeSyncApi implements SyncApi {

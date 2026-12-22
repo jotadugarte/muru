@@ -24,6 +24,7 @@ void main() {
       email: EmailAddress('owner@muru.app'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p-owner'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await repo.cachePlanCatalog([
       CachedPlanTier(tier: PlanTier.free, maxSeats: 4),
@@ -92,6 +93,7 @@ void main() {
       email: EmailAddress('o@muru.app'),
       householdId: HouseholdId('h2'),
       participantId: ParticipantId('p-o'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await repo.cachePlanCatalog([
       CachedPlanTier(tier: PlanTier.free, maxSeats: 4),

@@ -59,6 +59,7 @@ void main() {
     );
     expect(email.sent.single, contains('household.muru.app/reset'));
     expect(email.sent.single, contains(token.value));
+    expect(token.value.startsWith('prt-'), isFalse);
 
     final session = await auth.completePasswordReset(
       token: token,
@@ -82,6 +83,15 @@ void main() {
     );
   });
 
+  test('unknown email reset does not leak account existence [REQ-AUTH-003]', () async {
+    final token = await auth.requestPasswordReset(
+      emailAddress: EmailAddress('ghost@muru.app'),
+    );
+    expect(token.value, isNotEmpty);
+    expect(token.value, isNot(equals('prt-unknown')));
+    expect(email.sent, isEmpty);
+  });
+
   test('accept invite requires password and stores hash [REQ-AUTH-002][REQ-INV-001]',
       () async {
     await repo.createHouseholdWithOwner(
@@ -89,6 +99,7 @@ void main() {
       email: EmailAddress('owner@muru.app'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p-owner'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await repo.cachePlanCatalog([
       CachedPlanTier(tier: PlanTier.free, maxSeats: 4),

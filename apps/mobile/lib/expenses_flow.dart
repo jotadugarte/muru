@@ -23,7 +23,8 @@ class ExpensesController {
         email: EmailAddress('exp@muru.app'),
         householdId: HouseholdId('h-exp'),
         participantId: ParticipantId('p-exp'),
-      );
+      passwordHash: PasswordHash('fixture\$test'),
+    );
     }
     status = 'household-ready';
   }

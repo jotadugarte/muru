@@ -58,7 +58,8 @@ class IncidentsController {
           email: EmailAddress('inc@muru.app'),
           householdId: HouseholdId('h-inc'),
           participantId: ParticipantId('p-inc'),
-        );
+      passwordHash: PasswordHash('fixture\$test'),
+    );
       }
       final pet = PetProfile(
         id: PetId('pet-inc'),

@@ -17,7 +17,7 @@ Artifact: `apps/household_web/build/web/` — serve as static files behind HTTPS
 
 | Define | Purpose |
 |:-------|:--------|
-| `MURU_API_BASE` | Dart Frog API origin for sync + auth |
+| `MURU_API_BASE` | Dart Frog API origin. When non-empty, household web uses `HttpSyncApi` (catalog + sync HTTP). When empty (tests / local widget runs), `FakeSyncApi` is used. |
 
 OAuth Google/Apple is **not** configured for household web (D3-6′=A′). Mobile remains the external calendar push client after LWW sync.
 

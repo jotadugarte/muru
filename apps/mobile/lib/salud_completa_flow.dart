@@ -39,7 +39,8 @@ class SaludCompletaController {
           email: EmailAddress('sc@muru.app'),
           householdId: HouseholdId('h-sc'),
           participantId: ParticipantId('p-sc'),
-        );
+      passwordHash: PasswordHash('fixture\$test'),
+    );
       }
       final pet = PetProfile(
         id: PetId('pet-sc'),

@@ -25,7 +25,8 @@ class ServicesController {
         email: EmailAddress('svc@muru.app'),
         householdId: HouseholdId('h-svc'),
         participantId: ParticipantId('p-svc'),
-      );
+      passwordHash: PasswordHash('fixture\$test'),
+    );
     }
     status = 'household-ready';
   }

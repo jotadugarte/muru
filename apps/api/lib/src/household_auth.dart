@@ -10,7 +10,7 @@ class HouseholdPasswordHasher {
   static const int _saltBytes = 16;
 
   String hash(String password, {String? salt}) {
-    assert(password.length >= 8, 'pre: password length');
+    assert(password.length >= 8, 'pre: password');
     final usedSalt = salt ?? _randomSalt();
     var digest = sha256.convert(utf8.encode('$usedSalt:$password'));
     for (var i = 0; i < _iterations; i++) {
@@ -45,7 +45,7 @@ class HouseholdSession {
   final EmailAddress email;
 }
 
-/// In-memory household auth for API unit tests / local. REQ-AUTH-002 / REQ-AUTH-003
+/// Shared in-memory household auth for API (middleware-scoped). REQ-AUTH-002 / REQ-AUTH-003
 class HouseholdAuthMemory {
   HouseholdAuthMemory({HouseholdPasswordHasher? hasher})
       : _hasher = hasher ?? HouseholdPasswordHasher();
@@ -55,40 +55,44 @@ class HouseholdAuthMemory {
   final Map<String, HouseholdSession> _sessions = {};
   final Map<String, _ResetRow> _resets = {};
 
-  Future<HouseholdSession> register({
-    required String email,
+  Future<HouseholdSession?> register({
+    required EmailAddress email,
     required String password,
     String? userId,
   }) async {
     assert(password.length >= 8, 'pre: password');
+    final key = email.value.toLowerCase();
+    if (_byEmail.containsKey(key)) {
+      return null; // duplicate — caller maps to 409
+    }
     final id = UserId(userId ?? 'u-${_byEmail.length + 1}');
-    final mail = EmailAddress(email);
     final hash = _hasher.hash(password);
-    _byEmail[email.toLowerCase()] = _UserRow(id: id, email: mail, hash: hash);
-    return _mintSession(id, mail);
+    _byEmail[key] = _UserRow(id: id, email: email, hash: hash);
+    return _mintSession(id, email);
   }
 
   Future<HouseholdSession?> login({
-    required String email,
+    required EmailAddress email,
     required String password,
   }) async {
-    final row = _byEmail[email.toLowerCase()];
+    final row = _byEmail[email.value.toLowerCase()];
     if (row == null) return null;
     if (!_hasher.verify(password, row.hash)) return null;
-    // Household credentials must not look like admin tokens.
     final session = await _mintSession(row.id, row.email);
     assert(!session.token.startsWith('admin-'), 'post: not admin token');
     return session;
   }
 
-  Future<String> requestReset({required String email}) async {
-    final row = _byEmail[email.toLowerCase()];
-    if (row == null) return 'prt-unknown';
-    final token = 'prt-${row.id.value}-${DateTime.now().millisecondsSinceEpoch}';
-    _resets[token] = _ResetRow(
-      userId: row.id,
-      expiresAt: DateTime.now().toUtc().add(const Duration(hours: 2)),
-    );
+  /// Always returns an opaque token; persists only when the account exists.
+  Future<String> requestReset({required EmailAddress email}) async {
+    final token = _opaqueToken();
+    final row = _byEmail[email.value.toLowerCase()];
+    if (row != null) {
+      _resets[token] = _ResetRow(
+        userId: row.id,
+        expiresAt: DateTime.now().toUtc().add(const Duration(hours: 2)),
+      );
+    }
     return token;
   }
 
@@ -126,6 +130,12 @@ class HouseholdAuthMemory {
     _sessions[token] = session;
     return session;
   }
+
+  String _opaqueToken() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(24, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes);
+  }
 }
 
 class _UserRow {
@@ -149,10 +159,17 @@ class HouseholdHttpHandlers {
     required String? email,
     required String? password,
   }) async {
-    if (email == null || email.isEmpty || password == null || password.length < 8) {
+    final parsed = _parseEmailPassword(email, password);
+    if (parsed == null) {
       return (status: 400, body: {'error': 'email_and_password_required'});
     }
-    final session = await auth.register(email: email, password: password);
+    final session = await auth.register(
+      email: parsed.email,
+      password: parsed.password,
+    );
+    if (session == null) {
+      return (status: 409, body: {'error': 'email_already_registered'});
+    }
     return (
       status: 200,
       body: {'token': session.token, 'userId': session.userId.value},
@@ -163,10 +180,14 @@ class HouseholdHttpHandlers {
     required String? email,
     required String? password,
   }) async {
-    if (email == null || password == null) {
+    final parsed = _parseEmailPassword(email, password, requireLen: false);
+    if (parsed == null) {
       return (status: 400, body: {'error': 'email_and_password_required'});
     }
-    final session = await auth.login(email: email, password: password);
+    final session = await auth.login(
+      email: parsed.email,
+      password: parsed.password,
+    );
     if (session == null) {
       return (status: 401, body: {'error': 'invalid_credentials'});
     }
@@ -176,6 +197,21 @@ class HouseholdHttpHandlers {
     );
   }
 
+  Future<({int status, Map<String, Object?> body})> requestReset({
+    required String? email,
+  }) async {
+    if (email == null || email.isEmpty) {
+      return (status: 400, body: {'error': 'email_required'});
+    }
+    try {
+      final mail = EmailAddress(email);
+      final token = await auth.requestReset(email: mail);
+      return (status: 200, body: {'token': token});
+    } on ArgumentError {
+      return (status: 400, body: {'error': 'invalid_email'});
+    }
+  }
+
   Future<({int status, Map<String, Object?> body})> resetComplete({
     required String? token,
     required String? newPassword,
@@ -183,7 +219,10 @@ class HouseholdHttpHandlers {
     if (token == null || newPassword == null || newPassword.length < 8) {
       return (status: 400, body: {'error': 'token_and_password_required'});
     }
-    final session = await auth.completeReset(token: token, newPassword: newPassword);
+    final session = await auth.completeReset(
+      token: token,
+      newPassword: newPassword,
+    );
     if (session == null) {
       return (status: 401, body: {'error': 'invalid_token'});
     }
@@ -191,5 +230,19 @@ class HouseholdHttpHandlers {
       status: 200,
       body: {'token': session.token, 'userId': session.userId.value},
     );
+  }
+
+  ({EmailAddress email, String password})? _parseEmailPassword(
+    String? email,
+    String? password, {
+    bool requireLen = true,
+  }) {
+    if (email == null || email.isEmpty || password == null) return null;
+    if (requireLen && password.length < 8) return null;
+    try {
+      return (email: EmailAddress(email), password: password);
+    } on ArgumentError {
+      return null;
+    }
   }
 }

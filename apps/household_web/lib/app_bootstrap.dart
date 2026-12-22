@@ -15,16 +15,25 @@ import 'package:muru_sync/muru_sync.dart';
 import 'browser_document_store.dart';
 import 'web_calendar_bridge.dart';
 
-/// Wires household web dependencies (memory Drift for tests / VM). REQ-WEB-001
+/// Compile-time API origin from `--dart-define=MURU_API_BASE=...`.
+const String kMuruApiBase = String.fromEnvironment('MURU_API_BASE');
+
+/// Wires household web dependencies. REQ-WEB-001
 class HouseholdWebBootstrap {
-  HouseholdWebBootstrap({MuruDatabase? database})
-      : db = database ?? MuruDatabase.memory() {
+  HouseholdWebBootstrap({
+    MuruDatabase? database,
+    SyncApi? syncApi,
+    String? apiBase,
+  }) : db = database ?? MuruDatabase.memory() {
     repo = CimientosRepository(db);
     email = FakeEmailDelivery();
     sms = FakeSmsDelivery();
     invites = InviteService(repo: repo, email: email, sms: sms);
     auth = CaregiverAuthService(repo: repo, email: email);
-    sync = SyncClient(repo: repo, api: FakeSyncApi());
+    final base = (apiBase ?? kMuruApiBase).trim();
+    final api = syncApi ??
+        (base.isEmpty ? FakeSyncApi() : HttpSyncApi(baseUrl: base));
+    sync = SyncClient(repo: repo, api: api);
     docs = BrowserLocalDocumentStore(limit: StorageBytes(5 * 1024 * 1024));
     calendarPush = WebNoExternalPushService();
     final roster = PetRoster(householdId: HouseholdId('h-web'), maxActivePets: 4);

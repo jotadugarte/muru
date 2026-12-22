@@ -54,4 +54,18 @@ void main() {
       isTrue,
     );
   });
+
+  test('launch URI maps invite and reset tokens [REQ-AUTH-003][REQ-WEB-001]', () {
+    final invite = parseHouseholdWebLaunchUri(
+      Uri.parse('https://household.muru.app/invite?token=abc'),
+    );
+    expect(invite.inviteToken, 'abc');
+    expect(invite.resetToken, isNull);
+
+    final reset = parseHouseholdWebLaunchUri(
+      Uri.parse('https://household.muru.app/reset?token=rst'),
+    );
+    expect(reset.resetToken, 'rst');
+    expect(reset.inviteToken, isNull);
+  });
 }

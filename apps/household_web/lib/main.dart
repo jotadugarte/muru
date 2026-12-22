@@ -6,17 +6,47 @@ import 'app_bootstrap.dart';
 import 'auth_gate.dart';
 import 'household_shell.dart';
 
+/// Parses invite/reset deep links from the browser URL. REQ-AUTH-003 / REQ-WEB-001
+({String? inviteToken, String? resetToken}) parseHouseholdWebLaunchUri(Uri uri) {
+  final path = uri.path.toLowerCase();
+  final token = uri.queryParameters['token'];
+  if (token == null || token.isEmpty) {
+    return (inviteToken: null, resetToken: null);
+  }
+  if (path.contains('reset')) {
+    return (inviteToken: null, resetToken: token);
+  }
+  if (path.contains('invite')) {
+    return (inviteToken: token, resetToken: null);
+  }
+  // Bare ?token= treated as invite when path is root.
+  return (inviteToken: token, resetToken: null);
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final boot = HouseholdWebBootstrap();
   await boot.sync.syncPlanCatalog();
-  runApp(HouseholdWebApp(boot: boot));
+  final launch = parseHouseholdWebLaunchUri(Uri.base);
+  runApp(
+    HouseholdWebApp(
+      boot: boot,
+      inviteToken: launch.inviteToken,
+      resetToken: launch.resetToken,
+    ),
+  );
 }
 
 class HouseholdWebApp extends StatefulWidget {
-  const HouseholdWebApp({super.key, required this.boot, this.inviteToken});
+  const HouseholdWebApp({
+    super.key,
+    required this.boot,
+    this.inviteToken,
+    this.resetToken,
+  });
   final HouseholdWebBootstrap boot;
   final String? inviteToken;
+  final String? resetToken;
 
   @override
   State<HouseholdWebApp> createState() => _HouseholdWebAppState();
@@ -35,6 +65,7 @@ class _HouseholdWebAppState extends State<HouseholdWebApp> {
               auth: widget.boot.auth,
               invites: widget.boot.invites,
               initialInviteToken: widget.inviteToken,
+              initialResetToken: widget.resetToken,
               onAuthenticated: (s) => setState(() => _session = s),
             )
           : HouseholdShell(

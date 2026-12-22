@@ -9,7 +9,7 @@ Future<Response> onRequest(RequestContext context) async {
     return Response(statusCode: HttpStatus.methodNotAllowed);
   }
   final body = await context.request.json() as Map<String, dynamic>;
-  final auth = context.read<HouseholdAuthMemory?>() ?? HouseholdAuthMemory();
+  final auth = context.read<HouseholdAuthMemory>();
   final handlers = HouseholdHttpHandlers(auth);
   final result = await handlers.register(
     email: body['email'] as String?,

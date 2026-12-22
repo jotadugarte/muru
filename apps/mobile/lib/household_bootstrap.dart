@@ -15,6 +15,7 @@ class HouseholdBootstrap {
       email: EmailAddress('smoke@muru.app'),
       householdId: HouseholdId('h-smoke'),
       participantId: ParticipantId('p-smoke'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     assert(record.ownerUserId.value == 'u-smoke', 'post: owner');
     return record;

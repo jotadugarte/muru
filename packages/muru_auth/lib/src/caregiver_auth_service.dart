@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 
@@ -50,22 +53,27 @@ class CaregiverAuthService {
   Future<PasswordResetToken> requestPasswordReset({
     required EmailAddress emailAddress,
   }) async {
+    // Always mint an opaque token so responses do not leak account existence.
+    final token = PasswordResetToken(_opaqueResetToken());
     final user = await repo.findUserByEmail(emailAddress);
-    if (user == null) {
-      // Do not leak account existence; still return a throwaway token shape for tests.
-      return PasswordResetToken('prt-unknown');
+    if (user != null) {
+      final expires = DateTime.now().toUtc().add(const Duration(hours: 2));
+      await repo.savePasswordResetToken(
+        token: token,
+        userId: user.id,
+        expiresAt: expires,
+      );
+      final link = '$householdWebBaseUrl/reset?token=${token.value}';
+      await email.sendMagicLink(to: emailAddress.value, token: link);
     }
-    final token = PasswordResetToken('prt-${user.id.value}-${DateTime.now().toUtc().millisecondsSinceEpoch}');
-    final expires = DateTime.now().toUtc().add(const Duration(hours: 2));
-    await repo.savePasswordResetToken(
-      token: token,
-      userId: user.id,
-      expiresAt: expires,
-    );
-    final link = '$householdWebBaseUrl/reset?token=${token.value}';
-    await email.sendMagicLink(to: emailAddress.value, token: link);
     assert(token.value.isNotEmpty, 'post: token');
     return token;
+  }
+
+  String _opaqueResetToken() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(24, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes);
   }
 
   Future<AuthSession?> completePasswordReset({

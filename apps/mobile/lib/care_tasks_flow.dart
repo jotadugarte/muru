@@ -29,7 +29,8 @@ class CareTasksController {
         email: EmailAddress('care@muru.app'),
         householdId: HouseholdId('h-care'),
         participantId: ParticipantId('p-care'),
-      );
+      passwordHash: PasswordHash('fixture\$test'),
+    );
     }
     final pet = PetProfile(
       id: PetId('pet-care'),

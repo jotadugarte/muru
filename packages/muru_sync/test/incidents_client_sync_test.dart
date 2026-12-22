@@ -49,12 +49,14 @@ void main() {
       email: EmailAddress('a@b.co'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p1'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await repoB.createHouseholdWithOwner(
       userId: UserId('u1'),
       email: EmailAddress('a@b.co'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p1'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
   });
 

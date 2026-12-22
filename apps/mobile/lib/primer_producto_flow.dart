@@ -27,6 +27,7 @@ class PrimerProductoController {
       email: EmailAddress('pp@muru.app'),
       householdId: HouseholdId('h-pp'),
       participantId: ParticipantId('p-pp'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
   }
 

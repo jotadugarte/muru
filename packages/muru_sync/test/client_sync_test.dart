@@ -27,6 +27,7 @@ void main() {
       email: EmailAddress('a@b.co'),
       householdId: HouseholdId('h1'),
       participantId: ParticipantId('p1'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     await client.pushLocalHousehold(HouseholdId('h1'));
     expect(api.pushed, isNotEmpty);

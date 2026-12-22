@@ -37,6 +37,7 @@ class CimientosFlowController {
       email: EmailAddress('owner@muru.app'),
       householdId: HouseholdId('h-flow'),
       participantId: ParticipantId('p-owner'),
+      passwordHash: PasswordHash('fixture\$test'),
     );
     status = 'household-ready';
   }

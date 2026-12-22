@@ -65,8 +65,10 @@ class CimientosRepository {
     required EmailAddress email,
     required HouseholdId householdId,
     required ParticipantId participantId,
+    required PasswordHash passwordHash,
   }) async {
     assert(userId.value.isNotEmpty, 'pre: userId');
+    assert(passwordHash.value.isNotEmpty, 'pre: passwordHash REQ-AUTH-002');
     final already = await householdForUser(userId);
     if (already != null) {
       throw AlreadyInHouseholdException();
@@ -77,6 +79,7 @@ class CimientosRepository {
             UsersCompanion.insert(
               id: userId.value,
               email: email.value,
+              passwordHash: Value(passwordHash.value),
               writtenAt: now,
             ),
           );
