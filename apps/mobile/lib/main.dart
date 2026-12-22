@@ -17,6 +17,18 @@ const String kMuruApiToken = String.fromEnvironment('MURU_API_TOKEN');
 /// App entry: Primer producto + Documents/Settings backup-export (Pending #7).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final wired = await _bootstrapMuru();
+  runApp(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: MuruRootHome(primer: wired.primer, backup: wired.backup),
+    ),
+  );
+}
+
+Future<({PrimerProductoController primer, DocumentBackupExportController backup})>
+    _bootstrapMuru() async {
   final db = MuruDatabase.memory();
   final repo = CimientosRepository(db);
   const apiBase = kMuruApiBase;
@@ -28,7 +40,44 @@ Future<void> main() async {
   await sync.syncPlanCatalog();
   final docBytes = await repo.localDocumentByteLimit();
   final documentStore = LocalDocumentStore(limit: StorageBytes(docBytes));
+  final fileClient = await _wireHouseholdFiles(
+    sync: sync,
+    documentStore: documentStore,
+    docBytes: docBytes,
+    apiBase: apiBase,
+  );
+  final householdFiles = MobileHouseholdScreenFiles(fileClient);
+  final primer = PrimerProductoController(
+    repo: repo,
+    calendarPush: ExternalCalendarPushService(
+      google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
+      apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
+    ),
+    documentStore: documentStore,
+    householdFiles: householdFiles,
+  );
   final actor = ParticipantId('p-pp');
+  final backup = DocumentBackupExportController(
+    documentStore: documentStore,
+    actor: actor,
+    householdParticipants: [actor],
+    petIds: const [],
+    fileExists: (_) => false,
+    bytesForPath: (_) => const [],
+    share: (bytes, name) async => ShareOutcome.shared,
+    householdZip: HouseholdMobileZipExporter(files: fileClient),
+    householdFiles: householdFiles,
+    repo: repo,
+  );
+  return (primer: primer, backup: backup);
+}
+
+Future<HouseholdFileMobileClient> _wireHouseholdFiles({
+  required SyncClient sync,
+  required LocalDocumentStore documentStore,
+  required int docBytes,
+  required String apiBase,
+}) async {
   final fileApi = apiBase.trim().isEmpty
       ? FakeHouseholdFileApi()
       : HttpHouseholdFileApi(baseUrl: apiBase, authToken: kMuruApiToken);
@@ -46,35 +95,7 @@ Future<void> main() async {
   } catch (_) {}
   await fileClient.flushPending();
   await fileClient.uploadLeftovers();
-  final householdFiles = MobileHouseholdScreenFiles(fileClient);
-  final primer = PrimerProductoController(
-    repo: repo,
-    calendarPush: ExternalCalendarPushService(
-      google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
-      apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
-    ),
-    documentStore: documentStore,
-    householdFiles: householdFiles,
-  );
-  final backup = DocumentBackupExportController(
-    documentStore: documentStore,
-    actor: actor,
-    householdParticipants: [actor],
-    petIds: const [],
-    fileExists: (_) => false,
-    bytesForPath: (_) => const [],
-    share: (bytes, name) async => ShareOutcome.shared,
-    householdZip: HouseholdMobileZipExporter(files: fileClient),
-    householdFiles: householdFiles,
-    repo: repo,
-  );
-  runApp(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: MuruRootHome(primer: primer, backup: backup),
-    ),
-  );
+  return fileClient;
 }
 
 /// Thin shell so María can open Primer, Documents, and Settings (BE-12=C).

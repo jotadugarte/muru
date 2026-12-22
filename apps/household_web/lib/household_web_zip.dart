@@ -31,9 +31,13 @@ class HouseholdWebZipExporter {
       n++;
       final petId = files.petOf(id);
       if (petId == null || petId.value.trim().isEmpty) continue;
-      final bytes = await api.download(id);
-      if (bytes.length > cap) cap = bytes.length;
-      downloaded.add((id: id, bytes: bytes, petId: petId));
+      try {
+        final bytes = await api.download(id);
+        if (bytes.length > cap) cap = bytes.length;
+        downloaded.add((id: id, bytes: bytes, petId: petId));
+      } catch (_) {
+        error = 'Some household files could not be downloaded';
+      }
     }
     final store = LocalDocumentStore(limit: StorageBytes(cap));
     final bytesByPath = <String, List<int>>{};

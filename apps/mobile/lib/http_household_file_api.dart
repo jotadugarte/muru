@@ -38,6 +38,7 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
     required List<int> bytes,
     required MimeType mimeType,
     PetId? petId,
+    LocalDocKind kind = LocalDocKind.petDocument,
   }) async {
     assert(bytes.isNotEmpty, 'pre: bytes');
     final pet = petId?.value.trim() ?? '';
@@ -51,12 +52,18 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
         'documentId': id.value,
         'petId': pet,
         'mimeType': mimeType.name,
+        'kind': kind.name,
         'bytesBase64': base64Encode(bytes),
       }),
     );
-    if (response.statusCode != 200) {
-      throw StateError('upload_failed');
+    if (response.statusCode == 200) return;
+    if (response.statusCode == 403 ||
+        response.statusCode == 413 ||
+        response.statusCode == 415 ||
+        response.statusCode == 422) {
+      throw HouseholdFileRejectedException('upload_rejected');
     }
+    throw StateError('upload_failed');
   }
 
   @override
@@ -80,7 +87,7 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
       _uri('/household/files/${id.value}'),
       headers: _headers,
     );
-    if (response.statusCode != 200) {
+    if (response.statusCode != 200 && response.statusCode != 404) {
       throw StateError('delete_failed');
     }
   }
@@ -122,6 +129,7 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
           id: DocumentId(documentId),
           petId: PetId(petId),
           mimeType: MimeType.fromWire('${row['mimeType'] ?? 'pdf'}'),
+          kind: localDocKindFromWire('${row['kind'] ?? 'petDocument'}'),
         ),
       );
     }

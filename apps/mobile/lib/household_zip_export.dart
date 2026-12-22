@@ -12,7 +12,12 @@ class HouseholdMobileZipExporter {
   String? warning;
   static const int _maxDocs = 100000;
 
-  Future<Uint8List?> exportHousehold() async {
+  Future<Uint8List?> exportHousehold() =>
+      exportScope(const HouseholdExportScope());
+
+  Future<Uint8List?> exportPet(PetId petId) => exportScope(PetExportScope(petId));
+
+  Future<Uint8List?> exportScope(ExportScope scope) async {
     warning = null;
     if (files.online) {
       await files.refreshListed();
@@ -20,7 +25,7 @@ class HouseholdMobileZipExporter {
     }
     final pkg = ExportPackage.plan(
       store: files.store,
-      scope: const HouseholdExportScope(),
+      scope: scope,
       fileExists: (path) => _bytesFor(path) != null,
     );
     if (pkg.warnings.isNotEmpty) {
@@ -39,6 +44,7 @@ class HouseholdMobileZipExporter {
     final docs = files.store.allLocalDocuments();
     var n = 0;
     for (final doc in docs) {
+      if (n >= _maxDocs) break;
       assert(n < _maxDocs, 'pre: bounded');
       n++;
       if (files.localBytes(doc.id) != null) continue;
@@ -59,6 +65,7 @@ class HouseholdMobileZipExporter {
     final docs = files.store.allLocalDocuments();
     var n = 0;
     for (final doc in docs) {
+      if (n >= _maxDocs) break;
       assert(n < _maxDocs, 'pre: bounded');
       n++;
       if (doc.path.value == path.value) return files.localBytes(doc.id);

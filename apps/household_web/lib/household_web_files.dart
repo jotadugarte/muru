@@ -86,6 +86,7 @@ class HouseholdWebFileClient {
     const max = 100000;
     var n = 0;
     for (final row in _listed) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       if (row.id == id) return row.petId;
@@ -97,6 +98,7 @@ class HouseholdWebFileClient {
     const max = 100000;
     var n = 0;
     for (final row in _listed) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       if (row.id == id) return row.mimeType;
@@ -109,6 +111,7 @@ class HouseholdWebFileClient {
     const max = 100000;
     var n = 0;
     for (final row in _listed) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       if (row.petId == petId) out.add(row.id);
@@ -125,9 +128,14 @@ class HouseholdWebFileClient {
       return null;
     }
     error = null;
-    final bytes = await api.download(id);
-    assert(bytes.isNotEmpty, 'post: downloaded');
-    return bytes;
+    try {
+      final bytes = await api.download(id);
+      assert(bytes.isNotEmpty, 'post: downloaded');
+      return bytes;
+    } catch (_) {
+      error = 'Could not open file; retry';
+      return null;
+    }
   }
 
   Future<void> add({

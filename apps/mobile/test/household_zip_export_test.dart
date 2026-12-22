@@ -89,4 +89,19 @@ void main() {
     final archive = ZipDecoder().decodeBytes(zip!);
     expect(archive.files.any((f) => f.name.contains('other-phone')), isTrue);
   });
+
+  test('per-pet ZIP uses household files when production has no local bytes',
+      () async {
+    await api.upload(
+      id: DocumentId('pet-zip'),
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+    );
+    files.online = true;
+    final zip = await exporter.exportPet(PetId('luna'));
+    expect(zip, isNotNull);
+    final archive = ZipDecoder().decodeBytes(zip!);
+    expect(archive.files.any((f) => f.name.contains('pet-zip')), isTrue);
+  });
 }

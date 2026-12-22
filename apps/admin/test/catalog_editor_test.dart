@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muru_admin/admin_api.dart';
@@ -37,5 +39,28 @@ void main() {
     expect(free.maxPets, 1);
     expect(free.maxFileSizeBytes, 10 * 1024 * 1024);
     expect(free.uploadPaceFiles, 20);
+  });
+
+  test('admin _tierEditor stays within the 60-line function limit', () {
+    final src = File('lib/catalog_console.dart').readAsStringSync();
+    final start = src.indexOf('Widget _tierEditor(AdminTierDraft tier) {');
+    expect(start, greaterThanOrEqualTo(0));
+    final brace = src.indexOf('{', start);
+    var depth = 0;
+    var end = brace;
+    for (var i = brace; i < src.length; i++) {
+      if (src[i] == '{') depth++;
+      if (src[i] == '}') {
+        depth--;
+        if (depth == 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    expect(
+      src.substring(start, end + 1).split('\n').length,
+      lessThanOrEqualTo(60),
+    );
   });
 }

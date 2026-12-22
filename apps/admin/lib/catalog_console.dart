@@ -160,78 +160,8 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tier.id, style: Theme.of(context).textTheme.titleMedium),
-            SwitchListTile(
-              title: const Text('ai'),
-              value: tier.ai,
-              onChanged: (v) => setState(() => tier.ai = v),
-            ),
-            SwitchListTile(
-              title: const Text('plusPermissions'),
-              value: tier.plusPermissions,
-              onChanged: (v) => setState(() => tier.plusPermissions = v),
-            ),
-            TextField(
-              controller: _seats[tier.id],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'maxSeats'),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null) tier.maxSeats = n;
-              },
-            ),
-            TextField(
-              controller: _pets[tier.id],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'maxPets'),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null) tier.maxPets = n;
-              },
-            ),
-            TextField(
-              controller: _bytes[tier.id],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration:
-                  const InputDecoration(labelText: 'maxLocalDocumentBytes'),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null) tier.maxLocalDocumentBytes = n;
-              },
-            ),
-            TextField(
-              controller: _fileSize[tier.id],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'maxFileSizeBytes'),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null) tier.maxFileSizeBytes = n;
-              },
-            ),
-            TextField(
-              controller: _paceFiles[tier.id],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'uploadPaceFiles'),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null) tier.uploadPaceFiles = n;
-              },
-            ),
-            TextField(
-              controller: _paceWindow[tier.id],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration:
-                  const InputDecoration(labelText: 'uploadPaceWindowMinutes'),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null) tier.uploadPaceWindowMinutes = n;
-              },
-            ),
+            ..._tierFlags(tier),
+            ..._tierQuotaFields(tier),
             ElevatedButton(
               onPressed: () => _run(() => c.saveTier(tier)),
               child: Text('Save ${tier.id}'),
@@ -239,6 +169,65 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
           ],
         ),
       ),
+    );
+  }
+
+  List<Widget> _tierFlags(AdminTierDraft tier) {
+    return [
+      SwitchListTile(
+        title: const Text('ai'),
+        value: tier.ai,
+        onChanged: (v) => setState(() => tier.ai = v),
+      ),
+      SwitchListTile(
+        title: const Text('plusPermissions'),
+        value: tier.plusPermissions,
+        onChanged: (v) => setState(() => tier.plusPermissions = v),
+      ),
+    ];
+  }
+
+  List<Widget> _tierQuotaFields(AdminTierDraft tier) {
+    return [
+      _intField(_seats[tier.id], 'maxSeats', (n) => tier.maxSeats = n),
+      _intField(_pets[tier.id], 'maxPets', (n) => tier.maxPets = n),
+      _intField(
+        _bytes[tier.id],
+        'maxLocalDocumentBytes',
+        (n) => tier.maxLocalDocumentBytes = n,
+      ),
+      _intField(
+        _fileSize[tier.id],
+        'maxFileSizeBytes',
+        (n) => tier.maxFileSizeBytes = n,
+      ),
+      _intField(
+        _paceFiles[tier.id],
+        'uploadPaceFiles',
+        (n) => tier.uploadPaceFiles = n,
+      ),
+      _intField(
+        _paceWindow[tier.id],
+        'uploadPaceWindowMinutes',
+        (n) => tier.uploadPaceWindowMinutes = n,
+      ),
+    ];
+  }
+
+  Widget _intField(
+    TextEditingController? controller,
+    String label,
+    void Function(int n) apply,
+  ) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(labelText: label),
+      onChanged: (v) {
+        final n = int.tryParse(v);
+        if (n != null) apply(n);
+      },
     );
   }
 }

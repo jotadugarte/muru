@@ -126,7 +126,7 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 - `plan_tiers(id, max_seats, max_local_document_bytes, max_pets, features jsonb, updated_by, updated_at, max_file_size_bytes, upload_pace_files, upload_pace_window_minutes)` — mutable O4=B catalog; seeded from former hard-coded defaults (REQ-PLAN-002, REQ-DOC-007)
 - `household_upload_pace(user_id, hit_at)` — per-person upload pace hits; survives API restart (REQ-DOC-007)
 - `household_file_keys(household_id PK, secret_bytes BYTEA)` — automatic household encryption key; included in DB backup (REQ-DOC-008, OS-FC-9=A)
-- `household_file_meta(document_id PK, household_id, mime_type, size_bytes, pet_id)` — stored-file metadata after a successful upload; first DocumentId wins. No file-byte column. Members list household files with `GET /household/files`.
+- `household_file_meta(document_id PK, household_id, mime_type, size_bytes, pet_id, kind)` — stored-file metadata after a successful upload; first DocumentId wins. `kind` is `petDocument`, `health`, or `profilePhoto`; missing legacy rows default to `petDocument`. No file-byte column. Members list household files with `GET /household/files`.
 - Private object/file store beside the API holds encrypted bytes keyed by `householdId/documentId`. No public URL. Delete removes the object (ADR-0003).
 - `admin_users(id, email UNIQUE, password_hash, created_at)` — ops operators; passwords salted SHA-256 iterated hashes (REQ-ADMIN-001)
 - `admin_sessions(token, admin_user_id FK, created_at)` — bearer tokens for admin write routes

@@ -61,7 +61,7 @@
 
 ## Object storage for documents (Pending #9 / MUR-22)
 
-1. Signed-in household member POSTs `/household/files` with document id, pet id, MIME, and bytes. API checks membership, archived-pet view-only, per-plan max file size, MIME/HEIC conversion, and per-person upload pace.
+1. Signed-in household member POSTs `/household/files` with document id, pet id, MIME, kind, and bytes. API checks membership, archived-pet view-only, per-plan max file size, MIME/HEIC conversion, and per-person upload pace.
 2. API encrypts with the household key (created once and stored in `household_file_keys`) and writes ciphertext to the private object store. First successful store of the same DocumentId wins.
 3. GET `/household/files` lists that household’s stored files for a signed-in member. GET `/household/files/:id` requires a household session, loads metadata, decrypts, and returns bytes. A member of another household, a removed member, or an AdminUser is denied.
 4. DELETE `/household/files/:id` removes metadata and the object. No Müru trash. Lab rows stay if a lab PDF is deleted; attachment is marked missing.

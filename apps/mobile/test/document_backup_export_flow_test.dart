@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/document_backup_export_flow.dart';
+import 'package:muru_mobile/household_file_sync.dart';
+import 'package:muru_mobile/household_zip_export.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 
 /// REQ-DOC-003 / REQ-DOC-004 — Documents + Settings backup/export UI
@@ -167,6 +169,43 @@ void main() {
     await outsider.exportHousehold();
     expect(outsider.status, 'forbidden');
     expect(outsider.canExport, isFalse);
+  });
+
+  test('per-pet export uses household ZIP when local bytes are absent',
+      () async {
+    final api = FakeHouseholdFileApi();
+    await api.upload(
+      id: DocumentId('pet-zip'),
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+    );
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: FakeHeicConverter(jpegBytes: const [0xFF, 0xD8]),
+      ),
+    );
+    files.online = true;
+    Uint8List? shared;
+    final backup = DocumentBackupExportController(
+      documentStore: store,
+      actor: ParticipantId('member-1'),
+      householdParticipants: [ParticipantId('member-1')],
+      petIds: [PetId('luna')],
+      fileExists: (_) => false,
+      bytesForPath: (_) => const [],
+      share: (bytes, name) async {
+        shared = bytes;
+        return ShareOutcome.shared;
+      },
+      householdZip: HouseholdMobileZipExporter(files: files),
+    );
+    await backup.exportPet(PetId('luna'));
+    expect(backup.status, 'shared');
+    expect(shared, isNotNull);
   });
 }
 

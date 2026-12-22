@@ -54,12 +54,16 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     final cached = client.localBytes(id);
     if (cached != null) return cached;
     if (!client.online) return null;
-    await client.openRemote(
-      id: id,
-      petId: petId,
-      mimeType: mimeType,
-      kind: kind,
-    );
+    try {
+      await client.openRemote(
+        id: id,
+        petId: petId,
+        mimeType: mimeType,
+        kind: kind,
+      );
+    } catch (_) {
+      return null;
+    }
     return client.localBytes(id);
   }
 

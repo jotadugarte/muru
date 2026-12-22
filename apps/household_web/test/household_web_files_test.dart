@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_household_web/household_web_files.dart';
@@ -43,6 +45,27 @@ void main() {
     final opened = await client.open(DocumentId('d1'));
     expect(opened, const [4, 5, 6]);
     expect(client.hasDurableCopy(DocumentId('d1')), isFalse);
+  });
+
+  test('open missing file becomes a notice instead of throwing', () async {
+    final opened = await client.open(DocumentId('missing-web'));
+    expect(opened, isNull);
+    expect(client.error, isNotNull);
+  });
+
+  test('web list helpers have a hard upper bound', () {
+    final src = File('lib/household_web_files.dart').readAsStringSync();
+    String slice(String start, String end) {
+      final a = src.indexOf(start);
+      final b = src.indexOf(end, a + start.length);
+      expect(a, greaterThanOrEqualTo(0));
+      expect(b, greaterThan(a));
+      return src.substring(a, b);
+    }
+
+    expect(slice('PetId? petOf(DocumentId id) {', 'MimeType mimeOf'), contains('if (n >= max) break;'));
+    expect(slice('MimeType mimeOf(DocumentId id) {', 'List<DocumentId> list'), contains('if (n >= max) break;'));
+    expect(slice('List<DocumentId> list(PetId petId) {', 'bool hasDurableCopy'), contains('if (n >= max) break;'));
   });
 
   test('add delete replace require internet and show error+retry', () async {

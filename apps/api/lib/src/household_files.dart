@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:muru_domain/muru_domain.dart';
@@ -66,11 +67,56 @@ class _FileMeta {
     required this.mimeType,
     required this.sizeBytes,
     required this.petId,
+    this.kind = 'petDocument',
   });
   final HouseholdId householdId;
   final MimeType mimeType;
   final int sizeBytes;
   final String petId;
+  final String kind;
+}
+
+String householdFileKindFromWire(String raw) {
+  if (raw == 'health' || raw == 'profilePhoto' || raw == 'petDocument') {
+    return raw;
+  }
+  return 'petDocument';
+}
+
+/// Parse POST /household/files JSON. Malformed input is 400, never 500.
+({int status, Map<String, Object?> body}) parseHouseholdFileUploadBody(
+  String raw,
+) {
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) {
+      return (status: 400, body: {'error': 'invalid_json'});
+    }
+    final body = Map<String, dynamic>.from(decoded);
+    final b64 = '${body['bytesBase64'] ?? ''}';
+    late final List<int> bytes;
+    try {
+      bytes = b64.isEmpty ? <int>[] : base64Decode(b64);
+    } catch (_) {
+      return (status: 400, body: {'error': 'invalid_base64'});
+    }
+    if (bytes.isEmpty) {
+      return (status: 400, body: {'error': 'empty_bytes'});
+    }
+    return (
+      status: 200,
+      body: {
+        'documentId': '${body['documentId'] ?? ''}',
+        'petId': '${body['petId'] ?? ''}',
+        'mimeType': '${body['mimeType'] ?? ''}',
+        'kind': householdFileKindFromWire('${body['kind'] ?? 'petDocument'}'),
+        'archived': body['archived'] == true,
+        'bytes': bytes,
+      },
+    );
+  } catch (_) {
+    return (status: 400, body: {'error': 'invalid_json'});
+  }
 }
 
 /// Household file upload/download/delete. REQ-DOC-005 / REQ-DOC-008
@@ -106,6 +152,7 @@ class HouseholdFileHandlers {
     required String mimeType,
     required List<int> bytes,
     required bool archived,
+    String kind = 'petDocument',
   }) async {
     // Client archived is ignored; synced pet row is the source of truth.
     final _ = archived;
@@ -139,6 +186,7 @@ class HouseholdFileHandlers {
       petId: petId,
       mimeType: mimeType,
       bytes: bytes,
+      kind: householdFileKindFromWire(kind),
     );
   }
 
@@ -148,10 +196,9 @@ class HouseholdFileHandlers {
     required String petId,
     required String mimeType,
     required List<int> bytes,
+    required String kind,
   }) async {
     final tier = await _tierFor(session.householdId);
-    final paced = await _paceBlock(session, tier);
-    if (paced != null) return paced;
     final prepared = await _prepareUpload(
       documentId: documentId,
       petId: petId,
@@ -160,12 +207,14 @@ class HouseholdFileHandlers {
       tier: tier,
     );
     if (prepared.error != null) return prepared.error!;
-    await _persistPrepared(
+    final stored = await _persistPrepared(
       session: session,
       petId: petId,
       prepared: prepared.file!,
       tier: tier,
+      kind: kind,
     );
+    if (stored != null) return stored;
     return (
       status: 200,
       body: {'ok': true, 'mimeType': prepared.file!.mimeType.name},
@@ -174,7 +223,7 @@ class HouseholdFileHandlers {
   }
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
-      _paceBlock(
+      _claimPace(
     HouseholdSession session,
     PlanTierConfig tier,
   ) async {
@@ -183,24 +232,23 @@ class HouseholdFileHandlers {
     final window = Duration(minutes: tier.uploadPaceWindowMinutes);
     final persisted = metaStore;
     if (persisted != null) {
-      final hits = await persisted.paceHitsSince(
+      final claimed = await persisted.claimPaceHit(
         userId: session.userId.value,
+        at: now,
         since: now.subtract(window),
+        maxFiles: maxFiles,
       );
-      if (hits >= maxFiles) {
+      if (!claimed) {
         return (status: 429, body: {'error': 'upload_pace'}, bytes: null);
       }
       return null;
     }
-    try {
-      _paceFor(session, tier).assertAllowed(
-        userId: session.userId,
-        now: now,
-      );
-      return null;
-    } on UploadPaceExceededException {
+    final book = _paceFor(session, tier);
+    if (!book.allow(userId: session.userId, now: now)) {
       return (status: 429, body: {'error': 'upload_pace'}, bytes: null);
     }
+    book.record(userId: session.userId, now: now);
+    return null;
   }
 
   Future<
@@ -249,36 +297,56 @@ class HouseholdFileHandlers {
     }
   }
 
-  Future<void> _persistPrepared({
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
+      _persistPrepared({
     required HouseholdSession session,
     required String petId,
     required PreparedHouseholdFile prepared,
     required PlanTierConfig tier,
+    required String kind,
   }) async {
-    final key = await _keyFor(session.householdId);
-    final sealed = await cipher.encrypt(key: key, plaintext: prepared.bytes);
-    final objectKey = ObjectKey.forDocument(
+    final meta = _FileMeta(
       householdId: session.householdId,
-      documentId: prepared.id,
+      mimeType: prepared.mimeType,
+      sizeBytes: prepared.size.value,
+      petId: petId,
+      kind: kind,
     );
-    await objects.put(objectKey, sealed);
-    await _writeMeta(
-      prepared.id.value,
-      _FileMeta(
+    final claimed = await _tryClaimMeta(prepared.id.value, meta);
+    if (!claimed) {
+      return _duplicateOrForbidden(session, prepared.id.value);
+    }
+    final paced = await _claimPace(session, tier);
+    if (paced != null) {
+      await _deleteMeta(prepared.id.value);
+      return paced;
+    }
+    try {
+      final key = await _keyFor(session.householdId);
+      final sealed = await cipher.encrypt(key: key, plaintext: prepared.bytes);
+      final objectKey = ObjectKey.forDocument(
         householdId: session.householdId,
-        mimeType: prepared.mimeType,
-        sizeBytes: prepared.size.value,
-        petId: petId,
-      ),
-    );
-    final now = DateTime.now().toUtc();
-    final persisted = metaStore;
-    if (persisted != null) {
-      await persisted.recordPaceHit(userId: session.userId.value, at: now);
-    } else {
-      _paceFor(session, tier).record(userId: session.userId, now: now);
+        documentId: prepared.id,
+      );
+      await objects.put(objectKey, sealed);
+    } catch (_) {
+      await _deleteMeta(prepared.id.value);
+      rethrow;
     }
     assert(prepared.id.value.isNotEmpty, 'post: stored');
+    return null;
+  }
+
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})>
+      _duplicateOrForbidden(
+    HouseholdSession session,
+    String documentId,
+  ) async {
+    final existing = await _readMeta(documentId);
+    if (existing != null && existing.householdId != session.householdId) {
+      return (status: 403, body: {'error': 'forbidden'}, bytes: null);
+    }
+    return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
   }
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> download({
@@ -385,6 +453,7 @@ class HouseholdFileHandlers {
           'documentId': row.documentId,
           'petId': petId,
           'mimeType': row.meta.mimeType.name,
+          'kind': row.meta.kind,
         });
       }
       return out;
@@ -403,6 +472,7 @@ class HouseholdFileHandlers {
         'documentId': entry.key,
         'petId': petId,
         'mimeType': entry.value.mimeType.name,
+        'kind': entry.value.kind,
       });
     }
     return out;
@@ -455,23 +525,33 @@ class HouseholdFileHandlers {
         mimeType: persisted.mimeType,
         sizeBytes: persisted.sizeBytes,
         petId: persisted.petId,
+        kind: persisted.kind,
       );
     }
     return _meta[documentId];
   }
 
-  Future<void> _writeMeta(String documentId, _FileMeta meta) async {
+  Future<bool> _tryClaimMeta(String documentId, _FileMeta meta) async {
     assert(_meta.length < _maxMeta, 'pre: meta bounded');
+    final persisted = metaStore;
+    if (persisted != null) {
+      final inserted = await persisted.tryInsertMeta(
+        documentId: documentId,
+        meta: HouseholdFileMeta(
+          householdId: meta.householdId,
+          mimeType: meta.mimeType,
+          sizeBytes: meta.sizeBytes,
+          petId: meta.petId,
+          kind: meta.kind,
+        ),
+      );
+      if (!inserted) return false;
+      _meta[documentId] = meta;
+      return true;
+    }
+    if (_meta.containsKey(documentId)) return false;
     _meta[documentId] = meta;
-    await metaStore?.saveMeta(
-      documentId: documentId,
-      meta: HouseholdFileMeta(
-        householdId: meta.householdId,
-        mimeType: meta.mimeType,
-        sizeBytes: meta.sizeBytes,
-        petId: meta.petId,
-      ),
-    );
+    return true;
   }
 
   Future<void> _deleteMeta(String documentId) async {

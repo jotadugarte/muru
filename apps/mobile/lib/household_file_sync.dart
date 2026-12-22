@@ -1,14 +1,28 @@
 import 'package:muru_domain/muru_domain.dart';
 
+class HouseholdFileRejectedException implements Exception {
+  HouseholdFileRejectedException(this.error);
+  final String error;
+}
+
+LocalDocKind localDocKindFromWire(String raw) {
+  for (final kind in LocalDocKind.values) {
+    if (kind.name == raw) return kind;
+  }
+  return LocalDocKind.petDocument;
+}
+
 class HouseholdFileListing {
   HouseholdFileListing({
     required this.id,
     required this.petId,
     required this.mimeType,
+    this.kind = LocalDocKind.petDocument,
   });
   final DocumentId id;
   final PetId petId;
   final MimeType mimeType;
+  final LocalDocKind kind;
 }
 
 abstract class HouseholdFileApi {
@@ -17,6 +31,7 @@ abstract class HouseholdFileApi {
     required List<int> bytes,
     required MimeType mimeType,
     PetId? petId,
+    LocalDocKind kind = LocalDocKind.petDocument,
   });
   Future<List<int>> download(DocumentId id);
   Future<void> delete(DocumentId id);
@@ -28,9 +43,11 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
   final Map<String, List<int>> remote = {};
   final Map<String, PetId> remotePets = {};
   final Map<String, MimeType> remoteMimes = {};
+  final Map<String, LocalDocKind> remoteKinds = {};
   final List<String> deleted = [];
   final Map<String, int> uploadCount = {};
   bool failNextUpload = false;
+  bool rejectNextUpload = false;
   bool failNextDelete = false;
   bool failNextList = false;
 
@@ -40,7 +57,12 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
     required List<int> bytes,
     required MimeType mimeType,
     PetId? petId,
+    LocalDocKind kind = LocalDocKind.petDocument,
   }) async {
+    if (rejectNextUpload) {
+      rejectNextUpload = false;
+      throw HouseholdFileRejectedException('rejected');
+    }
     if (failNextUpload) {
       failNextUpload = false;
       throw StateError('upload_failed');
@@ -52,6 +74,7 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
     remote[id.value] = List<int>.from(bytes);
     remotePets[id.value] = petId;
     remoteMimes[id.value] = mimeType;
+    remoteKinds[id.value] = kind;
     uploadCount[id.value] = (uploadCount[id.value] ?? 0) + 1;
   }
 
@@ -71,6 +94,7 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
     remote.remove(id.value);
     remotePets.remove(id.value);
     remoteMimes.remove(id.value);
+    remoteKinds.remove(id.value);
     deleted.add(id.value);
   }
 
@@ -97,6 +121,7 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
           id: DocumentId(id),
           petId: petId,
           mimeType: remoteMimes[id] ?? MimeType.pdf,
+          kind: remoteKinds[id] ?? LocalDocKind.petDocument,
         ),
       );
     }
@@ -245,7 +270,7 @@ class HouseholdFileMobileClient {
           id: row.id,
           petId: row.petId,
           mimeType: row.mimeType,
-          kind: LocalDocKind.petDocument,
+          kind: row.kind,
         );
       } catch (_) {
         warning = 'Some household files could not be downloaded';
@@ -272,6 +297,7 @@ class HouseholdFileMobileClient {
     const max = 100000;
     var n = 0;
     for (final doc in store.allLocalDocuments()) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       if (await api.exists(doc.id)) continue;
@@ -282,6 +308,7 @@ class HouseholdFileMobileClient {
         bytes: bytes,
         mimeType: doc.mimeType,
         petId: doc.petId,
+        kind: doc.kind,
       );
     }
   }
@@ -297,7 +324,10 @@ class HouseholdFileMobileClient {
         bytes: pending.bytes,
         mimeType: pending.mimeType,
         petId: pending.petId,
+        kind: pending.kind,
       );
+    } on HouseholdFileRejectedException {
+      warning = 'Upload rejected';
     } catch (_) {
       _queue(pending);
       warning = 'Upload pending; will retry';
@@ -315,6 +345,7 @@ class HouseholdFileMobileClient {
     const max = 10000;
     var n = 0;
     for (final pending in copy) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       await _uploadOrQueue(pending);
@@ -327,6 +358,7 @@ class HouseholdFileMobileClient {
     const max = 10000;
     var n = 0;
     for (final id in copy) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       try {

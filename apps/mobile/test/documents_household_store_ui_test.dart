@@ -508,6 +508,77 @@ void main() {
     expect(src, isNot(contains("?? 'unknown'")));
   });
 
+  test('opening a missing household file does not throw', () async {
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final opened = await MobileHouseholdScreenFiles(files).openDocument(
+      id: DocumentId('missing-open'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      kind: LocalDocKind.petDocument,
+    );
+    expect(opened, isNull);
+  });
+
+  test('remaining household file loops have a hard upper bound', () {
+    final sync = File('lib/household_file_sync.dart').readAsStringSync();
+    final zip = File('lib/household_zip_export.dart').readAsStringSync();
+    final backup = File('lib/document_backup_export_flow.dart').readAsStringSync();
+    String slice(String src, String start, String end) {
+      final a = src.indexOf(start);
+      final b = src.indexOf(end, a + start.length);
+      expect(a, greaterThanOrEqualTo(0));
+      expect(b, greaterThan(a));
+      return src.substring(a, b);
+    }
+
+    expect(
+      slice(sync, 'Future<void> uploadLeftovers()', 'Future<void> _uploadOrQueue'),
+      contains('if (n >= max) break;'),
+    );
+    expect(
+      slice(sync, 'Future<void> _flushUploads()', 'Future<void> _flushDeletes'),
+      contains('if (n >= max) break;'),
+    );
+    expect(
+      slice(sync, 'Future<void> _flushDeletes()', '}'),
+      contains('if (n >= max) break;'),
+    );
+    expect(zip, contains('if (n >= _maxDocs) break;'));
+    expect(
+      slice(backup, 'Future<void> deleteLastHouseholdFile()', 'class DocumentsBackupHome'),
+      contains('if (n >= max) break;'),
+    );
+  });
+
+  test('mobile main stays within the 60-line function limit', () {
+    final src = File('lib/main.dart').readAsStringSync();
+    final start = src.indexOf('Future<void> main() async {');
+    expect(start, greaterThanOrEqualTo(0));
+    final brace = src.indexOf('{', start);
+    var depth = 0;
+    var end = brace;
+    for (var i = brace; i < src.length; i++) {
+      if (src[i] == '{') depth++;
+      if (src[i] == '}') {
+        depth--;
+        if (depth == 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    expect(src.substring(start, end + 1).split('\n').length, lessThanOrEqualTo(60));
+  });
+
   test('mobile production HEIC converter yields JPEG', () async {
     final heic = await File('test/fixtures/tiny.heic').readAsBytes();
     final jpeg = await ProductionHeicConverter().toJpeg(heic);

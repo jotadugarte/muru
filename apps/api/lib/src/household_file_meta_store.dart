@@ -9,11 +9,13 @@ class HouseholdFileMeta {
     required this.mimeType,
     required this.sizeBytes,
     this.petId = '',
+    this.kind = 'petDocument',
   });
   final HouseholdId householdId;
   final MimeType mimeType;
   final int sizeBytes;
   final String petId;
+  final String kind;
 }
 
 /// Postgres metadata and household keys. Bytes stay in the object store.
@@ -41,7 +43,8 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
   household_id TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   size_bytes INT NOT NULL,
-  pet_id TEXT NOT NULL DEFAULT ''
+  pet_id TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT 'petDocument'
 )
 ''');
     final petCol = await _conn.execute(
@@ -51,6 +54,15 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
     if (petCol.isEmpty) {
       await _conn.execute(
         "ALTER TABLE household_file_meta ADD COLUMN pet_id TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    final kindCol = await _conn.execute(
+      "SELECT column_name FROM information_schema.columns "
+      "WHERE table_name = 'household_file_meta' AND column_name = 'kind'",
+    );
+    if (kindCol.isEmpty) {
+      await _conn.execute(
+        "ALTER TABLE household_file_meta ADD COLUMN kind TEXT NOT NULL DEFAULT 'petDocument'",
       );
     }
     await _conn.execute('''
@@ -97,6 +109,39 @@ CREATE TABLE IF NOT EXISTS household_upload_pace (
     );
   }
 
+  Future<bool> claimPaceHit({
+    required String userId,
+    required DateTime at,
+    required DateTime since,
+    required int maxFiles,
+  }) async {
+    assert(userId.isNotEmpty, 'pre: userId');
+    assert(maxFiles > 0, 'pre: maxFiles');
+    return _conn.runTx((tx) async {
+      await tx.execute(
+        Sql.named('SELECT pg_advisory_xact_lock(hashtext(@u))'),
+        parameters: {'u': userId},
+      );
+      final rows = await tx.execute(
+        Sql.named(
+          'SELECT COUNT(*) FROM household_upload_pace '
+          'WHERE user_id = @u AND hit_at > @since',
+        ),
+        parameters: {'u': userId, 'since': since.toUtc()},
+      );
+      final raw = rows.first[0];
+      final hits = raw is int ? raw : int.parse('$raw');
+      if (hits >= maxFiles) return false;
+      await tx.execute(
+        Sql.named(
+          'INSERT INTO household_upload_pace (user_id, hit_at) VALUES (@u, @t)',
+        ),
+        parameters: {'u': userId, 't': at.toUtc()},
+      );
+      return true;
+    });
+  }
+
   Future<HouseholdFileKey?> readKey(HouseholdId householdId) async {
     final rows = await _conn.execute(
       Sql.named(
@@ -130,7 +175,7 @@ CREATE TABLE IF NOT EXISTS household_upload_pace (
     assert(documentId.isNotEmpty, 'pre: documentId');
     final rows = await _conn.execute(
       Sql.named(
-        'SELECT household_id, mime_type, size_bytes, pet_id FROM household_file_meta '
+        'SELECT household_id, mime_type, size_bytes, pet_id, kind FROM household_file_meta '
         'WHERE document_id = @id',
       ),
       parameters: {'id': documentId},
@@ -141,6 +186,7 @@ CREATE TABLE IF NOT EXISTS household_upload_pace (
       mimeType: MimeType.fromWire(rows.first[1]! as String),
       sizeBytes: rows.first[2]! as int,
       petId: '${rows.first[3] ?? ''}',
+      kind: '${rows.first[4] ?? 'petDocument'}',
     );
   }
 
@@ -150,7 +196,7 @@ CREATE TABLE IF NOT EXISTS household_upload_pace (
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final rows = await _conn.execute(
       Sql.named(
-        'SELECT document_id, household_id, mime_type, size_bytes, pet_id '
+        'SELECT document_id, household_id, mime_type, size_bytes, pet_id, kind '
         'FROM household_file_meta WHERE household_id = @hh',
       ),
       parameters: {'hh': householdId.value},
@@ -164,6 +210,7 @@ CREATE TABLE IF NOT EXISTS household_upload_pace (
             mimeType: MimeType.fromWire(row[2]! as String),
             sizeBytes: row[3]! as int,
             petId: '${row[4] ?? ''}',
+            kind: '${row[5] ?? 'petDocument'}',
           ),
         ),
     ];
@@ -173,13 +220,21 @@ CREATE TABLE IF NOT EXISTS household_upload_pace (
     required String documentId,
     required HouseholdFileMeta meta,
   }) async {
+    await tryInsertMeta(documentId: documentId, meta: meta);
+  }
+
+  Future<bool> tryInsertMeta({
+    required String documentId,
+    required HouseholdFileMeta meta,
+  }) async {
     assert(documentId.isNotEmpty, 'pre: documentId');
-    await _conn.execute(
+    final rows = await _conn.execute(
       Sql.named(
         'INSERT INTO household_file_meta '
-        '(document_id, household_id, mime_type, size_bytes, pet_id) '
-        'VALUES (@id, @hh, @mime, @size, @pet) '
-        'ON CONFLICT (document_id) DO NOTHING',
+        '(document_id, household_id, mime_type, size_bytes, pet_id, kind) '
+        'VALUES (@id, @hh, @mime, @size, @pet, @kind) '
+        'ON CONFLICT (document_id) DO NOTHING '
+        'RETURNING document_id',
       ),
       parameters: {
         'id': documentId,
@@ -187,8 +242,10 @@ CREATE TABLE IF NOT EXISTS household_upload_pace (
         'mime': meta.mimeType.name,
         'size': meta.sizeBytes,
         'pet': meta.petId,
+        'kind': meta.kind,
       },
     );
+    return rows.isNotEmpty;
   }
 
   Future<void> deleteMeta(String documentId) async {

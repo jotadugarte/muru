@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dart_frog/dart_frog.dart';
@@ -52,12 +51,12 @@ Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.post) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
   }
-  final body = await context.request.json() as Map<String, dynamic>;
-  final raw = body['bytesBase64'] as String? ?? '';
-  final bytes = raw.isEmpty ? <int>[] : base64Decode(raw);
-  if (bytes.isEmpty) {
-    return Response.json(statusCode: 400, body: {'error': 'empty_bytes'});
+  final parsed = parseHouseholdFileUploadBody(await context.request.body());
+  if (parsed.status != 200) {
+    return Response.json(statusCode: parsed.status, body: parsed.body);
   }
+  final body = parsed.body;
+  final bytes = body['bytes'] as List<int>? ?? const <int>[];
   final result = await handlers.upload(
     bearerToken: token,
     documentId: '${body['documentId'] ?? ''}',
@@ -65,6 +64,7 @@ Future<Response> onRequest(RequestContext context) async {
     mimeType: '${body['mimeType'] ?? ''}',
     bytes: bytes,
     archived: body['archived'] == true,
+    kind: '${body['kind'] ?? 'petDocument'}',
   );
   return Response.json(statusCode: result.status, body: result.body);
 }

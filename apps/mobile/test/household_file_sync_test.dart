@@ -198,4 +198,47 @@ void main() {
       contains('from-web'),
     );
   });
+
+  test('permanent upload reject is not left pending', () async {
+    api.rejectNextUpload = true;
+    await client.add(
+      id: DocumentId('rej-1'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      bytes: const [1, 2, 3, 4],
+      kind: LocalDocKind.petDocument,
+    );
+    expect(client.pendingUploads, isEmpty);
+    expect(client.warning, isNotNull);
+  });
+
+  test('refreshListed keeps a remote health file in the health vault', () async {
+    await api.upload(
+      id: DocumentId('health-remote'),
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+      kind: LocalDocKind.health,
+    );
+    await client.refreshListed();
+    expect(
+      client.store.healthVaultFor(PetId('luna')).map((d) => d.id.value),
+      contains('health-remote'),
+    );
+  });
+
+  test('delete treats a missing remote file as already gone', () async {
+    await client.add(
+      id: DocumentId('gone-remote'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      bytes: const [1, 2, 3, 4],
+      kind: LocalDocKind.petDocument,
+    );
+    api.remote.remove('gone-remote');
+    await client.delete(DocumentId('gone-remote'));
+    expect(client.localBytes(DocumentId('gone-remote')), isNull);
+    expect(client.store.documentsFor(PetId('luna')), isEmpty);
+    expect(client.warning, isNull);
+  });
 }

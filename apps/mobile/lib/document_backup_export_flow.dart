@@ -70,8 +70,8 @@ class DocumentBackupExportController {
     }
     warn = null;
     final zipClient = householdZip;
-    if (zipClient != null && scope is HouseholdExportScope) {
-      await _exportHouseholdZip(zipClient);
+    if (zipClient != null) {
+      await _exportHouseholdZip(zipClient, scope);
       return;
     }
     final pkg = ExportPackage.plan(
@@ -103,10 +103,13 @@ class DocumentBackupExportController {
     }
   }
 
-  Future<void> _exportHouseholdZip(HouseholdMobileZipExporter zipClient) async {
+  Future<void> _exportHouseholdZip(
+    HouseholdMobileZipExporter zipClient,
+    ExportScope scope,
+  ) async {
     assert(canExport, 'pre: member may export');
     try {
-      final zip = await zipClient.exportHousehold();
+      final zip = await zipClient.exportScope(scope);
       if (zipClient.warning != null) warn = 'skipped';
       if (zip == null) {
         status = 'empty';
@@ -130,6 +133,7 @@ class DocumentBackupExportController {
     const max = 100000;
     var n = 0;
     for (final d in documentStore.allLocalDocuments()) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       if (d.kind != LocalDocKind.profilePhoto) docs.add(d);
