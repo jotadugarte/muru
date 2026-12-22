@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_mobile/household_zip_export.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 
 /// Share egress for ZIP bytes (system share sheet in production).
@@ -24,6 +25,7 @@ class DocumentBackupExportController {
     this.petIds = const [],
     this.osBackup =
         const OsBackupGuidance(includeDocumentsInOsBackup: true),
+    this.householdZip,
   }) : assert(householdParticipants.length <= 500, 'pre: bounded members');
 
   final LocalDocumentStore documentStore;
@@ -35,6 +37,7 @@ class DocumentBackupExportController {
   final List<ParticipantId> householdParticipants;
   final List<PetId> petIds;
   final OsBackupGuidance osBackup;
+  final HouseholdMobileZipExporter? householdZip;
 
   String? status;
   String? warn;
@@ -61,6 +64,11 @@ class DocumentBackupExportController {
       return;
     }
     warn = null;
+    final zipClient = householdZip;
+    if (zipClient != null && scope is HouseholdExportScope) {
+      await _exportHouseholdZip(zipClient);
+      return;
+    }
     final pkg = ExportPackage.plan(
       store: documentStore,
       scope: scope,
@@ -85,6 +93,27 @@ class DocumentBackupExportController {
         ShareOutcome.cancelled => 'cancelled',
         ShareOutcome.failed => 'error',
       };
+    } catch (_) {
+      status = 'error';
+    }
+  }
+
+  Future<void> _exportHouseholdZip(HouseholdMobileZipExporter zipClient) async {
+    assert(canExport, 'pre: member may export');
+    try {
+      final zip = await zipClient.exportHousehold();
+      if (zipClient.warning != null) warn = 'skipped';
+      if (zip == null) {
+        status = 'empty';
+        return;
+      }
+      final outcome = await share(zip, 'muru-documents.zip');
+      status = switch (outcome) {
+        ShareOutcome.shared => 'shared',
+        ShareOutcome.cancelled => 'cancelled',
+        ShareOutcome.failed => 'error',
+      };
+      assert(status != null, 'post: export status');
     } catch (_) {
       status = 'error';
     }

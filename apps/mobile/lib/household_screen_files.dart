@@ -1,0 +1,63 @@
+import 'package:muru_domain/muru_domain.dart';
+
+import 'household_file_sync.dart';
+
+/// Caregiver screen port for household file add/open. REQ-DOC-005
+abstract class HouseholdScreenFiles {
+  Future<String?> addDocument({
+    required DocumentId id,
+    required PetId petId,
+    required MimeType mimeType,
+    required List<int> bytes,
+    required LocalDocKind kind,
+  });
+
+  Future<List<int>?> openDocument({
+    required DocumentId id,
+    required PetId petId,
+    required MimeType mimeType,
+    required LocalDocKind kind,
+  });
+}
+
+class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
+  MobileHouseholdScreenFiles(this.client);
+  final HouseholdFileMobileClient client;
+
+  @override
+  Future<String?> addDocument({
+    required DocumentId id,
+    required PetId petId,
+    required MimeType mimeType,
+    required List<int> bytes,
+    required LocalDocKind kind,
+  }) async {
+    await client.add(
+      id: id,
+      petId: petId,
+      mimeType: mimeType,
+      bytes: bytes,
+      kind: kind,
+    );
+    return client.warning;
+  }
+
+  @override
+  Future<List<int>?> openDocument({
+    required DocumentId id,
+    required PetId petId,
+    required MimeType mimeType,
+    required LocalDocKind kind,
+  }) async {
+    final cached = client.localBytes(id);
+    if (cached != null) return cached;
+    if (!client.online) return null;
+    await client.openRemote(
+      id: id,
+      petId: petId,
+      mimeType: mimeType,
+      kind: kind,
+    );
+    return client.localBytes(id);
+  }
+}

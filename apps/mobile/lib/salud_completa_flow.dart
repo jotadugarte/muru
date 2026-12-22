@@ -3,6 +3,7 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_auth/muru_auth.dart';
+import 'package:muru_mobile/household_screen_files.dart';
 
 /// Non-layout Salud completa controller. REQ-SAL-002…008
 class SaludCompletaController {
@@ -11,12 +12,14 @@ class SaludCompletaController {
     required this.documentStore,
     required this.roster,
     required this.actor,
+    this.householdFiles,
   });
 
   final CimientosRepository repo;
   final LocalDocumentStore documentStore;
   final PetRoster roster;
   final ParticipantId actor;
+  final HouseholdScreenFiles? householdFiles;
 
   final MinimalSaludLedger salud = MinimalSaludLedger();
   final ClinicalNoteBook notes = ClinicalNoteBook();
@@ -33,19 +36,20 @@ class SaludCompletaController {
 
   Future<void> ensurePet({required bool archived}) async {
     try {
-      final existing = await repo.getHousehold(HouseholdId('h-sc'));
+      final hid = roster.householdId;
+      final existing = await repo.getHousehold(hid);
       if (existing == null) {
         await repo.createHouseholdWithOwner(
           userId: UserId('u-sc'),
           email: EmailAddress('sc@muru.app'),
-          householdId: HouseholdId('h-sc'),
-          participantId: ParticipantId('p-sc'),
+          householdId: hid,
+          participantId: actor,
       passwordHash: CaregiverPasswordHasher().hash('demo-password'),
     );
       }
       final pet = PetProfile(
         id: PetId('pet-sc'),
-        householdId: HouseholdId('h-sc'),
+        householdId: hid,
         species: SpeciesCode('cat'),
         name: 'Luna',
         physique: '',
@@ -225,6 +229,21 @@ class SaludCompletaController {
     } on ArchivedPetSaludWriteException {
       status = 'salud-readonly';
       return;
+    }
+    final bytes = <int>[0x25, 0x50, 0x44, 0x46, ...List<int>.filled(16, 1)];
+    final files = householdFiles;
+    if (files != null) {
+      final err = await files.addDocument(
+        id: DocumentId('health-1'),
+        petId: petId,
+        mimeType: MimeType.pdf,
+        bytes: bytes,
+        kind: LocalDocKind.health,
+      );
+      if (err != null) {
+        status = err;
+        return;
+      }
     }
     final doc = LocalDocument(
       id: DocumentId('health-1'),

@@ -5,7 +5,7 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/household_auth.dart';
 import 'package:muru_api/src/household_files.dart';
 import 'package:muru_api/src/sync_store.dart';
-import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_api/src/production_heic_converter.dart';
 import 'package:postgres/postgres.dart';
 
 HouseholdFileHandlers? _handlers;
@@ -31,7 +31,7 @@ Future<HouseholdFileHandlers> householdFileHandlers(
     auth: auth,
     catalog: store.planCatalog,
     objects: FileObjectStore(Directory(dir)),
-    heicConverter: FailingHeicConverter(),
+    heicConverter: ProductionHeicConverter(),
     metaStore: store.householdFiles,
   );
   _handlers = created;

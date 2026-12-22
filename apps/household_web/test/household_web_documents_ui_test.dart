@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_household_web/app_bootstrap.dart';
+import 'package:muru_household_web/household_web_files.dart';
+import 'package:muru_household_web/household_web_zip.dart';
+import 'package:muru_mobile/household_file_sync.dart';
+import 'package:muru_mobile/incidents_flow.dart';
+import 'package:muru_mobile/l10n/app_localizations.dart';
+import 'package:muru_mobile/primer_producto_flow.dart';
+import 'package:muru_mobile/salud_completa_flow.dart';
+
+/// REQ-WEB-001 / REQ-DOC-005 — household web screens use the household store
+void main() {
+  testWidgets('web Primer add uploads and open downloads without a browser copy',
+      (tester) async {
+    final api = FakeHouseholdFileApi();
+    final boot = HouseholdWebBootstrap(fileApi: api);
+    addTearDown(boot.db.close);
+    expect(boot.webFiles, isA<HouseholdWebFileClient>());
+
+    await tester.pumpWidget(
+      MaterialApp(home: PrimerProductoHome(controller: boot.primer)),
+    );
+    await tester.tap(find.text('Add local PDF'));
+    await tester.pumpAndSettle();
+    expect(api.remote, isNotEmpty);
+    expect(boot.webFiles.hasDurableCopy(DocumentId(api.remote.keys.first)), isFalse);
+
+    await tester.tap(find.text('Open household file'));
+    await tester.pumpAndSettle();
+    expect(boot.primer.openedBytes, isNotEmpty);
+    expect(
+      boot.webFiles.hasDurableCopy(DocumentId(api.remote.keys.first)),
+      isFalse,
+    );
+  });
+
+  test('web add without internet does not keep a browser copy', () async {
+    final api = FakeHouseholdFileApi();
+    final boot = HouseholdWebBootstrap(fileApi: api);
+    addTearDown(boot.db.close);
+    boot.webFiles.online = false;
+    await boot.primer.addLocalDoc(sizeBytes: 20);
+    expect(api.remote, isEmpty);
+    expect(boot.primer.status, isNot('doc-saved'));
+    expect(boot.webFiles.error, isNotNull);
+  });
+
+  testWidgets('web Salud health vault doc uploads to the household store',
+      (tester) async {
+    final api = FakeHouseholdFileApi();
+    final boot = HouseholdWebBootstrap(fileApi: api);
+    addTearDown(boot.db.close);
+    await tester.pumpWidget(
+      MaterialApp(home: SaludCompletaHome(controller: boot.salud)),
+    );
+    await tester.ensureVisible(find.text('Open active pet'));
+    await tester.tap(find.text('Open active pet'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add health vault doc'));
+    await tester.tap(find.text('Add health vault doc'));
+    await tester.pumpAndSettle();
+    expect(api.remote, isNotEmpty);
+  });
+
+  testWidgets('web incident photo attach uploads to the household store',
+      (tester) async {
+    final api = FakeHouseholdFileApi();
+    final boot = HouseholdWebBootstrap(fileApi: api);
+    addTearDown(boot.db.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: IncidentsHome(controller: boot.incidents),
+      ),
+    );
+    await tester.ensureVisible(find.text('Open active pet'));
+    await tester.tap(find.text('Open active pet'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('More information'));
+    await tester.tap(find.text('More information'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Attach photo metadata'));
+    await tester.tap(find.text('Attach photo metadata'));
+    await tester.pumpAndSettle();
+    expect(api.remote, isNotEmpty);
+  });
+
+  testWidgets('web Documents ZIP packs household files with internet',
+      (tester) async {
+    final api = FakeHouseholdFileApi();
+    final boot = HouseholdWebBootstrap(fileApi: api);
+    addTearDown(boot.db.close);
+    await boot.primer.addLocalDoc(sizeBytes: 20);
+    expect(api.remote, isNotEmpty);
+    expect(boot.zip, isA<HouseholdWebZipExporter>());
+    final zip = await boot.zip.exportHousehold();
+    expect(zip, isNotNull);
+    expect(zip, isNotEmpty);
+  });
+}

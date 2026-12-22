@@ -2,9 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/document_backup_export_flow.dart';
+import 'package:muru_mobile/household_file_sync.dart';
+import 'package:muru_mobile/household_screen_files.dart';
+import 'package:muru_mobile/household_zip_export.dart';
+import 'package:muru_mobile/http_household_file_api.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
+import 'package:muru_mobile/production_heic_converter.dart';
 import 'package:muru_sync/muru_sync.dart';
+
+const String kMuruApiBase = String.fromEnvironment('MURU_API_BASE');
 
 /// App entry: Primer producto + Documents/Settings backup-export (Pending #7).
 Future<void> main() async {
@@ -17,6 +24,19 @@ Future<void> main() async {
   final docBytes = await repo.localDocumentByteLimit();
   final documentStore = LocalDocumentStore(limit: StorageBytes(docBytes));
   final actor = ParticipantId('p-pp');
+  const apiBase = kMuruApiBase;
+  final fileApi = apiBase.trim().isEmpty
+      ? FakeHouseholdFileApi()
+      : HttpHouseholdFileApi(baseUrl: apiBase);
+  final fileClient = HouseholdFileMobileClient(
+    api: fileApi,
+    store: documentStore,
+    upload: HouseholdDocumentUpload(
+      maxFileSizeBytes: StorageBytes(docBytes),
+      heicConverter: ProductionHeicConverter(),
+    ),
+  );
+  final householdFiles = MobileHouseholdScreenFiles(fileClient);
   final primer = PrimerProductoController(
     repo: repo,
     calendarPush: ExternalCalendarPushService(
@@ -24,6 +44,7 @@ Future<void> main() async {
       apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
     ),
     documentStore: documentStore,
+    householdFiles: householdFiles,
   );
   final backup = DocumentBackupExportController(
     documentStore: documentStore,
@@ -33,6 +54,7 @@ Future<void> main() async {
     fileExists: (_) => false,
     bytesForPath: (_) => const [],
     share: (bytes, name) async => ShareOutcome.shared,
+    householdZip: HouseholdMobileZipExporter(files: fileClient),
   );
   runApp(MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,

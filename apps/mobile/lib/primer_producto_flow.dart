@@ -3,6 +3,7 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_auth/muru_auth.dart';
+import 'package:muru_mobile/household_screen_files.dart';
 
 /// Non-layout Primer producto controller. REQ-PET-002 / REQ-FEED-001 / REQ-CAL-001
 class PrimerProductoController {
@@ -10,13 +11,17 @@ class PrimerProductoController {
     required this.repo,
     required this.calendarPush,
     required this.documentStore,
+    this.householdFiles,
   });
 
   final CimientosRepository repo;
   final ExternalCalendarPushService calendarPush;
   final LocalDocumentStore documentStore;
+  final HouseholdScreenFiles? householdFiles;
 
   String? status;
+  List<int>? openedBytes;
+  DocumentId? lastDocId;
   PetId? selectedPetId;
   CalendarEvent? lastPushedEvent;
 
@@ -149,9 +154,29 @@ class PrimerProductoController {
 
   Future<void> addLocalDoc({required int sizeBytes}) async {
     final petId = selectedPetId ?? PetId('pet-pp');
+    final id = DocumentId('doc-$sizeBytes');
+    final bytes = List<int>.filled(sizeBytes < 4 ? 4 : sizeBytes, 1);
+    bytes[0] = 0x25;
+    bytes[1] = 0x50;
+    bytes[2] = 0x44;
+    bytes[3] = 0x46;
+    final files = householdFiles;
+    if (files != null) {
+      final err = await files.addDocument(
+        id: id,
+        petId: petId,
+        mimeType: MimeType.pdf,
+        bytes: bytes,
+        kind: LocalDocKind.petDocument,
+      );
+      if (err != null) {
+        status = err;
+        return;
+      }
+    }
     documentStore.add(
       LocalDocument(
-        id: DocumentId('doc-$sizeBytes'),
+        id: id,
         petId: petId,
         mimeType: MimeType.pdf,
         path: FilePath('/docs/$sizeBytes.pdf'),
@@ -159,8 +184,26 @@ class PrimerProductoController {
         kind: LocalDocKind.petDocument,
       ),
     );
+    lastDocId = id;
     await repo.saveLocalDocumentMeta(documentStore.documentsFor(petId).last);
     status = 'doc-saved';
+  }
+
+  Future<void> openHouseholdFile() async {
+    final id = lastDocId ?? DocumentId('doc-20');
+    final petId = selectedPetId ?? PetId('pet-pp');
+    final files = householdFiles;
+    if (files == null) {
+      status = 'doc-open-local';
+      return;
+    }
+    openedBytes = await files.openDocument(
+      id: id,
+      petId: petId,
+      mimeType: MimeType.pdf,
+      kind: LocalDocKind.petDocument,
+    );
+    status = openedBytes == null ? 'doc-open-failed' : 'doc-opened';
   }
 
   Future<void> archiveExcessKeeping(List<PetId> keep, {required int maxActive}) async {
@@ -285,6 +328,10 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
           FilledButton(
             onPressed: () => _run(() => c.addLocalDoc(sizeBytes: 20)),
             child: const Text('Add local PDF'),
+          ),
+          FilledButton(
+            onPressed: () => _run(c.openHouseholdFile),
+            child: const Text('Open household file'),
           ),
           if (c.status != null) Text('Status: ${c.status}'),
           if (c.lastPushedEvent?.externalGoogleId != null)

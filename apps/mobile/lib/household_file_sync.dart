@@ -5,6 +5,7 @@ abstract class HouseholdFileApi {
     required DocumentId id,
     required List<int> bytes,
     required MimeType mimeType,
+    PetId? petId,
   });
   Future<List<int>> download(DocumentId id);
   Future<void> delete(DocumentId id);
@@ -22,6 +23,7 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
     required DocumentId id,
     required List<int> bytes,
     required MimeType mimeType,
+    PetId? petId,
   }) async {
     if (failNextUpload) {
       failNextUpload = false;
@@ -190,7 +192,12 @@ class HouseholdFileMobileClient {
       if (await api.exists(doc.id)) continue;
       final bytes = _local[doc.id.value];
       if (bytes == null) continue;
-      await api.upload(id: doc.id, bytes: bytes, mimeType: doc.mimeType);
+      await api.upload(
+        id: doc.id,
+        bytes: bytes,
+        mimeType: doc.mimeType,
+        petId: doc.petId,
+      );
     }
   }
 
@@ -204,6 +211,7 @@ class HouseholdFileMobileClient {
         id: pending.id,
         bytes: pending.bytes,
         mimeType: pending.mimeType,
+        petId: pending.petId,
       );
     } catch (_) {
       _queue(pending);

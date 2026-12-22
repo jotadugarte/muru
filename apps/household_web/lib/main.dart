@@ -95,6 +95,7 @@ class _HouseholdWebAppState extends State<HouseholdWebApp> {
                   expenses: _boot.expenses,
                   services: _boot.services,
                   softGate: _boot.softGate,
+                  zip: _boot.zip,
                 ),
     );
   }

@@ -204,8 +204,9 @@ class HouseholdWebFileClient {
         id: id,
         bytes: prepared.bytes,
         mimeType: prepared.mimeType,
+        petId: petId,
       );
-      rememberListed(id, petId);
+      rememberListed(id, petId, mimeType: prepared.mimeType);
       error = null;
       _retry = null;
       assert(await api.exists(id), 'post: uploaded');
@@ -214,7 +215,15 @@ class HouseholdWebFileClient {
     } on UnsupportedDocumentTypeException {
       error = 'File type is not allowed';
     } on HeicConversionFailedException {
-      error = 'Could not convert HEIC to JPG';
+      await api.upload(
+        id: id,
+        bytes: bytes,
+        mimeType: MimeType.heic,
+        petId: petId,
+      );
+      rememberListed(id, petId, mimeType: MimeType.jpeg);
+      error = null;
+      _retry = null;
     } catch (_) {
       error = 'Upload failed; retry';
       _retry = _Retryable(

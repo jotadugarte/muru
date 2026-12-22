@@ -9,6 +9,9 @@ import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_mobile/salud_completa_flow.dart';
 import 'package:muru_mobile/services_flow.dart';
 
+import 'household_web_documents_home.dart';
+import 'household_web_zip.dart';
+
 /// Minimal menu to all Done caregiver modules. D3-5=A / REQ-WEB-001
 class HouseholdShell extends StatefulWidget {
   const HouseholdShell({
@@ -22,6 +25,7 @@ class HouseholdShell extends StatefulWidget {
     required this.expenses,
     required this.services,
     required this.softGate,
+    required this.zip,
   });
 
   final CimientosFlowController cimientos;
@@ -33,6 +37,7 @@ class HouseholdShell extends StatefulWidget {
   final ExpensesController expenses;
   final ServicesController services;
   final FeatureSoftGateController softGate;
+  final HouseholdWebZipExporter zip;
 
   static const moduleIds = <String>[
     'cimientos',
@@ -44,6 +49,7 @@ class HouseholdShell extends StatefulWidget {
     'expenses',
     'services',
     'soft_gate',
+    'documents',
   ];
 
   @override
@@ -68,6 +74,11 @@ class _HouseholdShellState extends State<HouseholdShell> {
         id: 'soft_gate',
         label: 'Planes',
         page: FeatureSoftGateHome(controller: widget.softGate),
+      ),
+      (
+        id: 'documents',
+        label: 'Documentos',
+        page: HouseholdWebDocumentsHome(zip: widget.zip),
       ),
     ];
 

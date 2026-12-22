@@ -10,10 +10,16 @@ import 'package:muru_mobile/incidents_flow.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_mobile/salud_completa_flow.dart';
 import 'package:muru_mobile/services_flow.dart';
+import 'package:muru_mobile/household_file_sync.dart';
+import 'package:muru_mobile/http_household_file_api.dart';
+import 'package:muru_mobile/production_heic_converter.dart';
 import 'package:muru_sync/muru_sync.dart';
 
 import 'browser_document_store.dart';
+import 'household_web_files.dart';
+import 'household_web_zip.dart';
 import 'web_calendar_bridge.dart';
+import 'web_household_screen_files.dart';
 
 /// Compile-time API origin from `--dart-define=MURU_API_BASE=...`.
 const String kMuruApiBase = String.fromEnvironment('MURU_API_BASE');
@@ -27,6 +33,7 @@ class HouseholdWebBootstrap {
     AuthSession? session,
     HouseholdId? householdId,
     ParticipantId? participantId,
+    HouseholdFileApi? fileApi,
   })  : db = database ?? MuruDatabase.memory(),
         session = session {
     repo = CimientosRepository(db);
@@ -42,6 +49,19 @@ class HouseholdWebBootstrap {
             : HttpSyncApi(baseUrl: base, authToken: token));
     sync = SyncClient(repo: repo, api: api);
     docs = BrowserLocalDocumentStore(limit: StorageBytes(5 * 1024 * 1024));
+    final filesApi = fileApi ??
+        (base.isEmpty
+            ? FakeHouseholdFileApi()
+            : HttpHouseholdFileApi(baseUrl: base, authToken: token));
+    webFiles = HouseholdWebFileClient(
+      api: filesApi,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    screenFiles = WebHouseholdScreenFiles(webFiles);
+    zip = HouseholdWebZipExporter(files: webFiles, api: filesApi);
     calendarPush = WebNoExternalPushService();
 
     final hid = householdId ?? HouseholdId('h-web');
@@ -66,14 +86,21 @@ class HouseholdWebBootstrap {
       repo: repo,
       calendarPush: calendarPush,
       documentStore: docs,
+      householdFiles: screenFiles,
     );
     salud = SaludCompletaController(
       repo: repo,
       documentStore: docs,
       roster: roster,
       actor: actor,
+      householdFiles: screenFiles,
     );
-    incidents = IncidentsController(repo: repo, roster: roster, actor: actor);
+    incidents = IncidentsController(
+      repo: repo,
+      roster: roster,
+      actor: actor,
+      householdFiles: screenFiles,
+    );
     careTasks = CareTasksController(repo: repo, roster: roster, actor: actor);
     history = HistoryController(feed: HouseholdHistoryFeed());
     expenses = ExpensesController(repo: repo, actor: actor);
@@ -246,6 +273,9 @@ class HouseholdWebBootstrap {
   late final CaregiverAuthService auth;
   late final SyncClient sync;
   late final BrowserLocalDocumentStore docs;
+  late final HouseholdWebFileClient webFiles;
+  late final WebHouseholdScreenFiles screenFiles;
+  late final HouseholdWebZipExporter zip;
   late final WebNoExternalPushService calendarPush;
   late final CimientosFlowController cimientos;
   late final PrimerProductoController primer;
