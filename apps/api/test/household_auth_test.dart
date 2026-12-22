@@ -17,7 +17,10 @@ void main() {
     expect(reg.status, 200);
     expect(reg.body['token'], isNotEmpty);
     expect((reg.body['token'] as String).startsWith('hh-'), isTrue);
-    expect((reg.body['token'] as String).contains('u-'), isFalse);
+    expect(
+      (reg.body['token'] as String).contains(reg.body['userId'] as String),
+      isFalse,
+    );
     expect(reg.body['householdId'], isNotEmpty);
 
     final login = await http.login(email: 'maria@muru.app', password: 'secret123');
