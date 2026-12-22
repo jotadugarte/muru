@@ -4,6 +4,12 @@ import 'package:muru_domain/muru_domain.dart';
 
 import 'database.dart' hide Invite;
 
+class DocumentMetaDelete {
+  DocumentMetaDelete({required this.id, required this.writtenAt});
+  final DocumentId id;
+  final DateTime writtenAt;
+}
+
 class CachedPlanTier {
   CachedPlanTier({
     required this.tier,
@@ -723,6 +729,10 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
+    final tomb = await (db.select(db.documentMetaDeleteRows)
+          ..where((t) => t.id.equals(doc.id.value)))
+        .getSingleOrNull();
+    if (tomb != null && !tomb.writtenAt.toUtc().isBefore(at)) return;
     final row = LocalDocumentRowsCompanion.insert(
       id: doc.id.value,
       petId: doc.petId.value,
@@ -744,9 +754,20 @@ class CimientosRepository {
   /// REQ-DOC-005 / OS-7 — confirmed delete removes metadata household-wide
   Future<void> deleteLocalDocumentMeta(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
+    final at = DateTime.now().toUtc();
+    await db.into(db.documentMetaDeleteRows).insert(
+          DocumentMetaDeleteRowsCompanion.insert(id: id.value, writtenAt: at),
+          onConflict: DoUpdate(
+            (_) => DocumentMetaDeleteRowsCompanion.insert(
+              id: id.value,
+              writtenAt: at,
+            ),
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
     await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
         .go();
-    await _markLabAttachmentsMissing(id);
+    await _markLabAttachmentsMissing(id, at);
     assert(
       (await (db.select(db.localDocumentRows)
                 ..where((t) => t.id.equals(id.value)))
@@ -756,14 +777,48 @@ class CimientosRepository {
     );
   }
 
-  Future<void> _markLabAttachmentsMissing(DocumentId id) async {
+  Future<List<DocumentMetaDelete>> documentMetaDeletes() async {
+    final rows = await db.select(db.documentMetaDeleteRows).get();
+    return [
+      for (final row in rows)
+        DocumentMetaDelete(
+          id: DocumentId(row.id),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+    ];
+  }
+
+  Future<void> applyDocumentMetaDelete(DocumentId id, DateTime writtenAt) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    final at = writtenAt.toUtc();
+    await db.into(db.documentMetaDeleteRows).insert(
+          DocumentMetaDeleteRowsCompanion.insert(id: id.value, writtenAt: at),
+          onConflict: DoUpdate(
+            (_) => DocumentMetaDeleteRowsCompanion.insert(
+              id: id.value,
+              writtenAt: at,
+            ),
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    final existing = await (db.select(db.localDocumentRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    if (existing != null && existing.writtenAt.toUtc().isAfter(at)) return;
+    await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
+        .go();
+    await _markLabAttachmentsMissing(id, at);
+  }
+
+  Future<void> _markLabAttachmentsMissing(DocumentId id, DateTime at) async {
     assert(id.value.isNotEmpty, 'pre: id');
     await (db.update(db.labResultRows)
           ..where((t) => t.attachmentId.equals(id.value)))
         .write(
-      const LabResultRowsCompanion(
-        attachmentId: Value(null),
-        attachmentMissing: Value(true),
+      LabResultRowsCompanion(
+        attachmentId: const Value(null),
+        attachmentMissing: const Value(true),
+        writtenAt: Value(at),
       ),
     );
   }
@@ -1205,6 +1260,10 @@ class CimientosRepository {
     Map<String, Object?> payload,
     DateTime writtenAt,
   ) async {
+    if (payload['deleted'] == true) {
+      await applyDocumentMetaDelete(DocumentId(entityId), writtenAt);
+      return;
+    }
     await saveLocalDocumentMeta(
       LocalDocument(
         id: DocumentId(entityId),
@@ -1628,6 +1687,7 @@ class CimientosRepository {
         attachmentId: payload['attachmentId'] == null
             ? null
             : DocumentId(payload['attachmentId']! as String),
+        attachmentMissing: payload['attachmentMissing'] == true,
       ),
       writtenAt: writtenAt,
     );

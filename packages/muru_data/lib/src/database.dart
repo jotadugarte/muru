@@ -19,6 +19,7 @@ part 'database.g.dart';
   Medications,
   Vaccines,
   LocalDocumentRows,
+  DocumentMetaDeleteRows,
   WeightEntryRows,
   ClinicalNoteRows,
   LabResultRows,
@@ -39,7 +40,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(openConnection());
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +61,7 @@ class MuruDatabase extends _$MuruDatabase {
     if (from < 9) await _upgradeToV9();
     if (from < 10) await _upgradeToV10(m);
     if (from < 11) await _upgradeToV11(m);
+    if (from < 12) await _upgradeToV12(m);
   }
 
   Future<void> _upgradeToV2(Migrator m) async {
@@ -148,5 +150,9 @@ class MuruDatabase extends _$MuruDatabase {
 
   Future<void> _upgradeToV11(Migrator m) async {
     await m.addColumn(labResultRows, labResultRows.attachmentMissing);
+  }
+
+  Future<void> _upgradeToV12(Migrator m) async {
+    await m.createTable(documentMetaDeleteRows);
   }
 }

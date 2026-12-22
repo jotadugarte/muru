@@ -55,6 +55,9 @@ Future<Response> onRequest(RequestContext context) async {
   final body = await context.request.json() as Map<String, dynamic>;
   final raw = body['bytesBase64'] as String? ?? '';
   final bytes = raw.isEmpty ? <int>[] : base64Decode(raw);
+  if (bytes.isEmpty) {
+    return Response.json(statusCode: 400, body: {'error': 'empty_bytes'});
+  }
   final result = await handlers.upload(
     bearerToken: token,
     documentId: '${body['documentId'] ?? ''}',

@@ -6193,6 +6193,223 @@ class LocalDocumentRowsCompanion extends UpdateCompanion<LocalDocumentRow> {
   }
 }
 
+class $DocumentMetaDeleteRowsTable extends DocumentMetaDeleteRows
+    with TableInfo<$DocumentMetaDeleteRowsTable, DocumentMetaDeleteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DocumentMetaDeleteRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, writtenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'document_meta_delete_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DocumentMetaDeleteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DocumentMetaDeleteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DocumentMetaDeleteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DocumentMetaDeleteRowsTable createAlias(String alias) {
+    return $DocumentMetaDeleteRowsTable(attachedDatabase, alias);
+  }
+}
+
+class DocumentMetaDeleteRow extends DataClass
+    implements Insertable<DocumentMetaDeleteRow> {
+  final String id;
+  final DateTime writtenAt;
+  const DocumentMetaDeleteRow({required this.id, required this.writtenAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  DocumentMetaDeleteRowsCompanion toCompanion(bool nullToAbsent) {
+    return DocumentMetaDeleteRowsCompanion(
+      id: Value(id),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory DocumentMetaDeleteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DocumentMetaDeleteRow(
+      id: serializer.fromJson<String>(json['id']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  DocumentMetaDeleteRow copyWith({String? id, DateTime? writtenAt}) =>
+      DocumentMetaDeleteRow(
+        id: id ?? this.id,
+        writtenAt: writtenAt ?? this.writtenAt,
+      );
+  DocumentMetaDeleteRow copyWithCompanion(
+    DocumentMetaDeleteRowsCompanion data,
+  ) {
+    return DocumentMetaDeleteRow(
+      id: data.id.present ? data.id.value : this.id,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentMetaDeleteRow(')
+          ..write('id: $id, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DocumentMetaDeleteRow &&
+          other.id == this.id &&
+          other.writtenAt == this.writtenAt);
+}
+
+class DocumentMetaDeleteRowsCompanion
+    extends UpdateCompanion<DocumentMetaDeleteRow> {
+  final Value<String> id;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const DocumentMetaDeleteRowsCompanion({
+    this.id = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DocumentMetaDeleteRowsCompanion.insert({
+    required String id,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       writtenAt = Value(writtenAt);
+  static Insertable<DocumentMetaDeleteRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DocumentMetaDeleteRowsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return DocumentMetaDeleteRowsCompanion(
+      id: id ?? this.id,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentMetaDeleteRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $WeightEntryRowsTable extends WeightEntryRows
     with TableInfo<$WeightEntryRowsTable, WeightEntryRow> {
   @override
@@ -12327,6 +12544,8 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
   late final $VaccinesTable vaccines = $VaccinesTable(this);
   late final $LocalDocumentRowsTable localDocumentRows =
       $LocalDocumentRowsTable(this);
+  late final $DocumentMetaDeleteRowsTable documentMetaDeleteRows =
+      $DocumentMetaDeleteRowsTable(this);
   late final $WeightEntryRowsTable weightEntryRows = $WeightEntryRowsTable(
     this,
   );
@@ -12368,6 +12587,7 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
     medications,
     vaccines,
     localDocumentRows,
+    documentMetaDeleteRows,
     weightEntryRows,
     clinicalNoteRows,
     labResultRows,
@@ -15622,6 +15842,168 @@ typedef $$LocalDocumentRowsTableProcessedTableManager =
       LocalDocumentRow,
       PrefetchHooks Function()
     >;
+typedef $$DocumentMetaDeleteRowsTableCreateCompanionBuilder =
+    DocumentMetaDeleteRowsCompanion Function({
+      required String id,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$DocumentMetaDeleteRowsTableUpdateCompanionBuilder =
+    DocumentMetaDeleteRowsCompanion Function({
+      Value<String> id,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$DocumentMetaDeleteRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $DocumentMetaDeleteRowsTable> {
+  $$DocumentMetaDeleteRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DocumentMetaDeleteRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $DocumentMetaDeleteRowsTable> {
+  $$DocumentMetaDeleteRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DocumentMetaDeleteRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $DocumentMetaDeleteRowsTable> {
+  $$DocumentMetaDeleteRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$DocumentMetaDeleteRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $DocumentMetaDeleteRowsTable,
+          DocumentMetaDeleteRow,
+          $$DocumentMetaDeleteRowsTableFilterComposer,
+          $$DocumentMetaDeleteRowsTableOrderingComposer,
+          $$DocumentMetaDeleteRowsTableAnnotationComposer,
+          $$DocumentMetaDeleteRowsTableCreateCompanionBuilder,
+          $$DocumentMetaDeleteRowsTableUpdateCompanionBuilder,
+          (
+            DocumentMetaDeleteRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $DocumentMetaDeleteRowsTable,
+              DocumentMetaDeleteRow
+            >,
+          ),
+          DocumentMetaDeleteRow,
+          PrefetchHooks Function()
+        > {
+  $$DocumentMetaDeleteRowsTableTableManager(
+    _$MuruDatabase db,
+    $DocumentMetaDeleteRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DocumentMetaDeleteRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DocumentMetaDeleteRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DocumentMetaDeleteRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentMetaDeleteRowsCompanion(
+                id: id,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentMetaDeleteRowsCompanion.insert(
+                id: id,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DocumentMetaDeleteRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $DocumentMetaDeleteRowsTable,
+      DocumentMetaDeleteRow,
+      $$DocumentMetaDeleteRowsTableFilterComposer,
+      $$DocumentMetaDeleteRowsTableOrderingComposer,
+      $$DocumentMetaDeleteRowsTableAnnotationComposer,
+      $$DocumentMetaDeleteRowsTableCreateCompanionBuilder,
+      $$DocumentMetaDeleteRowsTableUpdateCompanionBuilder,
+      (
+        DocumentMetaDeleteRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $DocumentMetaDeleteRowsTable,
+          DocumentMetaDeleteRow
+        >,
+      ),
+      DocumentMetaDeleteRow,
+      PrefetchHooks Function()
+    >;
 typedef $$WeightEntryRowsTableCreateCompanionBuilder =
     WeightEntryRowsCompanion Function({
       required String id,
@@ -18856,6 +19238,11 @@ class $MuruDatabaseManager {
       $$VaccinesTableTableManager(_db, _db.vaccines);
   $$LocalDocumentRowsTableTableManager get localDocumentRows =>
       $$LocalDocumentRowsTableTableManager(_db, _db.localDocumentRows);
+  $$DocumentMetaDeleteRowsTableTableManager get documentMetaDeleteRows =>
+      $$DocumentMetaDeleteRowsTableTableManager(
+        _db,
+        _db.documentMetaDeleteRows,
+      );
   $$WeightEntryRowsTableTableManager get weightEntryRows =>
       $$WeightEntryRowsTableTableManager(_db, _db.weightEntryRows);
   $$ClinicalNoteRowsTableTableManager get clinicalNoteRows =>

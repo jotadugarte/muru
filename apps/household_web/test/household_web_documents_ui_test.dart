@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muru_data/muru_data.dart';
@@ -212,4 +214,58 @@ void main() {
     expect(zip, isNotNull);
     expect(zip, isNotEmpty);
   });
+
+  test('web bootstrap constructor stays within 60 lines', () {
+    final src = File('lib/app_bootstrap.dart').readAsStringSync();
+    final start = src.indexOf('HouseholdWebBootstrap({');
+    expect(start, greaterThan(0));
+    final brace = src.indexOf('{', src.indexOf(')', start));
+    var depth = 0;
+    var end = brace;
+    for (var i = brace; i < src.length; i++) {
+      if (src[i] == '{') depth++;
+      if (src[i] == '}') {
+        depth--;
+        if (depth == 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    expect(src.substring(start, end + 1).split('\n').length, lessThanOrEqualTo(60));
+  });
+
+  testWidgets(
+    'web Documents delete removes the caregiver-selected file',
+    (tester) async {
+      final api = FakeHouseholdFileApi();
+      await api.upload(
+        id: DocumentId('keep-me'),
+        bytes: const [1, 2, 3, 4],
+        mimeType: MimeType.pdf,
+        petId: PetId('luna'),
+      );
+      await api.upload(
+        id: DocumentId('drop-me'),
+        bytes: const [5, 6, 7, 8],
+        mimeType: MimeType.pdf,
+        petId: PetId('luna'),
+      );
+      final boot = HouseholdWebBootstrap(fileApi: api);
+      addTearDown(boot.db.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HouseholdWebDocumentsHome(zip: boot.zip, files: boot.webFiles),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete drop-me'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm delete'), findsOneWidget);
+      await tester.tap(find.text('Confirm delete'));
+      await tester.pumpAndSettle();
+      expect(api.remote.containsKey('drop-me'), isFalse);
+      expect(api.remote.containsKey('keep-me'), isTrue);
+    },
+  );
 }

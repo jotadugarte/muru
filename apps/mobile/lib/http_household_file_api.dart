@@ -40,12 +40,16 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
     PetId? petId,
   }) async {
     assert(bytes.isNotEmpty, 'pre: bytes');
+    final pet = petId?.value.trim() ?? '';
+    if (pet.isEmpty) {
+      throw ArgumentError('petId required');
+    }
     final response = await _client.post(
       _uri('/household/files'),
       headers: _headers,
       body: jsonEncode({
         'documentId': id.value,
-        'petId': petId?.value ?? 'unknown',
+        'petId': pet,
         'mimeType': mimeType.name,
         'bytesBase64': base64Encode(bytes),
       }),
@@ -106,13 +110,17 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
     const max = 100000;
     var n = 0;
     for (final item in raw) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       final row = Map<String, dynamic>.from(item as Map);
+      final documentId = '${row['documentId'] ?? ''}'.trim();
+      final petId = '${row['petId'] ?? ''}'.trim();
+      if (documentId.isEmpty || petId.isEmpty) continue;
       out.add(
         HouseholdFileListing(
-          id: DocumentId('${row['documentId'] ?? ''}'),
-          petId: PetId('${row['petId'] ?? 'unknown'}'),
+          id: DocumentId(documentId),
+          petId: PetId(petId),
           mimeType: MimeType.fromWire('${row['mimeType'] ?? 'pdf'}'),
         ),
       );

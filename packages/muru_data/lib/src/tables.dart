@@ -218,6 +218,15 @@ class LocalDocumentRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Tombstones so a deleted document meta row can sync. REQ-DOC-005 / schema 12
+class DocumentMetaDeleteRows extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class InviteRows extends Table {
   TextColumn get id => text()();
   TextColumn get householdId => text()();

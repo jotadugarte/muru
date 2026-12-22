@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/household_file_delete_confirm.dart';
 
 import 'household_web_files.dart';
@@ -53,9 +54,14 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
       setState(() => status = 'need-doc');
       return;
     }
+    await _deleteId(client.listedIds.last);
+  }
+
+  Future<void> _deleteId(DocumentId id) async {
+    final client = widget.files;
+    if (client == null) return;
     final ok = await confirmHouseholdFileDelete(context);
     if (!ok) return;
-    final id = client.listedIds.last;
     assert(id.value.isNotEmpty, 'pre: id');
     await client.delete(id);
     setState(() {
@@ -86,9 +92,29 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
             onPressed: _delete,
             child: const Text('Delete household file'),
           ),
+          ..._fileDeleteButtons(),
           if (status != null) Text('Status: $status'),
         ],
       ),
     );
+  }
+
+  List<Widget> _fileDeleteButtons() {
+    final client = widget.files;
+    if (client == null) return const [];
+    final out = <Widget>[];
+    const max = 100000;
+    var n = 0;
+    for (final id in client.listedIds) {
+      if (n >= max) break;
+      n++;
+      out.add(
+        FilledButton(
+          onPressed: () => _deleteId(id),
+          child: Text('Delete ${id.value}'),
+        ),
+      );
+    }
+    return out;
   }
 }

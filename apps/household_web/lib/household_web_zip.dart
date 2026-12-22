@@ -21,15 +21,29 @@ class HouseholdWebZipExporter {
       return null;
     }
     await files.refreshListed();
-    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
-    final bytesByPath = <String, List<int>>{};
+    final downloaded = <({DocumentId id, List<int> bytes, PetId petId})>[];
+    var cap = 1;
     final ids = files.listedIds;
     var n = 0;
     for (final id in ids) {
+      if (n >= _maxDocs) break;
       assert(n < _maxDocs, 'pre: bounded');
       n++;
+      final petId = files.petOf(id);
+      if (petId == null || petId.value.trim().isEmpty) continue;
       final bytes = await api.download(id);
-      final petId = files.petOf(id) ?? PetId('unknown');
+      if (bytes.length > cap) cap = bytes.length;
+      downloaded.add((id: id, bytes: bytes, petId: petId));
+    }
+    final store = LocalDocumentStore(limit: StorageBytes(cap));
+    final bytesByPath = <String, List<int>>{};
+    n = 0;
+    for (final item in downloaded) {
+      if (n >= _maxDocs) break;
+      n++;
+      final id = item.id;
+      final bytes = item.bytes;
+      final petId = item.petId;
       final path = FilePath('/zip/${id.value}');
       store.add(
         LocalDocument(

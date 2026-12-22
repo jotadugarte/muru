@@ -217,6 +217,49 @@ void main() {
     expect((await repoA.weightEntriesFor(PetId('pet1'))).single.amount.value, 5);
     expect((await repoA.getPetProfile(PetId('pet1')))?.name, 'B');
   });
+
+  test('lab attachmentMissing syncs to the other device [REQ-SAL-005]', () async {
+    await repoA.upsertPetProfile(_pet('Michi'), writtenAt: DateTime.utc(2026, 12, 11, 10));
+    await repoA.saveLabResult(
+      LabResult(
+        id: LabResultId('lab-sync'),
+        petId: PetId('pet1'),
+        title: 'CBC',
+        recordedAt: DateTime.utc(2026, 12, 3),
+        analytes: [
+          LabAnalyte(name: 'WBC', valueText: '9', unitText: 'k'),
+        ],
+        attachmentId: DocumentId('pdf-sync'),
+      ),
+      writtenAt: DateTime.utc(2026, 12, 11, 10),
+    );
+    await repoA.deleteLocalDocumentMeta(DocumentId('pdf-sync'));
+    await clientA.pushSaludCompleta(HouseholdId('h1'));
+    await clientB.pullRemote();
+    final lab = (await repoB.labResultsFor(PetId('pet1')))
+        .singleWhere((row) => row.id.value == 'lab-sync');
+    expect(lab.attachmentMissing, isTrue);
+  });
+
+  test('document metadata delete syncs to the other device [REQ-DOC-005]',
+      () async {
+    await repoA.upsertPetProfile(_pet('Michi'), writtenAt: DateTime.utc(2026, 12, 11, 10));
+    await repoB.upsertPetProfile(_pet('Michi'), writtenAt: DateTime.utc(2026, 12, 11, 10));
+    final doc = LocalDocument(
+      id: DocumentId('doc-sync'),
+      petId: PetId('pet1'),
+      mimeType: MimeType.pdf,
+      path: FilePath('/doc-sync.pdf'),
+      size: StorageBytes(4),
+      kind: LocalDocKind.petDocument,
+    );
+    await repoA.saveLocalDocumentMeta(doc, writtenAt: DateTime.utc(2026, 12, 11, 10));
+    await repoB.saveLocalDocumentMeta(doc, writtenAt: DateTime.utc(2026, 12, 11, 10));
+    await repoA.deleteLocalDocumentMeta(DocumentId('doc-sync'));
+    await clientA.pushPrimerProducto(HouseholdId('h1'));
+    await clientB.pullRemote();
+    expect(await repoB.documentsFor(PetId('pet1')), isEmpty);
+  });
 }
 
 class SharedFakeSyncApi implements SyncApi {

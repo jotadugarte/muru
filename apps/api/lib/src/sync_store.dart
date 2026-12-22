@@ -205,7 +205,7 @@ RETURNING entity_id
     return PullResult(rows: rows, serverRevision: _revisionSeq);
   }
 
-  Future<bool> isPetArchived(String petId) async {
+  Future<Map<String, Object?>?> petPayload(String petId) async {
     assert(petId.trim().isNotEmpty, 'pre: petId');
     final result = await _conn.execute(
       Sql.named(
@@ -214,11 +214,34 @@ RETURNING entity_id
       ),
       parameters: {'id': petId},
     );
-    if (result.isEmpty) return false;
+    if (result.isEmpty) return null;
+    final payload = result.first[0];
+    return payload is Map
+        ? Map<String, Object?>.from(payload)
+        : Map<String, Object?>.from(jsonDecode(payload as String) as Map);
+  }
+
+  Future<String?> documentPetId(String documentId) async {
+    assert(documentId.trim().isNotEmpty, 'pre: documentId');
+    final result = await _conn.execute(
+      Sql.named(
+        'SELECT payload FROM sync_rows '
+        "WHERE entity_type = 'local_document_meta' AND entity_id = @id",
+      ),
+      parameters: {'id': documentId},
+    );
+    if (result.isEmpty) return null;
     final payload = result.first[0];
     final map = payload is Map
         ? Map<String, Object?>.from(payload)
         : Map<String, Object?>.from(jsonDecode(payload as String) as Map);
+    final petId = '${map['petId'] ?? ''}'.trim();
+    return petId.isEmpty ? null : petId;
+  }
+
+  Future<bool> isPetArchived(String petId) async {
+    final map = await petPayload(petId);
+    if (map == null) return false;
     return map['archived'] == true;
   }
 

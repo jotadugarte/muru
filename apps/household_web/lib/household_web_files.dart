@@ -62,16 +62,24 @@ class HouseholdWebFileClient {
       error = 'List requires internet';
       return;
     }
-    final rows = await api.list();
-    _listed.clear();
-    const max = 100000;
-    var n = 0;
-    for (final row in rows) {
-      assert(n < max, 'pre: bounded');
-      n++;
-      rememberListed(row.id, row.petId, mimeType: row.mimeType);
+    try {
+      final rows = await api.list();
+      _listed.clear();
+      const max = 100000;
+      var n = 0;
+      for (final row in rows) {
+        if (n >= max) break;
+        assert(n < max, 'pre: bounded');
+        n++;
+        if (row.id.value.trim().isEmpty || row.petId.value.trim().isEmpty) {
+          continue;
+        }
+        rememberListed(row.id, row.petId, mimeType: row.mimeType);
+      }
+      error = null;
+    } catch (_) {
+      error = 'Could not load files; retry';
     }
-    error = null;
   }
 
   PetId? petOf(DocumentId id) {
@@ -158,9 +166,14 @@ class HouseholdWebFileClient {
     }
     error = null;
     _retry = null;
-    await api.delete(id);
-    _forget(id);
-    assert(!await api.exists(id), 'post: deleted');
+    try {
+      await api.delete(id);
+      _forget(id);
+      assert(!await api.exists(id), 'post: deleted');
+    } catch (_) {
+      error = 'Delete failed; retry';
+      _retry = _Retryable(kind: 'delete', id: id);
+    }
   }
 
   Future<void> retry() async {
@@ -228,19 +241,30 @@ class HouseholdWebFileClient {
       _retry = null;
       assert(await api.exists(id), 'post: uploaded');
     } on FileTooLargeException {
-      error = 'File exceeds 10 MB';
+      error = _oversizeNotice(upload.maxFileSizeBytes);
     } on UnsupportedDocumentTypeException {
       error = 'File type is not allowed';
     } on HeicConversionFailedException {
-      await api.upload(
-        id: id,
-        bytes: bytes,
-        mimeType: MimeType.heic,
-        petId: petId,
-      );
-      rememberListed(id, petId, mimeType: MimeType.jpeg);
-      error = null;
-      _retry = null;
+      try {
+        await api.upload(
+          id: id,
+          bytes: bytes,
+          mimeType: MimeType.heic,
+          petId: petId,
+        );
+        rememberListed(id, petId, mimeType: MimeType.jpeg);
+        error = null;
+        _retry = null;
+      } catch (_) {
+        error = 'Upload failed; retry';
+        _retry = _Retryable(
+          kind: 'add',
+          id: id,
+          petId: petId,
+          mimeType: mimeType,
+          bytes: bytes,
+        );
+      }
     } catch (_) {
       error = 'Upload failed; retry';
       _retry = _Retryable(
@@ -251,6 +275,14 @@ class HouseholdWebFileClient {
         bytes: bytes,
       );
     }
+  }
+
+  String _oversizeNotice(StorageBytes cap) {
+    const mb = 1024 * 1024;
+    if (cap.value >= mb && cap.value % mb == 0) {
+      return 'File exceeds ${cap.value ~/ mb} MB';
+    }
+    return 'File exceeds ${cap.value} bytes';
   }
 
   void _forget(DocumentId id) {

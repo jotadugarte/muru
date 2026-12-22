@@ -359,7 +359,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('offline Primer delete keeps the household file and lastDocId', () async {
+  test('offline Primer delete stays pending and leaves the server file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -386,11 +386,12 @@ void main() {
     files.online = false;
     await controller.deleteHouseholdFile();
     expect(api.remote, isNotEmpty);
-    expect(controller.lastDocId, isNotNull);
-    expect(store.allLocalDocuments(), isNotEmpty);
+    expect(files.pendingDeletes, isNotEmpty);
+    expect(controller.lastDocId, isNull);
+    expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('offline Salud delete keeps the health vault file', () async {
+  test('offline Salud delete stays pending and leaves the server file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -416,10 +417,12 @@ void main() {
     files.online = false;
     await controller.deleteHealthDoc();
     expect(api.remote, isNotEmpty);
-    expect(controller.healthVault(), isNotEmpty);
+    expect(files.pendingDeletes, isNotEmpty);
+    expect(controller.healthVault(), isEmpty);
   });
 
-  test('offline incident photo delete keeps the photo id', () async {
+  test('offline incident photo delete stays pending and leaves the server file',
+      () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -444,10 +447,12 @@ void main() {
     files.online = false;
     await controller.deletePhoto();
     expect(api.remote, isNotEmpty);
-    expect(controller.photoDocumentId, isNotNull);
+    expect(files.pendingDeletes, isNotEmpty);
+    expect(controller.photoDocumentId, isNull);
   });
 
-  test('offline Documents delete keeps the household file', () async {
+  test('offline Documents delete stays pending and leaves the server file',
+      () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -484,7 +489,8 @@ void main() {
     files.online = false;
     await backup.deleteLastHouseholdFile();
     expect(api.remote, isNotEmpty);
-    expect(store.allLocalDocuments(), isNotEmpty);
+    expect(files.pendingDeletes, isNotEmpty);
+    expect(store.allLocalDocuments(), isEmpty);
   });
 
   test('mobile main passes an API token and retries leftover uploads', () {
@@ -493,6 +499,13 @@ void main() {
     expect(src, contains('authToken'));
     expect(src, contains('flushPending'));
     expect(src, contains('uploadLeftovers'));
+    expect(src, contains('HttpSyncApi'));
+    expect(src, contains('refreshListed'));
+  });
+
+  test('HTTP list mapping skips a blank pet id without throwing', () {
+    final src = File('lib/http_household_file_api.dart').readAsStringSync();
+    expect(src, isNot(contains("?? 'unknown'")));
   });
 
   test('mobile production HEIC converter yields JPEG', () async {

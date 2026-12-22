@@ -148,4 +148,54 @@ void main() {
     expect(client.pendingUploads, isEmpty);
     expect(client.warning, isNotNull);
   });
+
+  test('failed online delete keeps the local copy', () async {
+    await client.add(
+      id: DocumentId('d-keep'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      bytes: const [1, 2, 3, 4],
+      kind: LocalDocKind.petDocument,
+    );
+    api.failNextDelete = true;
+    await client.delete(DocumentId('d-keep'));
+    expect(client.localBytes(DocumentId('d-keep')), isNotNull);
+    expect(client.store.documentsFor(PetId('luna')), isNotEmpty);
+    expect(client.warning, isNotNull);
+  });
+
+  test('oversize notice uses the catalog cap', () async {
+    client = HouseholdFileMobileClient(
+      api: api,
+      store: LocalDocumentStore(limit: StorageBytes(2 * 1024 * 1024)),
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(2 * 1024 * 1024),
+        heicConverter: FakeHeicConverter(jpegBytes: const [1, 2, 3]),
+      ),
+    );
+    await client.add(
+      id: DocumentId('big2'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      bytes: List<int>.filled(2 * 1024 * 1024 + 1, 1),
+      kind: LocalDocKind.petDocument,
+    );
+    expect(client.warning, isNot(contains('10 MB')));
+    expect(client.warning, contains('2'));
+  });
+
+  test('refreshListed copies remote household files into the phone store',
+      () async {
+    await api.upload(
+      id: DocumentId('from-web'),
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+    );
+    await client.refreshListed();
+    expect(
+      client.store.allLocalDocuments().map((d) => d.id.value),
+      contains('from-web'),
+    );
+  });
 }

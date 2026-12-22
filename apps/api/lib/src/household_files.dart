@@ -20,7 +20,21 @@ class FileObjectStore implements ObjectStorePort {
   @override
   bool get hasUnencryptedSpare => false;
 
-  File _file(ObjectKey key) => File('${root.path}/${key.value}');
+  File _file(ObjectKey key) {
+    final parts = key.value.split('/');
+    if (parts.length != 2 ||
+        !ObjectKey.isSafeSegment(parts[0]) ||
+        !ObjectKey.isSafeSegment(parts[1])) {
+      throw ArgumentError('unsafe object key');
+    }
+    final file = File('${root.path}/${parts[0]}/${parts[1]}');
+    final rootPath = root.absolute.path;
+    final resolved = file.absolute.path;
+    if (resolved != rootPath && !resolved.startsWith('$rootPath/')) {
+      throw ArgumentError('object key escaped store');
+    }
+    return file;
+  }
 
   @override
   Future<void> put(ObjectKey key, List<int> ciphertext) async {
@@ -99,11 +113,18 @@ class HouseholdFileHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'}, bytes: null);
     }
-    if (documentId.trim().isEmpty || petId.trim().isEmpty) {
+    if (documentId.trim().isEmpty ||
+        petId.trim().isEmpty ||
+        !ObjectKey.isSafeSegment(documentId) ||
+        !ObjectKey.isSafeSegment(petId)) {
       return (status: 400, body: {'error': 'invalid_id'}, bytes: null);
     }
-    if (await _petIsArchived(petId)) {
-      return (status: 403, body: {'error': 'archived_pet'}, bytes: null);
+    if (bytes.isEmpty) {
+      return (status: 400, body: {'error': 'empty_bytes'}, bytes: null);
+    }
+    final petBlock = await _petWriteBlock(petId, session.householdId);
+    if (petBlock != null) {
+      return (status: 403, body: {'error': petBlock}, bytes: null);
     }
     final existing = await _readMeta(documentId);
     if (existing != null) {
@@ -129,7 +150,7 @@ class HouseholdFileHandlers {
     required List<int> bytes,
   }) async {
     final tier = await _tierFor(session.householdId);
-    final paced = _paceBlock(session, tier);
+    final paced = await _paceBlock(session, tier);
     if (paced != null) return paced;
     final prepared = await _prepareUpload(
       documentId: documentId,
@@ -152,14 +173,29 @@ class HouseholdFileHandlers {
     );
   }
 
-  ({int status, Map<String, Object?> body, List<int>? bytes})? _paceBlock(
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
+      _paceBlock(
     HouseholdSession session,
     PlanTierConfig tier,
-  ) {
+  ) async {
+    final now = DateTime.now().toUtc();
+    final maxFiles = paceMaxFiles ?? tier.uploadPaceFiles;
+    final window = Duration(minutes: tier.uploadPaceWindowMinutes);
+    final persisted = metaStore;
+    if (persisted != null) {
+      final hits = await persisted.paceHitsSince(
+        userId: session.userId.value,
+        since: now.subtract(window),
+      );
+      if (hits >= maxFiles) {
+        return (status: 429, body: {'error': 'upload_pace'}, bytes: null);
+      }
+      return null;
+    }
     try {
       _paceFor(session, tier).assertAllowed(
         userId: session.userId,
-        now: DateTime.now().toUtc(),
+        now: now,
       );
       return null;
     } on UploadPaceExceededException {
@@ -235,10 +271,13 @@ class HouseholdFileHandlers {
         petId: petId,
       ),
     );
-    _paceFor(session, tier).record(
-      userId: session.userId,
-      now: DateTime.now().toUtc(),
-    );
+    final now = DateTime.now().toUtc();
+    final persisted = metaStore;
+    if (persisted != null) {
+      await persisted.recordPaceHit(userId: session.userId.value, at: now);
+    } else {
+      _paceFor(session, tier).record(userId: session.userId, now: now);
+    }
     assert(prepared.id.value.isNotEmpty, 'post: stored');
   }
 
@@ -250,7 +289,7 @@ class HouseholdFileHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'}, bytes: null);
     }
-    if (documentId.trim().isEmpty) {
+    if (documentId.trim().isEmpty || !ObjectKey.isSafeSegment(documentId)) {
       return (status: 400, body: {'error': 'invalid_id'}, bytes: null);
     }
     final meta = await _readMeta(documentId);
@@ -289,7 +328,7 @@ class HouseholdFileHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'});
     }
-    if (documentId.trim().isEmpty) {
+    if (documentId.trim().isEmpty || !ObjectKey.isSafeSegment(documentId)) {
       return (status: 400, body: {'error': 'invalid_id'});
     }
     final meta = await _readMeta(documentId);
@@ -299,8 +338,16 @@ class HouseholdFileHandlers {
     if (meta.householdId != session.householdId) {
       return (status: 403, body: {'error': 'forbidden'});
     }
-    if (meta.petId.trim().isNotEmpty && await _petIsArchived(meta.petId)) {
+    var petId = meta.petId.trim();
+    if (petId.isEmpty) {
+      petId = (await syncStore?.documentPetId(documentId)) ?? '';
+    }
+    if (petId.isEmpty) {
       return (status: 403, body: {'error': 'archived_pet'});
+    }
+    final petBlock = await _petWriteBlock(petId, session.householdId);
+    if (petBlock != null) {
+      return (status: 403, body: {'error': petBlock});
     }
     await objects.delete(
       ObjectKey.forDocument(
@@ -326,35 +373,56 @@ class HouseholdFileHandlers {
   Future<List<Map<String, Object?>>> _listMeta(HouseholdId householdId) async {
     final persisted = await metaStore?.listForHousehold(householdId);
     if (persisted != null) {
-      return [
-        for (final row in persisted)
-          {
-            'documentId': row.documentId,
-            'petId': row.meta.petId,
-            'mimeType': row.meta.mimeType.name,
-          },
-      ];
+      final out = <Map<String, Object?>>[];
+      const max = 100000;
+      var n = 0;
+      for (final row in persisted) {
+        if (n >= max) break;
+        n++;
+        final petId = await _listedPetId(row.documentId, row.meta.petId);
+        if (petId == null) continue;
+        out.add({
+          'documentId': row.documentId,
+          'petId': petId,
+          'mimeType': row.meta.mimeType.name,
+        });
+      }
+      return out;
     }
     final out = <Map<String, Object?>>[];
     const max = 100000;
     var n = 0;
     for (final entry in _meta.entries) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
       if (entry.value.householdId != householdId) continue;
+      final petId = await _listedPetId(entry.key, entry.value.petId);
+      if (petId == null) continue;
       out.add({
         'documentId': entry.key,
-        'petId': entry.value.petId,
+        'petId': petId,
         'mimeType': entry.value.mimeType.name,
       });
     }
     return out;
   }
 
-  Future<bool> _petIsArchived(String petId) async {
+  Future<String?> _listedPetId(String documentId, String stored) async {
+    final petId = stored.trim();
+    if (petId.isNotEmpty) return petId;
+    return syncStore?.documentPetId(documentId);
+  }
+
+  Future<String?> _petWriteBlock(String petId, HouseholdId householdId) async {
     final store = syncStore;
-    if (store == null || petId.trim().isEmpty) return false;
-    return store.isPetArchived(petId);
+    if (store == null) return 'archived_pet';
+    final payload = await store.petPayload(petId);
+    if (payload == null) return 'archived_pet';
+    final owner = '${payload['householdId'] ?? ''}'.trim();
+    if (owner.isEmpty || owner != householdId.value) return 'forbidden';
+    if (payload['archived'] == true) return 'archived_pet';
+    return null;
   }
 
   Future<HouseholdSession?> _memberSession(String? bearerToken) async {
@@ -371,10 +439,12 @@ class HouseholdFileHandlers {
     final cached = _keys[householdId.value];
     if (cached != null) return cached;
     final created = HouseholdFileKey.generate(householdId);
-    _keys[householdId.value] = created;
     await metaStore?.saveKey(created);
-    assert(created.secretBytes.length == 32, 'post: key stored');
-    return created;
+    final stored = await metaStore?.readKey(householdId);
+    final key = stored ?? created;
+    _keys[householdId.value] = key;
+    assert(key.secretBytes.length == 32, 'post: key stored');
+    return key;
   }
 
   Future<_FileMeta?> _readMeta(String documentId) async {

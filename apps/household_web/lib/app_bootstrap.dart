@@ -36,6 +36,19 @@ class HouseholdWebBootstrap {
     HouseholdFileApi? fileApi,
   })  : db = database ?? MuruDatabase.memory(),
         session = session {
+    _wireCore(syncApi: syncApi, apiBase: apiBase, fileApi: fileApi);
+    _wireFlows(
+      householdId: householdId,
+      participantId: participantId,
+      apiBase: apiBase,
+    );
+  }
+
+  void _wireCore({
+    SyncApi? syncApi,
+    String? apiBase,
+    HouseholdFileApi? fileApi,
+  }) {
     repo = CimientosRepository(db);
     email = FakeEmailDelivery();
     sms = FakeSmsDelivery();
@@ -63,13 +76,20 @@ class HouseholdWebBootstrap {
     screenFiles = WebHouseholdScreenFiles(webFiles);
     zip = HouseholdWebZipExporter(files: webFiles, api: filesApi);
     calendarPush = WebNoExternalPushService();
+  }
 
+  void _wireFlows({
+    HouseholdId? householdId,
+    ParticipantId? participantId,
+    String? apiBase,
+  }) {
     final hid = householdId ?? HouseholdId('h-web');
     final actor = participantId ?? ParticipantId('p-web');
     final owner = session?.userId ?? UserId('u-owner');
     final ownerEmail = session?.email ?? EmailAddress('owner@muru.app');
     final roster = PetRoster(householdId: hid, maxActivePets: 4);
-
+    final base = (apiBase ?? kMuruApiBase).trim();
+    final token = session?.token;
     cimientos = CimientosFlowController(
       repo: repo,
       invites: invites,

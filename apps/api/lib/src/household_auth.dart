@@ -102,6 +102,23 @@ class HouseholdAuthMemory {
     _loadUsers(raw['users']);
     _loadInvites(raw['invites']);
     _loadResets(raw['resets']);
+    _loadPlanTiers(raw['planTiers']);
+  }
+
+  void _loadPlanTiers(Object? raw) {
+    if (raw is! Map) return;
+    final entries = raw.entries.toList();
+    final limit = _bound(entries.length, maxAuthRows);
+    for (var i = 0; i < limit; i++) {
+      final id = '${entries[i].key}';
+      final name = '${entries[i].value}';
+      PlanTier? tier;
+      for (final value in PlanTier.values) {
+        if (value.name == name) tier = value;
+      }
+      if (tier == null || id.trim().isEmpty) continue;
+      _householdPlanTiers[id] = tier;
+    }
   }
 
   void _loadUsers(Object? users) {
@@ -153,6 +170,9 @@ class HouseholdAuthMemory {
       'users': _userPayloads(),
       'invites': _invitePayloads(),
       'resets': _resetPayloads(),
+      'planTiers': {
+        for (final e in _householdPlanTiers.entries) e.key: e.value.name,
+      },
     };
     final file = File(path);
     await file.parent.create(recursive: true);
@@ -308,9 +328,10 @@ class HouseholdAuthMemory {
   }
 
   /// Assign plan tier for seat limits (catalog-backed). REQ-PLAN-001
-  void assignPlanTier(HouseholdId householdId, PlanTier tier) {
+  Future<void> assignPlanTier(HouseholdId householdId, PlanTier tier) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     _householdPlanTiers[householdId.value] = tier;
+    await _persist();
     assert(_householdPlanTiers[householdId.value] == tier, 'post: tier stored');
   }
 
@@ -471,6 +492,7 @@ class HouseholdAuthMemory {
     const max = 10000;
     var n = 0;
     for (final user in _byEmail.values) {
+      if (n >= max) break;
       assert(n < max, 'pre: users bounded');
       if (user.id == session.userId) {
         return user.householdId == session.householdId;

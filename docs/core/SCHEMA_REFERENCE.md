@@ -83,7 +83,7 @@ Lab header + `analytesJson` (name/value/unit text rows); optional clinic and hea
 Durable vet-ordered plans (`instructions`, start/end, status) with `linkedEventIdsJson` (REQ-SAL-006). Sync entity `treatment_plan`. Link-only updates preserve `writtenAt`.
 
 ## local_document_rows
-Document metadata (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`). Metadata stays LWW. Bytes travel by authenticated household upload/download (REQ-DOC-005), not pull/push. The caregiver app may keep a local copy at `path`; household web always downloads on open and does not keep a durable browser copy (REQ-WEB-001, OS-3). Health vault = filter on `kind=health`.
+Document metadata (mime, path, size, kind `petDocument`\|`health`\|`profilePhoto`). Metadata stays LWW. Bytes travel by authenticated household upload/download (REQ-DOC-005), not pull/push. The caregiver app may keep a local copy at `path`; household web always downloads on open and does not keep a durable browser copy (REQ-WEB-001, OS-3). Health vault = filter on `kind=health`. A delete writes `document_meta_delete_rows` (schema v12) and syncs `local_document_meta` with `deleted: true`.
 
 
 ## incident_rows
@@ -112,7 +112,7 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 | featuresJson | text | JSON map of closed keys `ai` / `plusPermissions` (REQ-PLAN-003); no `pets` stub |
 | cachedAt | datetime | Last successful catalog sync |
 
-**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001/004). Household file max size, upload pace, and feature soft-gates come from this cache, not UI hard-codes. Missing keyed flag ⇒ false; Salud/Incidents stay unkeyed. Schema v10 persists the three household-file catalog columns. Schema v11 persists lab `attachmentMissing`.
+**Semantics:** Offline reads use last cache (FC-C1); never fail-closed (REQ-PLAN-001/004). Household file max size, upload pace, and feature soft-gates come from this cache, not UI hard-codes. Missing keyed flag ⇒ false; Salud/Incidents stay unkeyed. Schema v10 persists the three household-file catalog columns. Schema v11 persists lab `attachmentMissing`. Schema v12 persists document metadata delete tombstones.
 
 ## PostgreSQL sync (API)
 - `sync_rows(entity_type, entity_id, payload jsonb, written_at, revision)` PK `(entity_type, entity_id)`
@@ -124,6 +124,7 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 
 ## PostgreSQL plan catalog + AdminUser (API)
 - `plan_tiers(id, max_seats, max_local_document_bytes, max_pets, features jsonb, updated_by, updated_at, max_file_size_bytes, upload_pace_files, upload_pace_window_minutes)` — mutable O4=B catalog; seeded from former hard-coded defaults (REQ-PLAN-002, REQ-DOC-007)
+- `household_upload_pace(user_id, hit_at)` — per-person upload pace hits; survives API restart (REQ-DOC-007)
 - `household_file_keys(household_id PK, secret_bytes BYTEA)` — automatic household encryption key; included in DB backup (REQ-DOC-008, OS-FC-9=A)
 - `household_file_meta(document_id PK, household_id, mime_type, size_bytes, pet_id)` — stored-file metadata after a successful upload; first DocumentId wins. No file-byte column. Members list household files with `GET /household/files`.
 - Private object/file store beside the API holds encrypted bytes keyed by `householdId/documentId`. No public URL. Delete removes the object (ADR-0003).

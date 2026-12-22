@@ -329,6 +329,7 @@ class SyncClient {
       rows.addAll(await _pushRowsForPet(skeleton.id));
     }
     rows.addAll(await _pushCalendarRows(householdId));
+    rows.addAll(await _documentMetaDeletePushRows());
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
       await api.push(_scopedPushRows(householdId, rows));
@@ -344,10 +345,27 @@ class SyncClient {
       rows.addAll(await _saludCompletaPushRows(skeleton.id));
     }
     rows.addAll(await _pushCalendarRows(householdId));
+    rows.addAll(await _documentMetaDeletePushRows());
     assert(rows.length <= 1000, 'pre: push batch bound');
     if (rows.isNotEmpty) {
       await api.push(_scopedPushRows(householdId, rows));
     }
+  }
+
+  Future<List<Map<String, Object?>>> _documentMetaDeletePushRows() async {
+    final rows = <Map<String, Object?>>[];
+    final tombs = await repo.documentMetaDeletes();
+    final limit = tombs.length < 1000 ? tombs.length : 1000;
+    for (var i = 0; i < limit; i++) {
+      final tomb = tombs[i];
+      rows.add({
+        'entityType': SyncEntityTypes.localDocumentMeta,
+        'entityId': tomb.id.value,
+        'payload': {'deleted': true},
+        'writtenAt': tomb.writtenAt.toIso8601String(),
+      });
+    }
+    return rows;
   }
 
   /// Push Incidents structured entities (+ optional clinical note). REQ-SYNC-004
@@ -735,6 +753,7 @@ class SyncClient {
               },
           ],
           'attachmentId': item.lab.attachmentId?.value,
+          'attachmentMissing': item.lab.attachmentMissing,
         },
         'writtenAt': item.writtenAt.toIso8601String(),
       });

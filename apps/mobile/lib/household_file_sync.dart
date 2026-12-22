@@ -31,6 +31,8 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
   final List<String> deleted = [];
   final Map<String, int> uploadCount = {};
   bool failNextUpload = false;
+  bool failNextDelete = false;
+  bool failNextList = false;
 
   @override
   Future<void> upload({
@@ -43,9 +45,12 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
       failNextUpload = false;
       throw StateError('upload_failed');
     }
+    if (petId == null || petId.value.trim().isEmpty) {
+      throw ArgumentError('petId required');
+    }
     if (remote.containsKey(id.value)) return;
     remote[id.value] = List<int>.from(bytes);
-    remotePets[id.value] = petId ?? PetId('unknown');
+    remotePets[id.value] = petId;
     remoteMimes[id.value] = mimeType;
     uploadCount[id.value] = (uploadCount[id.value] ?? 0) + 1;
   }
@@ -59,6 +64,10 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
 
   @override
   Future<void> delete(DocumentId id) async {
+    if (failNextDelete) {
+      failNextDelete = false;
+      throw StateError('delete_failed');
+    }
     remote.remove(id.value);
     remotePets.remove(id.value);
     remoteMimes.remove(id.value);
@@ -70,16 +79,23 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
 
   @override
   Future<List<HouseholdFileListing>> list() async {
+    if (failNextList) {
+      failNextList = false;
+      throw StateError('list_failed');
+    }
     final out = <HouseholdFileListing>[];
     const max = 100000;
     var n = 0;
     for (final id in remote.keys) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
+      final petId = remotePets[id];
+      if (petId == null || petId.value.trim().isEmpty) continue;
       out.add(
         HouseholdFileListing(
           id: DocumentId(id),
-          petId: remotePets[id] ?? PetId('unknown'),
+          petId: petId,
           mimeType: remoteMimes[id] ?? MimeType.pdf,
         ),
       );
@@ -190,7 +206,7 @@ class HouseholdFileMobileClient {
         ),
       );
     } on FileTooLargeException {
-      warning = 'File exceeds 10 MB';
+      warning = _oversizeNotice(upload.maxFileSizeBytes);
     } on UnsupportedDocumentTypeException {
       warning = 'File type is not allowed';
     } on HeicConversionFailedException {
@@ -199,18 +215,50 @@ class HouseholdFileMobileClient {
   }
 
   Future<void> delete(DocumentId id) async {
-    store.delete(id);
-    _local.remove(id.value);
     if (!online) {
+      store.delete(id);
+      _local.remove(id.value);
       pendingDeletes.add(id.value);
       return;
     }
     try {
       await api.delete(id);
+      store.delete(id);
+      _local.remove(id.value);
+      warning = null;
     } catch (_) {
-      pendingDeletes.add(id.value);
-      warning = 'Delete pending; will retry';
+      warning = 'Delete failed; local copy kept';
     }
+  }
+
+  Future<void> refreshListed() async {
+    if (!online) return;
+    final rows = await api.list();
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      n++;
+      if (localBytes(row.id) != null) continue;
+      try {
+        await openRemote(
+          id: row.id,
+          petId: row.petId,
+          mimeType: row.mimeType,
+          kind: LocalDocKind.petDocument,
+        );
+      } catch (_) {
+        warning = 'Some household files could not be downloaded';
+      }
+    }
+  }
+
+  String _oversizeNotice(StorageBytes cap) {
+    const mb = 1024 * 1024;
+    if (cap.value >= mb && cap.value % mb == 0) {
+      return 'File exceeds ${cap.value ~/ mb} MB';
+    }
+    return 'File exceeds ${cap.value} bytes';
   }
 
   Future<void> flushPending() async {

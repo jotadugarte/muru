@@ -49,9 +49,25 @@ void main() {
       objects: MemoryObjectStore(),
       heicConverter: ProductionHeicConverter(),
       metaStore: store.householdFiles,
+      syncStore: store,
     );
     final reg = await http.register(email: 'heic@muru.app', password: 'secret123');
     expect(reg.status, 200);
+    await store.push(
+      rows: [
+        SyncRow(
+          entityType: 'pet',
+          entityId: 'luna',
+          payload: {
+            'name': 'Luna',
+            'archived': false,
+            'householdId': reg.body['householdId'],
+          },
+          writtenAt: DateTime.utc(2026, 12, 1),
+          revision: 1,
+        ),
+      ],
+    );
     final heic = await File('test/fixtures/tiny.heic').readAsBytes();
     final up = await files.upload(
       bearerToken: reg.body['token'] as String,

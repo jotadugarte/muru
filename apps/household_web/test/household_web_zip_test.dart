@@ -11,6 +11,7 @@ void main() {
   test('web ZIP needs internet', () async {
     final api = FakeHouseholdFileApi();
     api.remote['d1'] = const [0x25, 0x50, 0x44, 0x46];
+    api.remotePets['d1'] = PetId('luna');
     final files = HouseholdWebFileClient(
       api: api,
       upload: HouseholdDocumentUpload(
@@ -30,6 +31,7 @@ void main() {
   test('web ZIP with internet packs readable files', () async {
     final api = FakeHouseholdFileApi();
     api.remote['d1'] = const [0x25, 0x50, 0x44, 0x46];
+    api.remotePets['d1'] = PetId('luna');
     final files = HouseholdWebFileClient(
       api: api,
       upload: HouseholdDocumentUpload(
@@ -67,6 +69,29 @@ void main() {
     expect(zip, isNotNull);
     final archive = ZipDecoder().decodeBytes(zip!);
     expect(archive.files.any((f) => f.name.contains('d-phone')), isTrue);
+  });
+
+  test('web ZIP packs a stored file larger than 10 MiB', () async {
+    final api = FakeHouseholdFileApi();
+    final big = List<int>.filled(10 * 1024 * 1024 + 8, 1);
+    big[0] = 0x25;
+    await api.upload(
+      id: DocumentId('big-stored'),
+      bytes: big,
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+    );
+    final files = HouseholdWebFileClient(
+      api: api,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: FakeHeicConverter(jpegBytes: const [1, 2, 3]),
+      ),
+    );
+    files.online = true;
+    final exporter = HouseholdWebZipExporter(files: files, api: api);
+    final zip = await exporter.exportHousehold();
+    expect(zip, isNotNull);
   });
 
   test('web copy says files live in Müru and are encrypted', () {

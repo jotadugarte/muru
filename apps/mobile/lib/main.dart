@@ -19,13 +19,16 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = MuruDatabase.memory();
   final repo = CimientosRepository(db);
-  final sync = SyncClient(repo: repo, api: FakeSyncApi());
+  const apiBase = kMuruApiBase;
+  final syncApi = apiBase.trim().isEmpty
+      ? FakeSyncApi()
+      : HttpSyncApi(baseUrl: apiBase, authToken: kMuruApiToken);
+  final sync = SyncClient(repo: repo, api: syncApi);
   // FC-C1: doc limit comes from cached plan catalog, not a UI hard-code.
   await sync.syncPlanCatalog();
   final docBytes = await repo.localDocumentByteLimit();
   final documentStore = LocalDocumentStore(limit: StorageBytes(docBytes));
   final actor = ParticipantId('p-pp');
-  const apiBase = kMuruApiBase;
   final fileApi = apiBase.trim().isEmpty
       ? FakeHouseholdFileApi()
       : HttpHouseholdFileApi(baseUrl: apiBase, authToken: kMuruApiToken);
@@ -37,6 +40,10 @@ Future<void> main() async {
       heicConverter: ProductionHeicConverter(),
     ),
   );
+  try {
+    await sync.pushPrimerProducto(HouseholdId('h-pp'));
+    await fileClient.refreshListed();
+  } catch (_) {}
   await fileClient.flushPending();
   await fileClient.uploadLeftovers();
   final householdFiles = MobileHouseholdScreenFiles(fileClient);

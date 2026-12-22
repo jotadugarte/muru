@@ -161,7 +161,7 @@ void main() {
   test('catalog seat limit allows familyPlus headroom [REQ-PLAN-001]', () async {
     final owner = await http.register(email: 'plus@muru.app', password: 'secret123');
     final session = await auth.sessionForToken(owner.body['token']! as String);
-    auth.assignPlanTier(session!.householdId, PlanTier.familyPlus);
+    await auth.assignPlanTier(session!.householdId, PlanTier.familyPlus);
     // free=2 would block a 2nd invitee; familyPlus=6 allows it after one member.
     final first = await http.issueInvite(
       authorization: 'Bearer ${owner.body['token']}',

@@ -15,6 +15,7 @@ class HouseholdMobileZipExporter {
   Future<Uint8List?> exportHousehold() async {
     warning = null;
     if (files.online) {
+      await files.refreshListed();
       await _downloadMissing();
     }
     final pkg = ExportPackage.plan(

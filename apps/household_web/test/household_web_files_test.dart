@@ -81,4 +81,47 @@ void main() {
     final opened = await client.open(DocumentId('d1'));
     expect(opened, const [1]);
   });
+
+  test('HEIC fallback upload error becomes a notice', () async {
+    api.failNextUpload = true;
+    client = HouseholdWebFileClient(
+      api: api,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: FailingHeicConverter(),
+      ),
+    );
+    await client.add(
+      id: DocumentId('heic1'),
+      petId: PetId('luna'),
+      mimeType: MimeType.heic,
+      bytes: const [1, 2, 3],
+    );
+    expect(client.error, isNotNull);
+    expect(api.remote.containsKey('heic1'), isFalse);
+  });
+
+  test('refreshListed network error becomes a notice', () async {
+    api.failNextList = true;
+    await client.refreshListed();
+    expect(client.error, isNotNull);
+  });
+
+  test('web oversize notice uses the catalog cap', () async {
+    client = HouseholdWebFileClient(
+      api: api,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(40),
+        heicConverter: FakeHeicConverter(jpegBytes: const [1, 2, 3]),
+      ),
+    );
+    await client.add(
+      id: DocumentId('big'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      bytes: List<int>.filled(41, 1),
+    );
+    expect(client.error, isNot(contains('10 MB')));
+    expect(client.error, contains('40'));
+  });
 }

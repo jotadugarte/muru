@@ -241,4 +241,49 @@ void main() {
     expect(lab.attachmentMissing, isTrue);
     await db.close();
   });
+
+  test('marking a lab attachment missing advances writtenAt', () async {
+    final db = MuruDatabase.memory();
+    final repo = CimientosRepository(db);
+    await repo.upsertPetProfile(_pet('pet1'), writtenAt: DateTime.utc(2026, 1, 1));
+    final older = DateTime.utc(2026, 12, 3);
+    await repo.saveLabResult(
+      LabResult(
+        id: LabResultId('lab-clock'),
+        petId: PetId('pet1'),
+        title: 'CBC',
+        recordedAt: older,
+        analytes: [
+          LabAnalyte(name: 'WBC', valueText: '9', unitText: 'k'),
+        ],
+        attachmentId: DocumentId('pdf-clock'),
+      ),
+      writtenAt: older,
+    );
+    await repo.deleteLocalDocumentMeta(DocumentId('pdf-clock'));
+    final row = (await repo.labResultsWithWrittenAt(PetId('pet1')))
+        .singleWhere((item) => item.lab.id.value == 'lab-clock');
+    expect(row.lab.attachmentMissing, isTrue);
+    expect(row.writtenAt.isAfter(older), isTrue);
+    await db.close();
+  });
+
+  test('deleting document metadata records a sync tombstone', () async {
+    final db = MuruDatabase.memory();
+    final repo = CimientosRepository(db);
+    await repo.saveLocalDocumentMeta(
+      LocalDocument(
+        id: DocumentId('gone'),
+        petId: PetId('pet1'),
+        mimeType: MimeType.pdf,
+        path: FilePath('/gone.pdf'),
+        size: StorageBytes(4),
+        kind: LocalDocKind.petDocument,
+      ),
+    );
+    await repo.deleteLocalDocumentMeta(DocumentId('gone'));
+    final tombs = await repo.documentMetaDeletes();
+    expect(tombs.map((t) => t.id.value), contains('gone'));
+    await db.close();
+  });
 }

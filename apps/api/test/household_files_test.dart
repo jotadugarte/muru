@@ -47,6 +47,24 @@ void main() {
     return reg.body;
   }
 
+  Future<void> seedPet(Map<String, Object?> account, {bool archived = false}) {
+    return store.push(
+      rows: [
+        SyncRow(
+          entityType: 'pet',
+          entityId: 'luna',
+          payload: {
+            'name': 'Luna',
+            'archived': archived,
+            'householdId': account['householdId'],
+          },
+          writtenAt: DateTime.utc(2026, 12, 1),
+          revision: 1,
+        ),
+      ],
+    );
+  }
+
   test('_storeNew stays within the 60-line function limit', () {
     final src = File('lib/src/household_files.dart').readAsStringSync();
     final start = src.indexOf('Future<({int status, Map<String, Object?> body, List<int>? bytes})> _storeNew');
@@ -84,6 +102,7 @@ void main() {
   test('member of another household denied; admin cannot download', () async {
     final a = await register('maria@muru.app');
     final b = await register('otra@muru.app');
+    await seedPet(a);
     final up = await files.upload(
       bearerToken: a['token'] as String,
       documentId: 'd1',
@@ -116,6 +135,7 @@ void main() {
 
   test('upload encrypts then stores; download decrypts for the member', () async {
     final a = await register('maria@muru.app');
+    await seedPet(a);
     final plain = utf8.encode('%PDF-hello');
     final up = await files.upload(
       bearerToken: a['token'] as String,
@@ -145,6 +165,7 @@ void main() {
 
   test('delete removes the object', () async {
     final a = await register('maria@muru.app');
+    await seedPet(a);
     await files.upload(
       bearerToken: a['token'] as String,
       documentId: 'd1',
@@ -167,6 +188,7 @@ void main() {
 
   test('removed member denied; new member can download existing files', () async {
     final owner = await register('owner@muru.app');
+    await seedPet(owner);
     await files.upload(
       bearerToken: owner['token'] as String,
       documentId: 'd1',
@@ -200,6 +222,7 @@ void main() {
 
   test('oversize wrong type HEIC-fail and pace return clear errors', () async {
     final a = await register('maria@muru.app');
+    await seedPet(a);
     final token = a['token'] as String;
     final oversize = await files.upload(
       bearerToken: token,
@@ -227,6 +250,8 @@ void main() {
       catalog: store.planCatalog,
       objects: objects,
       heicConverter: FailingHeicConverter(),
+      metaStore: store.householdFiles,
+      syncStore: store,
     );
     final heicFail = await files.upload(
       bearerToken: token,
@@ -245,6 +270,8 @@ void main() {
       objects: objects,
       heicConverter: FakeHeicConverter(jpegBytes: utf8.encode('jpeg-bytes')),
       paceMaxFiles: 1,
+      metaStore: store.householdFiles,
+      syncStore: store,
     );
     final first = await files.upload(
       bearerToken: token,
@@ -275,7 +302,11 @@ void main() {
         SyncRow(
           entityType: 'pet',
           entityId: 'luna',
-          payload: {'name': 'Luna', 'archived': true},
+          payload: {
+            'name': 'Luna',
+            'archived': true,
+            'householdId': a['householdId'],
+          },
           writtenAt: DateTime.utc(2026, 12, 1),
           revision: 1,
         ),
@@ -295,7 +326,11 @@ void main() {
         SyncRow(
           entityType: 'pet',
           entityId: 'luna',
-          payload: {'name': 'Luna', 'archived': false},
+          payload: {
+            'name': 'Luna',
+            'archived': false,
+            'householdId': a['householdId'],
+          },
           writtenAt: DateTime.utc(2026, 12, 2),
           revision: 2,
         ),
@@ -326,6 +361,7 @@ void main() {
   test('file metadata and household key persist in Postgres; bytes stay in the store',
       () async {
     final a = await register('persist@muru.app');
+    await seedPet(a);
     final token = a['token'] as String;
     final up = await files.upload(
       bearerToken: token,
@@ -376,7 +412,11 @@ void main() {
         SyncRow(
           entityType: 'pet',
           entityId: 'luna',
-          payload: {'name': 'Luna', 'archived': true},
+          payload: {
+            'name': 'Luna',
+            'archived': true,
+            'householdId': a['householdId'],
+          },
           writtenAt: DateTime.utc(2026, 12, 1),
           revision: 1,
         ),
@@ -402,6 +442,7 @@ void main() {
 
   test('archived pet rejects delete', () async {
     final a = await register('arch-del@muru.app');
+    await seedPet(a);
     final token = a['token'] as String;
     final up = await files.upload(
       bearerToken: token,
@@ -417,7 +458,11 @@ void main() {
         SyncRow(
           entityType: 'pet',
           entityId: 'luna',
-          payload: {'name': 'Luna', 'archived': true},
+          payload: {
+            'name': 'Luna',
+            'archived': true,
+            'householdId': a['householdId'],
+          },
           writtenAt: DateTime.utc(2026, 12, 2),
           revision: 1,
         ),
@@ -460,6 +505,7 @@ void main() {
 
   test('member lists household files uploaded earlier', () async {
     final a = await register('list@muru.app');
+    await seedPet(a);
     final token = a['token'] as String;
     final up = await files.upload(
       bearerToken: token,
@@ -482,8 +528,9 @@ void main() {
 
   test('family household uses the family file cap, not free', () async {
     final a = await register('family-cap@muru.app');
+    await seedPet(a);
     final token = a['token'] as String;
-    auth.assignPlanTier(
+    await auth.assignPlanTier(
       HouseholdId(a['householdId'] as String),
       PlanTier.family,
     );

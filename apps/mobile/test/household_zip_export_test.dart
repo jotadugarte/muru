@@ -74,4 +74,19 @@ void main() {
     expect(exporter.warning, isNotNull);
     expect(exporter.warning!.toLowerCase(), contains('missing'));
   });
+
+  test('phone ZIP with internet lists files uploaded on another device',
+      () async {
+    await api.upload(
+      id: DocumentId('other-phone'),
+      bytes: const [0x25, 0x50, 0x44, 0x46],
+      mimeType: MimeType.pdf,
+      petId: PetId('luna'),
+    );
+    files.online = true;
+    final zip = await exporter.exportHousehold();
+    expect(zip, isNotNull);
+    final archive = ZipDecoder().decodeBytes(zip!);
+    expect(archive.files.any((f) => f.name.contains('other-phone')), isTrue);
+  });
 }

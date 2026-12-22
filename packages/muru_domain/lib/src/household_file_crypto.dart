@@ -13,10 +13,21 @@ class ObjectKey {
   }
   final String value;
 
+  static bool isSafeSegment(String value) {
+    if (value.trim().isEmpty) return false;
+    if (value.contains('/') || value.contains('\\') || value.contains('..')) {
+      return false;
+    }
+    return true;
+  }
+
   static ObjectKey forDocument({
     required HouseholdId householdId,
     required DocumentId documentId,
   }) {
+    if (!isSafeSegment(householdId.value) || !isSafeSegment(documentId.value)) {
+      throw ArgumentError('ObjectKey path segment');
+    }
     return ObjectKey('${householdId.value}/${documentId.value}');
   }
 

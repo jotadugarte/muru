@@ -53,11 +53,48 @@ CREATE TABLE IF NOT EXISTS household_file_meta (
         "ALTER TABLE household_file_meta ADD COLUMN pet_id TEXT NOT NULL DEFAULT ''",
       );
     }
+    await _conn.execute('''
+CREATE TABLE IF NOT EXISTS household_upload_pace (
+  user_id TEXT NOT NULL,
+  hit_at TIMESTAMPTZ NOT NULL
+)
+''');
   }
 
   Future<void> resetForTests() async {
     await _conn.execute('TRUNCATE household_file_meta');
     await _conn.execute('TRUNCATE household_file_keys');
+    await _conn.execute('TRUNCATE household_upload_pace');
+  }
+
+  Future<int> paceHitsSince({
+    required String userId,
+    required DateTime since,
+  }) async {
+    assert(userId.isNotEmpty, 'pre: userId');
+    final rows = await _conn.execute(
+      Sql.named(
+        'SELECT COUNT(*) FROM household_upload_pace '
+        'WHERE user_id = @u AND hit_at > @since',
+      ),
+      parameters: {'u': userId, 'since': since.toUtc()},
+    );
+    final raw = rows.first[0];
+    if (raw is int) return raw;
+    return int.parse('$raw');
+  }
+
+  Future<void> recordPaceHit({
+    required String userId,
+    required DateTime at,
+  }) async {
+    assert(userId.isNotEmpty, 'pre: userId');
+    await _conn.execute(
+      Sql.named(
+        'INSERT INTO household_upload_pace (user_id, hit_at) VALUES (@u, @t)',
+      ),
+      parameters: {'u': userId, 't': at.toUtc()},
+    );
   }
 
   Future<HouseholdFileKey?> readKey(HouseholdId householdId) async {
