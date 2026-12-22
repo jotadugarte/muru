@@ -20,7 +20,7 @@ Artifact: `apps/household_web/build/web/` — serve as static files behind HTTPS
 | `MURU_API_BASE` (dart-define) | Dart Frog API origin. When non-empty, household web is **API-first** for login/register/reset/invite and uses `HttpSyncApi` (catalog + `/sync/push` + `/sync/pull` with opaque `Authorization: Bearer hh-…`). When empty, local Drift + `FakeSyncApi`. |
 | `MURU_CORS_ORIGINS` | Optional comma-separated allowlist for API CORS. |
 | `MURU_HOUSEHOLD_WEB_BASE` | Canonical household web origin for invite/reset email links (default `https://household.muru.app`). |
-| `MURU_HOUSEHOLD_AUTH_FILE` | Optional JSON path so caregiver auth survives API restarts (users/invites). Without it, auth is in-process memory (fine for tests). |
+| `MURU_HOUSEHOLD_AUTH_FILE` | Optional JSON path so caregiver auth survives API restarts (users, invites, and password-reset tokens). Sessions stay process-memory. Without the file, auth is in-process memory (fine for tests). |
 
 OAuth Google/Apple is **not** configured for household web (D3-6′=A′). Mobile remains the external calendar push client after LWW sync.
 

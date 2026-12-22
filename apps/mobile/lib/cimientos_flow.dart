@@ -26,6 +26,8 @@ class CimientosFlowController {
     ParticipantId? ownerParticipantId,
     EmailAddress? ownerEmail,
     this.remoteIssueInvite,
+    this.apiBase = const String.fromEnvironment('MURU_API_BASE'),
+    this.authToken,
   })  : householdId = householdId ?? HouseholdId('h-flow'),
         ownerUserId = ownerUserId ?? UserId('u-owner'),
         ownerParticipantId = ownerParticipantId ?? ParticipantId('p-owner'),
@@ -45,8 +47,31 @@ class CimientosFlowController {
     required String inviteeContact,
   })? remoteIssueInvite;
 
+  /// Compile-time API origin; with [authToken], auto-wires remote invite issue.
+  final String apiBase;
+  final String? authToken;
+
   String? inviteCode;
   String? status;
+
+  Future<({String code, String magicToken})?> Function({
+    required String inviteeContact,
+  })? _effectiveRemoteIssue() {
+    if (remoteIssueInvite != null) return remoteIssueInvite;
+    final base = apiBase.trim();
+    final token = authToken?.trim();
+    if (base.isEmpty || token == null || token.isEmpty) return null;
+    final client = RemoteInviteClient(baseUrl: base);
+    return ({required String inviteeContact}) async {
+      final issued = await client.issueInvite(
+        token: token,
+        inviteeContact: inviteeContact,
+        inviteePhone: '+5067000',
+      );
+      if (issued == null) return null;
+      return (code: issued.code, magicToken: issued.magicToken);
+    };
+  }
 
   Future<void> createHousehold({String password = 'demo-password'}) async {
     final hash = CaregiverPasswordHasher().hash(password);
@@ -67,7 +92,7 @@ class CimientosFlowController {
       CachedPlanTier(tier: PlanTier.familyAi, maxSeats: 4),
       CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
     ]);
-    final remote = remoteIssueInvite;
+    final remote = _effectiveRemoteIssue();
     if (remote != null) {
       final issued = await remote(inviteeContact: 'join@muru.app');
       if (issued == null) {

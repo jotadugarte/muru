@@ -1,16 +1,23 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:muru_auth/muru_auth.dart';
 
 class ApiAuthResult {
   ApiAuthResult({
     required this.token,
     required this.userId,
     required this.householdId,
+    required this.email,
+    required this.isOwner,
+    this.ownerUserId,
   });
   final String token;
   final String userId;
   final String householdId;
+  final String email;
+  final bool isOwner;
+  final String? ownerUserId;
 }
 
 /// API caregiver auth when `MURU_API_BASE` is set. REQ-AUTH-001 / REQ-AUTH-002 / REQ-INV-001
@@ -102,22 +109,13 @@ class ApiAuthClient {
   Future<({String code, String magicToken, String webLink})?> issueInvite({
     required String token,
     required String inviteeContact,
-  }) async {
-    final response = await _client.post(
-      _uri('/auth/invite/issue'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({'inviteeContact': inviteeContact}),
+    String? inviteePhone,
+  }) {
+    return RemoteInviteClient(baseUrl: baseUrl, client: _client).issueInvite(
+      token: token,
+      inviteeContact: inviteeContact,
+      inviteePhone: inviteePhone,
     );
-    if (response.statusCode != 200) return null;
-    final map = jsonDecode(response.body) as Map<String, dynamic>;
-    final code = map['code'] as String?;
-    final magic = map['magicToken'] as String?;
-    final link = map['webLink'] as String?;
-    if (code == null || magic == null || link == null) return null;
-    return (code: code, magicToken: magic, webLink: link);
   }
 
   ApiAuthResult? _parseAuth(String body) {
@@ -125,6 +123,9 @@ class ApiAuthClient {
     final token = map['token'] as String?;
     final userId = map['userId'] as String?;
     final householdId = map['householdId'] as String?;
+    final email = map['email'] as String? ?? '';
+    final isOwner = map['isOwner'] == true;
+    final ownerUserId = map['ownerUserId'] as String?;
     if (token == null ||
         userId == null ||
         householdId == null ||
@@ -135,6 +136,9 @@ class ApiAuthClient {
       token: token,
       userId: userId,
       householdId: householdId,
+      email: email,
+      isOwner: isOwner,
+      ownerUserId: ownerUserId,
     );
   }
 }

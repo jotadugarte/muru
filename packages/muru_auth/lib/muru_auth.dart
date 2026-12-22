@@ -6,3 +6,4 @@ export 'src/caregiver_password.dart';
 export 'src/delivery.dart';
 export 'src/exceptions.dart';
 export 'src/invite_service.dart';
+export 'src/remote_invite_client.dart';

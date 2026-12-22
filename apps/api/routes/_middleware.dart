@@ -24,6 +24,9 @@ Future<HouseholdAuthMemory> ensureHouseholdAuthStore() {
         // Ops sink: durable logs until a real email provider is wired.
         stderr.writeln('MURU_HOUSEHOLD_MAIL to=$to link=$link');
       },
+      onSendInviteSms: (to, link) async {
+        stderr.writeln('MURU_HOUSEHOLD_SMS to=$to link=$link');
+      },
     );
     await store.loadPersisted();
     _householdAuthStore = store;

@@ -117,27 +117,68 @@ void main() {
       ),
       isFalse,
     );
+    expect(
+      auth.rowAllowedForSession(
+        session,
+        payload: {'currency': 'CRC'},
+        entityType: 'household_currency',
+        entityId: session.householdId.value,
+      ),
+      isTrue,
+    );
   });
 
   test('non-owner cannot issue invite; seat quota enforced [REQ-INV-001]', () async {
     final owner = await http.register(email: 'owner@muru.app', password: 'secret123');
+    expect(owner.body['isOwner'], isTrue);
+    expect(owner.body['email'], 'owner@muru.app');
     final issued = await http.issueInvite(
       authorization: 'Bearer ${owner.body['token']}',
       inviteeContact: 'friend@muru.app',
+      inviteePhone: '+5067000',
     );
     expect(issued.status, 200);
+    expect(auth.inviteSmsSent, contains('+5067000'));
     final member = await http.acceptInvite(
       code: issued.body['code'] as String?,
       email: 'friend@muru.app',
       password: 'invitee99',
     );
     expect(member.status, 200);
+    expect(member.body['isOwner'], isFalse);
+    expect(member.body['ownerUserId'], owner.body['userId']);
     final denied = await http.issueInvite(
       authorization: 'Bearer ${member.body['token']}',
       inviteeContact: 'another@muru.app',
     );
     expect(denied.status, 403);
     expect(denied.body['error'], 'only_owner_can_invite');
+  });
+
+  test('catalog seat limit allows familyPlus headroom [REQ-PLAN-001]', () async {
+    final owner = await http.register(email: 'plus@muru.app', password: 'secret123');
+    final session = await auth.sessionForToken(owner.body['token']! as String);
+    auth.assignPlanTier(session!.householdId, 'familyPlus');
+    // free=2 would block a 2nd invitee; familyPlus=6 allows it after one member.
+    final first = await http.issueInvite(
+      authorization: 'Bearer ${owner.body['token']}',
+      inviteeContact: 'a@muru.app',
+    );
+    expect(first.status, 200);
+    expect(
+      (await http.acceptInvite(
+        code: first.body['code'] as String?,
+        email: 'a@muru.app',
+        password: 'invitee99',
+      ))
+          .status,
+      200,
+    );
+    final second = await http.issueInvite(
+      authorization: 'Bearer ${owner.body['token']}',
+      inviteeContact: 'b@muru.app',
+    );
+    expect(second.status, 200);
   });
 
   test('bearer gate rejects missing/invalid tokens [REQ-AUTH-001]', () async {

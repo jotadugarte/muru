@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:muru_domain/muru_domain.dart';
 
+import 'package:muru_api/src/plan_catalog.dart';
+
 /// Caregiver password hashing for API (distinct from AdminPasswordHasher). REQ-AUTH-002
 class HouseholdPasswordHasher {
   static const int _iterations = 12000;
@@ -46,11 +48,13 @@ class HouseholdSession {
     required this.userId,
     required this.email,
     required this.householdId,
+    required this.isOwner,
   });
   final String token;
   final UserId userId;
   final EmailAddress email;
   final HouseholdId householdId;
+  final bool isOwner;
 }
 
 /// Durable-capable household auth for API. REQ-AUTH-002 / REQ-AUTH-003 / REQ-INV-001
@@ -59,16 +63,23 @@ class HouseholdAuthMemory {
     HouseholdPasswordHasher? hasher,
     this.householdWebBaseUrl = 'https://household.muru.app',
     this.onSendResetEmail,
+    this.onSendInviteSms,
     this.persistPath,
-  }) : _hasher = hasher ?? HouseholdPasswordHasher();
+    PlanCatalog Function()? catalogProvider,
+  })  : _hasher = hasher ?? HouseholdPasswordHasher(),
+        _catalogProvider = catalogProvider ?? PlanCatalogService.defaultCatalog;
 
   final HouseholdPasswordHasher _hasher;
   final String householdWebBaseUrl;
   final Future<void> Function(String to, String resetLink)? onSendResetEmail;
+  final Future<void> Function(String to, String inviteLink)? onSendInviteSms;
   final String? persistPath;
+  final PlanCatalog Function() _catalogProvider;
+  final Map<String, String> _householdPlanTiers = {};
 
   final List<String> resetLinksSent = [];
   final List<String> inviteLinksSent = [];
+  final List<String> inviteSmsSent = [];
 
   final Map<String, _UserRow> _byEmail = {};
   final Map<String, HouseholdSession> _sessions = {};
@@ -174,6 +185,7 @@ class HouseholdAuthMemory {
       householdId: hid,
       isOwner: true,
     );
+    _householdPlanTiers[hid.value] = 'free';
     await _persist();
     return _mintSession(id, email, hid);
   }
@@ -235,12 +247,32 @@ class HouseholdAuthMemory {
     return _mintSession(updated.id, updated.email, updated.householdId);
   }
 
-  static const int defaultMaxSeats = 4;
+  /// Assign plan tier for seat limits (catalog-backed). REQ-PLAN-001
+  void assignPlanTier(HouseholdId householdId, String tierId) {
+    _householdPlanTiers[householdId.value] = tierId;
+  }
+
+  int maxSeatsFor(HouseholdId householdId) {
+    final tierId = _householdPlanTiers[householdId.value] ?? 'free';
+    final tiers = _catalogProvider().tiers;
+    for (final t in tiers) {
+      if (t.id == tierId) return t.maxSeats;
+    }
+    return tiers.isEmpty ? 2 : tiers.first.maxSeats;
+  }
+
+  UserId? ownerUserIdFor(HouseholdId householdId) {
+    for (final u in _byEmail.values) {
+      if (u.householdId == householdId && u.isOwner) return u.id;
+    }
+    return null;
+  }
 
   Future<({String code, String magicToken, String webLink})?> issueInvite({
     required HouseholdSession actor,
     required String inviteeContact,
-    int maxSeats = defaultMaxSeats,
+    String? inviteePhone,
+    int? maxSeats,
   }) async {
     final actorRow = _byEmail[actor.email.normalized];
     if (actorRow == null ||
@@ -248,10 +280,11 @@ class HouseholdAuthMemory {
         actorRow.householdId != actor.householdId) {
       throw StateError('only household owner can invite');
     }
+    final seats = maxSeats ?? maxSeatsFor(actor.householdId);
     final members = _byEmail.values
         .where((u) => u.householdId == actor.householdId)
         .length;
-    if (members >= maxSeats) {
+    if (members >= seats) {
       throw StateError('seat quota exceeded');
     }
     final code = _inviteCode();
@@ -259,9 +292,19 @@ class HouseholdAuthMemory {
     final magic = 'ml-$code';
     final webLink = '$householdWebBaseUrl/invite?token=$magic';
     inviteLinksSent.add(webLink);
-    final send = onSendResetEmail;
-    if (send != null) {
-      await send(inviteeContact, 'Open in browser: $webLink');
+    final message = 'Open in browser: $webLink';
+    final sendEmail = onSendResetEmail;
+    if (sendEmail != null && inviteeContact.contains('@')) {
+      await sendEmail(inviteeContact, message);
+    }
+    final phone = inviteePhone ??
+        (!inviteeContact.contains('@') ? inviteeContact : null);
+    if (phone != null && phone.isNotEmpty) {
+      inviteSmsSent.add(phone);
+      final sendSms = onSendInviteSms;
+      if (sendSms != null) {
+        await sendSms(phone, message);
+      }
     }
     await _persist();
     return (code: code, magicToken: magic, webLink: webLink);
@@ -287,7 +330,7 @@ class HouseholdAuthMemory {
     final members = _byEmail.values
         .where((u) => u.householdId == invite.householdId)
         .length;
-    if (members >= defaultMaxSeats) {
+    if (members >= maxSeatsFor(invite.householdId)) {
       throw StateError('seat quota exceeded');
     }
     _invites.remove(code);
@@ -319,8 +362,9 @@ class HouseholdAuthMemory {
     if (hid != null) {
       return hid == session.householdId.value;
     }
-    // Household entity id *is* the household id.
-    if (entityType == 'household' && entityId != null) {
+    // Household / currency entity id *is* the household id.
+    if ((entityType == 'household' || entityType == 'household_currency') &&
+        entityId != null) {
       return entityId == session.householdId.value;
     }
     return false;
@@ -331,12 +375,14 @@ class HouseholdAuthMemory {
     EmailAddress email,
     HouseholdId householdId,
   ) async {
+    final row = _byEmail[email.normalized];
     final token = 'hh-${_opaqueToken()}';
     final session = HouseholdSession(
       token: token,
       userId: id,
       email: email,
       householdId: householdId,
+      isOwner: row?.isOwner ?? false,
     );
     _sessions[token] = session;
     return session;
@@ -396,6 +442,18 @@ class HouseholdHttpHandlers {
   HouseholdHttpHandlers(this.auth);
   final HouseholdAuthMemory auth;
 
+  Map<String, Object?> _sessionBody(HouseholdSession session) {
+    final ownerId = auth.ownerUserIdFor(session.householdId);
+    return {
+      'token': session.token,
+      'userId': session.userId.value,
+      'householdId': session.householdId.value,
+      'email': session.email.value,
+      'isOwner': session.isOwner,
+      if (ownerId != null) 'ownerUserId': ownerId.value,
+    };
+  }
+
   Future<({int status, Map<String, Object?> body})> register({
     required String? email,
     required String? password,
@@ -412,14 +470,7 @@ class HouseholdHttpHandlers {
       if (session == null) {
         return (status: 409, body: {'error': 'email_already_registered'});
       }
-      return (
-        status: 200,
-        body: {
-          'token': session.token,
-          'userId': session.userId.value,
-          'householdId': session.householdId.value,
-        },
-      );
+      return (status: 200, body: _sessionBody(session));
     } on ArgumentError {
       return (status: 400, body: {'error': 'email_and_password_required'});
     }
@@ -440,14 +491,7 @@ class HouseholdHttpHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'invalid_credentials'});
     }
-    return (
-      status: 200,
-      body: {
-        'token': session.token,
-        'userId': session.userId.value,
-        'householdId': session.householdId.value,
-      },
-    );
+    return (status: 200, body: _sessionBody(session));
   }
 
   Future<({int status, Map<String, Object?> body})> requestReset({
@@ -479,19 +523,13 @@ class HouseholdHttpHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'invalid_token'});
     }
-    return (
-      status: 200,
-      body: {
-        'token': session.token,
-        'userId': session.userId.value,
-        'householdId': session.householdId.value,
-      },
-    );
+    return (status: 200, body: _sessionBody(session));
   }
 
   Future<({int status, Map<String, Object?> body})> issueInvite({
     required String? authorization,
     required String? inviteeContact,
+    String? inviteePhone,
   }) async {
     if (inviteeContact == null || inviteeContact.isEmpty) {
       return (status: 400, body: {'error': 'invitee_required'});
@@ -504,6 +542,7 @@ class HouseholdHttpHandlers {
       final issued = await auth.issueInvite(
         actor: session,
         inviteeContact: inviteeContact,
+        inviteePhone: inviteePhone,
       );
       if (issued == null) {
         return (status: 500, body: {'error': 'invite_failed'});
@@ -546,16 +585,14 @@ class HouseholdHttpHandlers {
       if (session == null) {
         return (status: 404, body: {'error': 'invite_not_found'});
       }
-      return (
-        status: 200,
-        body: {
-          'token': session.token,
-          'userId': session.userId.value,
-          'householdId': session.householdId.value,
-        },
-      );
+      return (status: 200, body: _sessionBody(session));
     } on ArgumentError {
       return (status: 400, body: {'error': 'code_email_password_required'});
+    } on StateError catch (e) {
+      if (e.message.contains('seat')) {
+        return (status: 403, body: {'error': 'seat_quota_exceeded'});
+      }
+      return (status: 403, body: {'error': e.message});
     }
   }
 

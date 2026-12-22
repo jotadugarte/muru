@@ -9,11 +9,15 @@ class AuthSession {
     required this.email,
     required this.token,
     this.householdId,
+    this.isOwner,
+    this.ownerUserId,
   });
   final UserId userId;
   final EmailAddress email;
   final String token;
   final HouseholdId? householdId;
+  final bool? isOwner;
+  final UserId? ownerUserId;
 }
 
 /// REQ-AUTH-001 — opaque `hh-…` tokens (24 secure bytes), never admin-shaped.

@@ -130,6 +130,24 @@ class CimientosRepository {
     );
   }
 
+  /// Insert household row without claiming the caller as Dueño. REQ-INV-001
+  Future<void> ensureHouseholdShell({
+    required HouseholdId householdId,
+    required UserId ownerUserId,
+  }) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    assert(ownerUserId.value.isNotEmpty, 'pre: ownerUserId');
+    final existing = await getHousehold(householdId);
+    if (existing != null) return;
+    await db.into(db.households).insert(
+          HouseholdsCompanion.insert(
+            id: householdId.value,
+            ownerUserId: ownerUserId.value,
+            writtenAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
   Future<UserRecord?> getUser(UserId id) async {
     final row = await (db.select(db.users)..where((t) => t.id.equals(id.value))).getSingleOrNull();
     if (row == null) return null;

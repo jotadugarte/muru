@@ -89,11 +89,28 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _mirrorLocal({
     required UserId userId,
     required String password,
+    String? email,
   }) async {
     await widget.auth.registerWithPassword(
       userId: userId,
-      emailAddress: EmailAddress(_email.text),
+      emailAddress: EmailAddress(email ?? _email.text),
       password: password,
+    );
+  }
+
+  AuthSession _sessionFromApi(ApiAuthResult remote, {String? emailFallback}) {
+    final emailText = remote.email.isNotEmpty
+        ? remote.email
+        : (emailFallback ?? _email.text);
+    return AuthSession(
+      userId: UserId(remote.userId),
+      email: EmailAddress(emailText),
+      token: remote.token,
+      householdId: HouseholdId(remote.householdId),
+      isOwner: remote.isOwner,
+      ownerUserId: remote.ownerUserId != null
+          ? UserId(remote.ownerUserId!)
+          : null,
     );
   }
 
@@ -123,14 +140,7 @@ class _AuthGateState extends State<AuthGate> {
           password: _password.text,
         );
       }
-      widget.onAuthenticated(
-        AuthSession(
-          userId: UserId(remote.userId),
-          email: EmailAddress(_email.text),
-          token: remote.token,
-          householdId: HouseholdId(remote.householdId),
-        ),
-      );
+      widget.onAuthenticated(_sessionFromApi(remote));
       return;
     }
 
@@ -163,14 +173,7 @@ class _AuthGateState extends State<AuthGate> {
         userId: UserId(remote.userId),
         password: _password.text,
       );
-      widget.onAuthenticated(
-        AuthSession(
-          userId: UserId(remote.userId),
-          email: EmailAddress(_email.text),
-          token: remote.token,
-          householdId: HouseholdId(remote.householdId),
-        ),
-      );
+      widget.onAuthenticated(_sessionFromApi(remote));
       return;
     }
 
@@ -202,14 +205,7 @@ class _AuthGateState extends State<AuthGate> {
         userId: UserId(remote.userId),
         password: _password.text,
       );
-      widget.onAuthenticated(
-        AuthSession(
-          userId: UserId(remote.userId),
-          email: EmailAddress(_email.text),
-          token: remote.token,
-          householdId: HouseholdId(remote.householdId),
-        ),
-      );
+      widget.onAuthenticated(_sessionFromApi(remote));
       return;
     }
 
@@ -263,10 +259,18 @@ class _AuthGateState extends State<AuthGate> {
         setState(() => _status = 'Reset failed');
         return;
       }
+      final emailText =
+          remote.email.isNotEmpty ? remote.email : _email.text.trim();
+      if (emailText.isEmpty) {
+        setState(() => _status = 'Reset succeeded but account email missing');
+        return;
+      }
+      _email.text = emailText;
       try {
         await _mirrorLocal(
           userId: UserId(remote.userId),
           password: _password.text,
+          email: emailText,
         );
       } catch (_) {
         // API token is not a Drift reset token — update local hash by userId.
@@ -276,14 +280,7 @@ class _AuthGateState extends State<AuthGate> {
           passwordHash: hash,
         );
       }
-      widget.onAuthenticated(
-        AuthSession(
-          userId: UserId(remote.userId),
-          email: EmailAddress(_email.text),
-          token: remote.token,
-          householdId: HouseholdId(remote.householdId),
-        ),
-      );
+      widget.onAuthenticated(_sessionFromApi(remote, emailFallback: emailText));
       return;
     }
 

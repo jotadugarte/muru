@@ -14,6 +14,7 @@ Future<Response> onRequest(RequestContext context) async {
   final result = await handlers.issueInvite(
     authorization: context.request.headers['authorization'],
     inviteeContact: body['inviteeContact'] as String?,
+    inviteePhone: body['inviteePhone'] as String?,
   );
   return Response.json(statusCode: result.status, body: result.body);
 }
