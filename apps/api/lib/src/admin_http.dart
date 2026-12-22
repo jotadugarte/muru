@@ -63,7 +63,20 @@ class AdminHttpHandlers {
     if (!PlanCatalogStore.knownTierIds.contains(tierId)) {
       return (status: 400, body: {'error': 'unknown_tier'});
     }
-    if (maxSeats <= 0 || maxBytes <= 0 || maxPets <= 0) {
+    final maxFileSize = body['maxFileSizeBytes'] is int
+        ? body['maxFileSizeBytes']! as int
+        : 10 * 1024 * 1024;
+    final paceFiles =
+        body['uploadPaceFiles'] is int ? body['uploadPaceFiles']! as int : 20;
+    final paceWindow = body['uploadPaceWindowMinutes'] is int
+        ? body['uploadPaceWindowMinutes']! as int
+        : 10;
+    if (maxSeats <= 0 ||
+        maxBytes <= 0 ||
+        maxPets <= 0 ||
+        maxFileSize <= 0 ||
+        paceFiles <= 0 ||
+        paceWindow <= 0) {
       return (status: 400, body: {'error': 'limits_must_be_positive'});
     }
     final features = <String, bool>{
@@ -74,6 +87,9 @@ class AdminHttpHandlers {
       maxSeats: maxSeats,
       maxLocalDocumentBytes: maxBytes,
       maxPets: maxPets,
+      maxFileSizeBytes: maxFileSize,
+      uploadPaceFiles: paceFiles,
+      uploadPaceWindowMinutes: paceWindow,
       features: features,
       updatedBy: session.adminUserId.value,
     );

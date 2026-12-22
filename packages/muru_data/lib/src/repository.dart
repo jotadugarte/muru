@@ -10,6 +10,9 @@ class CachedPlanTier {
     required this.maxSeats,
     this.maxLocalDocumentBytes = 5 * 1024 * 1024,
     this.maxPets = 2,
+    this.maxFileSizeBytes = 10 * 1024 * 1024,
+    this.uploadPaceFiles = 20,
+    this.uploadPaceWindowMinutes = 10,
     Map<String, bool>? features,
   }) : features = Map<String, bool>.unmodifiable(features ?? const {});
   final PlanTier tier;
@@ -20,6 +23,11 @@ class CachedPlanTier {
 
   /// Remote active-pet quota (REQ-PLAN-002 / RISK-MAXPETS).
   final int maxPets;
+
+  /// Per-file household upload cap. REQ-DOC-007
+  final int maxFileSizeBytes;
+  final int uploadPaceFiles;
+  final int uploadPaceWindowMinutes;
 
   /// Closed feature map from catalog (REQ-PLAN-003).
   final Map<String, bool> features;
@@ -830,12 +838,12 @@ class CimientosRepository {
     };
   }
 
-  /// Local document byte limit from cached Free tier (FC-C1). REQ-DOC-001
-  Future<int> localDocumentByteLimit({int fallback = 5 * 1024 * 1024}) async {
+  /// Household per-file max from cached catalog. REQ-DOC-007
+  Future<int> localDocumentByteLimit({int fallback = 10 * 1024 * 1024}) async {
     final cached = await cachedPlanCatalog();
     final free = cached.where((t) => t.tier == PlanTier.free);
-    if (free.isNotEmpty) return free.first.maxLocalDocumentBytes;
-    if (cached.isNotEmpty) return cached.first.maxLocalDocumentBytes;
+    if (free.isNotEmpty) return free.first.maxFileSizeBytes;
+    if (cached.isNotEmpty) return cached.first.maxFileSizeBytes;
     return fallback;
   }
 

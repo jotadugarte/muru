@@ -62,6 +62,9 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
   final Map<String, TextEditingController> _seats = {};
   final Map<String, TextEditingController> _pets = {};
   final Map<String, TextEditingController> _bytes = {};
+  final Map<String, TextEditingController> _fileSize = {};
+  final Map<String, TextEditingController> _paceFiles = {};
+  final Map<String, TextEditingController> _paceWindow = {};
   CatalogConsoleController get c => widget.controller;
 
   Future<void> _run(Future<void> Function() action) async {
@@ -77,6 +80,12 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
           '${tier.maxPets}';
       _bytes.putIfAbsent(tier.id, TextEditingController.new).text =
           '${tier.maxLocalDocumentBytes}';
+      _fileSize.putIfAbsent(tier.id, TextEditingController.new).text =
+          '${tier.maxFileSizeBytes}';
+      _paceFiles.putIfAbsent(tier.id, TextEditingController.new).text =
+          '${tier.uploadPaceFiles}';
+      _paceWindow.putIfAbsent(tier.id, TextEditingController.new).text =
+          '${tier.uploadPaceWindowMinutes}';
     }
   }
 
@@ -91,6 +100,15 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
       c.dispose();
     }
     for (final c in _bytes.values) {
+      c.dispose();
+    }
+    for (final c in _fileSize.values) {
+      c.dispose();
+    }
+    for (final c in _paceFiles.values) {
+      c.dispose();
+    }
+    for (final c in _paceWindow.values) {
       c.dispose();
     }
     super.dispose();
@@ -181,6 +199,37 @@ class _CatalogConsolePageState extends State<CatalogConsolePage> {
               onChanged: (v) {
                 final n = int.tryParse(v);
                 if (n != null) tier.maxLocalDocumentBytes = n;
+              },
+            ),
+            TextField(
+              controller: _fileSize[tier.id],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'maxFileSizeBytes'),
+              onChanged: (v) {
+                final n = int.tryParse(v);
+                if (n != null) tier.maxFileSizeBytes = n;
+              },
+            ),
+            TextField(
+              controller: _paceFiles[tier.id],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'uploadPaceFiles'),
+              onChanged: (v) {
+                final n = int.tryParse(v);
+                if (n != null) tier.uploadPaceFiles = n;
+              },
+            ),
+            TextField(
+              controller: _paceWindow[tier.id],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration:
+                  const InputDecoration(labelText: 'uploadPaceWindowMinutes'),
+              onChanged: (v) {
+                final n = int.tryParse(v);
+                if (n != null) tier.uploadPaceWindowMinutes = n;
               },
             ),
             ElevatedButton(

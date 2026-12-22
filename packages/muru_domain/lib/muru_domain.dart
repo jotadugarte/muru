@@ -18,6 +18,7 @@ export 'src/incident.dart';
 export 'src/local_document.dart';
 export 'src/household_document_upload.dart';
 export 'src/household_file_crypto.dart';
+export 'src/upload_pace.dart';
 export 'src/document_export.dart';
 export 'src/document_zip_builder.dart';
 export 'src/external_calendar.dart';

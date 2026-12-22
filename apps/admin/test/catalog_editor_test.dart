@@ -23,11 +23,19 @@ void main() {
     // free tier editors: seats(0), pets(1), bytes(2) then next tiers…
     await tester.enterText(find.byType(TextField).at(1), '1');
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Save free'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save free'));
     await tester.pumpAndSettle();
-    expect(find.text('Status: saved-free'), findsOneWidget);
+    expect(controller.status, 'saved-free');
     final free = api.tiers.firstWhere((t) => t.id == 'free');
     expect(free.ai, isTrue);
     expect(free.maxPets, 1);
+    expect(free.maxFileSizeBytes, 10 * 1024 * 1024);
+    expect(free.uploadPaceFiles, 20);
   });
 }

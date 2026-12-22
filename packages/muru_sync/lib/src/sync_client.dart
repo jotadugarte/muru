@@ -197,12 +197,18 @@ class PlanCatalogJsonParser {
           'catalog tier $id missing maxSeats/maxLocalDocumentBytes/maxPets',
         );
       }
+      final maxFile = map['maxFileSizeBytes'];
+      final paceFiles = map['uploadPaceFiles'];
+      final paceWindow = map['uploadPaceWindowMinutes'];
       out.add(
         CachedPlanTier(
           tier: PlanTier.values.firstWhere((e) => e.name == id),
           maxSeats: maxSeats,
           maxLocalDocumentBytes: maxBytes,
           maxPets: maxPets,
+          maxFileSizeBytes: maxFile is int ? maxFile : 10 * 1024 * 1024,
+          uploadPaceFiles: paceFiles is int ? paceFiles : 20,
+          uploadPaceWindowMinutes: paceWindow is int ? paceWindow : 10,
           features: features,
         ),
       );
