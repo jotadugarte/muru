@@ -307,6 +307,9 @@ class HouseholdFileHandlers {
       if (settled) {
         return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
       }
+      if (await _readMeta(session.householdId, documentKey) == null) {
+        return (status: 409, body: {'error': 'deleted'}, bytes: null);
+      }
     }
     return _storeNew(
       session: session,
@@ -476,6 +479,9 @@ class HouseholdFileHandlers {
     );
     if (settled) {
       return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+    }
+    if (await _readMeta(session.householdId, prepared.id.value) == null) {
+      return (status: 409, body: {'error': 'deleted'}, bytes: null);
     }
     return _putClaimed(
       session: session,

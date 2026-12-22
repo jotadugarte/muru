@@ -474,6 +474,10 @@ class HouseholdFileMobileClient {
           upload.maxFileSizeBytes,
         );
       } catch (_) {
+        if (await _uploadLanded(doc.id)) {
+          _knownRemote.add(doc.id.value);
+          continue;
+        }
         _queue(
           _PendingUpload(
             id: doc.id,
@@ -508,8 +512,20 @@ class HouseholdFileMobileClient {
         upload.maxFileSizeBytes,
       );
     } catch (_) {
+      if (await _uploadLanded(pending.id)) {
+        _knownRemote.add(pending.id.value);
+        return;
+      }
       _queue(pending);
       warning = 'Upload pending; will retry';
+    }
+  }
+
+  Future<bool> _uploadLanded(DocumentId id) async {
+    try {
+      return await api.exists(id);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -527,6 +543,11 @@ class HouseholdFileMobileClient {
       if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
+      if (await _uploadLanded(pending.id)) {
+        _knownRemote.add(pending.id.value);
+        continue;
+      }
+      if (_knownRemote.contains(pending.id.value)) continue;
       await _uploadOrQueue(pending);
     }
   }

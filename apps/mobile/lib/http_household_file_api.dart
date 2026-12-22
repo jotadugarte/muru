@@ -69,7 +69,9 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
     if (response.statusCode == 422) {
       throw HouseholdFileRejectedException('heic_conversion_failed');
     }
-    if (response.statusCode == 401 || response.statusCode == 403) {
+    if (response.statusCode == 401 ||
+        response.statusCode == 403 ||
+        response.statusCode == 409) {
       throw HouseholdFileRejectedException('upload_rejected');
     }
     throw StateError('upload_failed');

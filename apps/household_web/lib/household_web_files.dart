@@ -297,6 +297,12 @@ class HouseholdWebFileClient {
       error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
+      if (await api.exists(id)) {
+        rememberListed(id, petId, mimeType: mimeType, kind: kind);
+        error = null;
+        _retry = null;
+        return;
+      }
       _queueUploadRetry(id, petId, mimeType, bytes, kind);
     }
   }
@@ -342,6 +348,12 @@ class HouseholdWebFileClient {
       error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
+      if (await api.exists(id)) {
+        rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
+        error = null;
+        _retry = null;
+        return;
+      }
       _queueUploadRetry(id, petId, mimeType, bytes, kind);
     }
   }
