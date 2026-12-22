@@ -224,9 +224,12 @@ class SyncClient {
     HouseholdId householdId,
     List<Map<String, Object?>> rows,
   ) {
-    assert(rows.length <= 1000, 'pre: push batch bound');
+    const maxPushRows = 1000;
+    if (rows.length > maxPushRows) {
+      throw StateError('push batch exceeds $maxPushRows');
+    }
     final out = <Map<String, Object?>>[];
-    for (var i = 0; i < rows.length; i++) {
+    for (var i = 0; i < maxPushRows && i < rows.length; i++) {
       final row = rows[i];
       out.add({
         ...row,
