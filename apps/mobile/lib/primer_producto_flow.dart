@@ -221,6 +221,12 @@ class PrimerProductoController {
       return;
     }
     assert(id.value.isNotEmpty, 'pre: id');
+    final petId = selectedPetId ?? PetId('pet-pp');
+    final profile = await repo.getPetProfile(petId);
+    if (profile?.archived == true) {
+      status = 'archived';
+      return;
+    }
     final files = householdFiles;
     String? err;
     if (files != null) {

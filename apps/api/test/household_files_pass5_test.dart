@@ -135,7 +135,7 @@ void main() {
     final a = await register('list-ghost@muru.app');
     await seedPet(a);
     await store.householdFiles.tryInsertMeta(
-      documentId: 'ghost-1',
+      documentId: DocumentId('ghost-1'),
       meta: HouseholdFileMeta(
         householdId: HouseholdId(a['householdId'] as String),
         mimeType: MimeType.pdf,

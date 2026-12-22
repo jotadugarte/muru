@@ -22,6 +22,9 @@ class HouseholdMobileZipExporter {
     if (files.online) {
       try {
         await files.refreshListed();
+        if (files.warning != null) {
+          warning = 'Some household files are missing from this phone';
+        }
         await _downloadMissing();
       } catch (_) {
         warning = 'Some household files are missing from this phone';

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:muru_domain/muru_domain.dart';
 import 'package:postgres/postgres.dart';
 
 import 'admin_auth.dart';
@@ -249,11 +250,11 @@ RETURNING entity_id
   }
 
   Future<Map<String, Object?>?> petPayload(
-    String petId, {
-    String? householdId,
+    PetId petId, {
+    HouseholdId? householdId,
   }) async {
-    assert(petId.trim().isNotEmpty, 'pre: petId');
-    final hh = householdId?.trim() ?? '';
+    assert(petId.value.trim().isNotEmpty, 'pre: petId');
+    final hh = householdId?.value.trim() ?? '';
     final result = await _conn.execute(
       Sql.named(
         hh.isEmpty
@@ -263,7 +264,9 @@ RETURNING entity_id
                 "WHERE entity_type = 'pet' AND entity_id = @id "
                 'AND household_id = @hh',
       ),
-      parameters: hh.isEmpty ? {'id': petId} : {'id': petId, 'hh': hh},
+      parameters: hh.isEmpty
+          ? {'id': petId.value}
+          : {'id': petId.value, 'hh': hh},
     );
     if (result.isEmpty) return null;
     final payload = result.first[0];
@@ -273,11 +276,11 @@ RETURNING entity_id
   }
 
   Future<String?> documentPetId(
-    String documentId, {
-    String? householdId,
+    DocumentId documentId, {
+    HouseholdId? householdId,
   }) async {
-    assert(documentId.trim().isNotEmpty, 'pre: documentId');
-    final hh = householdId?.trim() ?? '';
+    assert(documentId.value.trim().isNotEmpty, 'pre: documentId');
+    final hh = householdId?.value.trim() ?? '';
     final result = await _conn.execute(
       Sql.named(
         hh.isEmpty
@@ -287,7 +290,9 @@ RETURNING entity_id
                 "WHERE entity_type = 'local_document_meta' AND entity_id = @id "
                 'AND household_id = @hh',
       ),
-      parameters: hh.isEmpty ? {'id': documentId} : {'id': documentId, 'hh': hh},
+      parameters: hh.isEmpty
+          ? {'id': documentId.value}
+          : {'id': documentId.value, 'hh': hh},
     );
     if (result.isEmpty) return null;
     final payload = result.first[0];
@@ -298,7 +303,7 @@ RETURNING entity_id
     return petId.isEmpty ? null : petId;
   }
 
-  Future<bool> isPetArchived(String petId) async {
+  Future<bool> isPetArchived(PetId petId) async {
     final map = await petPayload(petId);
     if (map == null) return false;
     return map['archived'] == true;

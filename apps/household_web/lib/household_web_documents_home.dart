@@ -18,11 +18,15 @@ class HouseholdWebDocumentsHome extends StatefulWidget {
     required this.zip,
     this.files,
     this.download,
+    this.petArchived,
+    this.afterDelete,
   });
 
   final HouseholdWebZipExporter zip;
   final HouseholdWebFileClient? files;
   final HouseholdZipDownload? download;
+  final Future<bool> Function(PetId petId)? petArchived;
+  final Future<void> Function(DocumentId id)? afterDelete;
 
   @override
   State<HouseholdWebDocumentsHome> createState() =>
@@ -58,7 +62,7 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
         status = widget.zip.error ?? 'No documents to export';
         return;
       }
-      status = 'shared';
+      status = widget.zip.error ?? 'shared';
     });
     assert(status != null, 'post: zip status');
   }
@@ -73,13 +77,24 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
     await _deleteId(client.listedIds.last);
   }
 
+  Future<void> _syncArchived(HouseholdWebFileClient client, DocumentId id) async {
+    final lookup = widget.petArchived;
+    final petId = client.petOf(id);
+    if (lookup == null || petId == null) return;
+    client.archived = await lookup(petId);
+  }
+
   Future<void> _deleteId(DocumentId id) async {
     final client = widget.files;
     if (client == null) return;
     final ok = await confirmHouseholdFileDelete(context);
     if (!ok) return;
     assert(id.value.isNotEmpty, 'pre: id');
+    await _syncArchived(client, id);
     await client.delete(id);
+    if (client.error == null) {
+      await widget.afterDelete?.call(id);
+    }
     setState(() {
       status = client.error ?? 'doc-deleted';
     });

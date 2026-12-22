@@ -236,6 +236,47 @@ class HouseholdFileMobileClient {
     } on UnsupportedDocumentTypeException {
       warning = 'File type is not allowed';
     } on HeicConversionFailedException {
+      await _uploadHeicFallback(id, petId, bytes, kind);
+    }
+  }
+
+  Future<void> _uploadHeicFallback(
+    DocumentId id,
+    PetId petId,
+    List<int> bytes,
+    LocalDocKind kind,
+  ) async {
+    try {
+      upload.assertFits(StorageBytes(bytes.length));
+    } on FileTooLargeException {
+      warning = _oversizeNotice(upload.maxFileSizeBytes);
+      return;
+    }
+    rememberLocalBytes(id, bytes);
+    await _uploadOrQueue(
+      _PendingUpload(
+        id: id,
+        petId: petId,
+        mimeType: MimeType.heic,
+        bytes: bytes,
+        kind: kind,
+      ),
+    );
+    if (warning != null) return;
+    try {
+      final jpeg = await api.download(id);
+      rememberLocalBytes(id, jpeg);
+      store.add(
+        LocalDocument(
+          id: id,
+          petId: petId,
+          mimeType: MimeType.jpeg,
+          path: FilePath('/cache/${id.value}'),
+          size: StorageBytes(jpeg.length),
+          kind: kind,
+        ),
+      );
+    } catch (_) {
       warning = 'Could not convert HEIC to JPG';
     }
   }
@@ -252,6 +293,8 @@ class HouseholdFileMobileClient {
       store.delete(id);
       _local.remove(id.value);
       warning = null;
+    } on HouseholdFileRejectedException {
+      warning = 'Delete rejected';
     } catch (_) {
       store.delete(id);
       _local.remove(id.value);
@@ -263,7 +306,13 @@ class HouseholdFileMobileClient {
   Future<void> refreshListed() async {
     if (!online) return;
     await flushPending();
-    final rows = await api.list();
+    late final List<HouseholdFileListing> rows;
+    try {
+      rows = await api.list();
+    } catch (_) {
+      warning = 'Could not load files; retry';
+      return;
+    }
     final listed = <String>{};
     const max = 100000;
     var n = 0;
@@ -344,6 +393,15 @@ class HouseholdFileMobileClient {
             ? 'Wait before uploading more files'
             : 'Upload rejected';
       } catch (_) {
+        _queue(
+          _PendingUpload(
+            id: doc.id,
+            petId: doc.petId,
+            mimeType: doc.mimeType,
+            bytes: bytes,
+            kind: doc.kind,
+          ),
+        );
         warning = 'Upload pending; will retry';
       }
     }
@@ -402,6 +460,8 @@ class HouseholdFileMobileClient {
       n++;
       try {
         await api.delete(DocumentId(id));
+      } on HouseholdFileRejectedException {
+        warning = 'Delete rejected';
       } catch (_) {
         pendingDeletes.add(id);
         warning = 'Delete pending; will retry';

@@ -101,6 +101,12 @@ class _HouseholdWebAppState extends State<HouseholdWebApp> {
               softGate: _boot.softGate,
               zip: _boot.zip,
               files: _boot.webFiles,
+              petArchived: (petId) async =>
+                  (await _boot.repo.getPetProfile(petId))?.archived ?? false,
+              afterDelete: (id) async {
+                await _boot.repo.deleteLocalDocumentMeta(id);
+                _boot.salud.labs.markAttachmentMissing(id);
+              },
             ),
     );
   }

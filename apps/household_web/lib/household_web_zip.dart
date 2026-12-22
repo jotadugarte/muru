@@ -92,7 +92,7 @@ class HouseholdWebZipExporter {
       fileExists: (p) => bytesByPath.containsKey(p.value),
     );
     if (pkg.isEmpty) {
-      error = 'No documents to export';
+      error ??= 'No documents to export';
       return null;
     }
     final zip = DocumentZipBuilder().build(

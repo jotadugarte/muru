@@ -118,6 +118,7 @@ Future<void> _pushSessionPets(SyncClient sync, HouseholdId? sessionHousehold) as
       ],
       remoteHouseholdId: sessionHousehold,
     );
+    await sync.pushDocumentMetaDeletes(sessionHousehold);
   } catch (error) {
     if (error is StateError && error.message == 'session lookup failed') {
       rethrow;

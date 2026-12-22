@@ -204,16 +204,16 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
 
   Future<HouseholdFileMeta?> readMeta(
     HouseholdId householdId,
-    String documentId,
+    DocumentId documentId,
   ) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    assert(documentId.isNotEmpty, 'pre: documentId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     final rows = await _conn.execute(
       Sql.named(
         'SELECT household_id, mime_type, size_bytes, pet_id, kind FROM household_file_meta '
         'WHERE household_id = @hh AND document_id = @id',
       ),
-      parameters: {'hh': householdId.value, 'id': documentId},
+      parameters: {'hh': householdId.value, 'id': documentId.value},
     );
     if (rows.isEmpty) return null;
     return HouseholdFileMeta(
@@ -227,16 +227,16 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
 
   Future<bool> existsForOtherHousehold(
     HouseholdId householdId,
-    String documentId,
+    DocumentId documentId,
   ) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    assert(documentId.isNotEmpty, 'pre: documentId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     final rows = await _conn.execute(
       Sql.named(
         'SELECT 1 FROM household_file_meta '
         'WHERE document_id = @id AND household_id <> @hh LIMIT 1',
       ),
-      parameters: {'id': documentId, 'hh': householdId.value},
+      parameters: {'id': documentId.value, 'hh': householdId.value},
     );
     return rows.isNotEmpty;
   }
@@ -273,17 +273,17 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
   }
 
   Future<void> saveMeta({
-    required String documentId,
+    required DocumentId documentId,
     required HouseholdFileMeta meta,
   }) async {
     await tryInsertMeta(documentId: documentId, meta: meta);
   }
 
   Future<bool> tryInsertMeta({
-    required String documentId,
+    required DocumentId documentId,
     required HouseholdFileMeta meta,
   }) async {
-    assert(documentId.isNotEmpty, 'pre: documentId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     final rows = await _conn.execute(
       Sql.named(
         'INSERT INTO household_file_meta '
@@ -293,7 +293,7 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
         'RETURNING document_id',
       ),
       parameters: {
-        'id': documentId,
+        'id': documentId.value,
         'hh': meta.householdId.value,
         'mime': meta.mimeType.name,
         'size': meta.sizeBytes,
@@ -304,51 +304,51 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
     return rows.isNotEmpty;
   }
 
-  Future<void> deleteMeta(HouseholdId householdId, String documentId) async {
+  Future<void> deleteMeta(HouseholdId householdId, DocumentId documentId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    assert(documentId.isNotEmpty, 'pre: documentId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     await _conn.execute(
       Sql.named(
         'DELETE FROM household_file_meta '
         'WHERE household_id = @hh AND document_id = @id',
       ),
-      parameters: {'hh': householdId.value, 'id': documentId},
+      parameters: {'hh': householdId.value, 'id': documentId.value},
     );
   }
 
-  Future<void> markPutting(HouseholdId householdId, String documentId) async {
+  Future<void> markPutting(HouseholdId householdId, DocumentId documentId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    assert(documentId.isNotEmpty, 'pre: documentId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     await _conn.execute(
       Sql.named(
         'INSERT INTO household_file_puts (household_id, document_id) '
         'VALUES (@hh, @id) ON CONFLICT DO NOTHING',
       ),
-      parameters: {'hh': householdId.value, 'id': documentId},
+      parameters: {'hh': householdId.value, 'id': documentId.value},
     );
   }
 
-  Future<void> clearPutting(HouseholdId householdId, String documentId) async {
+  Future<void> clearPutting(HouseholdId householdId, DocumentId documentId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    assert(documentId.isNotEmpty, 'pre: documentId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     await _conn.execute(
       Sql.named(
         'DELETE FROM household_file_puts '
         'WHERE household_id = @hh AND document_id = @id',
       ),
-      parameters: {'hh': householdId.value, 'id': documentId},
+      parameters: {'hh': householdId.value, 'id': documentId.value},
     );
   }
 
-  Future<bool> isPutting(HouseholdId householdId, String documentId) async {
+  Future<bool> isPutting(HouseholdId householdId, DocumentId documentId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
-    assert(documentId.isNotEmpty, 'pre: documentId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     final rows = await _conn.execute(
       Sql.named(
         'SELECT 1 FROM household_file_puts '
         'WHERE household_id = @hh AND document_id = @id',
       ),
-      parameters: {'hh': householdId.value, 'id': documentId},
+      parameters: {'hh': householdId.value, 'id': documentId.value},
     );
     return rows.isNotEmpty;
   }

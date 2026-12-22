@@ -90,9 +90,11 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
       _uri('/household/files/${id.value}'),
       headers: _headers,
     );
-    if (response.statusCode != 200 && response.statusCode != 404) {
-      throw StateError('delete_failed');
+    if (response.statusCode == 200 || response.statusCode == 404) return;
+    if (response.statusCode == 403) {
+      throw HouseholdFileRejectedException('delete_rejected');
     }
+    throw StateError('delete_failed');
   }
 
   @override

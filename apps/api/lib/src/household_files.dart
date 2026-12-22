@@ -454,7 +454,7 @@ class HouseholdFileHandlers {
     }
     final puttingKey = _metaKey(session.householdId, prepared.id.value);
     _putting.add(puttingKey);
-    await metaStore?.markPutting(session.householdId, prepared.id.value);
+    await metaStore?.markPutting(session.householdId, prepared.id);
     try {
       final key = await _keyFor(session.householdId);
       final sealed = await cipher.encrypt(key: key, plaintext: prepared.bytes);
@@ -468,7 +468,7 @@ class HouseholdFileHandlers {
       rethrow;
     } finally {
       _putting.remove(puttingKey);
-      await metaStore?.clearPutting(session.householdId, prepared.id.value);
+      await metaStore?.clearPutting(session.householdId, prepared.id);
     }
     assert(prepared.id.value.isNotEmpty, 'post: stored');
     return null;
@@ -503,7 +503,8 @@ class HouseholdFileHandlers {
 
   Future<bool> _putInFlight(HouseholdId householdId, String documentId) async {
     if (_putting.contains(_metaKey(householdId, documentId))) return true;
-    return await metaStore?.isPutting(householdId, documentId) ?? false;
+    return await metaStore?.isPutting(householdId, DocumentId(documentId)) ??
+        false;
   }
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> download({
@@ -567,8 +568,8 @@ class HouseholdFileHandlers {
     var petId = meta.petId.trim();
     if (petId.isEmpty) {
       petId = (await syncStore?.documentPetId(
-            documentKey,
-            householdId: session.householdId.value,
+            documentId,
+            householdId: session.householdId,
           )) ??
           '';
     }
@@ -658,8 +659,8 @@ class HouseholdFileHandlers {
     final petId = stored.trim();
     if (petId.isNotEmpty) return petId;
     return syncStore?.documentPetId(
-      documentId,
-      householdId: householdId.value,
+      DocumentId(documentId),
+      householdId: householdId,
     );
   }
 
@@ -667,8 +668,8 @@ class HouseholdFileHandlers {
     final store = syncStore;
     if (store == null) return 'archived_pet';
     final payload = await store.petPayload(
-      petId,
-      householdId: householdId.value,
+      PetId(petId),
+      householdId: householdId,
     );
     if (payload == null) return 'archived_pet';
     final owner = '${payload['householdId'] ?? ''}'.trim();
@@ -700,7 +701,8 @@ class HouseholdFileHandlers {
   }
 
   Future<_FileMeta?> _readMeta(HouseholdId householdId, String documentId) async {
-    final persisted = await metaStore?.readMeta(householdId, documentId);
+    final persisted =
+        await metaStore?.readMeta(householdId, DocumentId(documentId));
     if (persisted != null) {
       return _FileMeta(
         householdId: persisted.householdId,
@@ -723,7 +725,7 @@ class HouseholdFileHandlers {
     final persisted = metaStore;
     if (persisted != null) {
       final inserted = await persisted.tryInsertMeta(
-        documentId: documentId,
+        documentId: DocumentId(documentId),
         meta: HouseholdFileMeta(
           householdId: meta.householdId,
           mimeType: meta.mimeType,
@@ -744,7 +746,7 @@ class HouseholdFileHandlers {
 
   Future<void> _deleteMeta(HouseholdId householdId, String documentId) async {
     _meta.remove(_metaKey(householdId, documentId));
-    await metaStore?.deleteMeta(householdId, documentId);
+    await metaStore?.deleteMeta(householdId, DocumentId(documentId));
   }
 
   Future<PlanTierConfig> _tierFor(HouseholdId householdId) async {

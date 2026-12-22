@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/care_tasks_flow.dart';
 import 'package:muru_mobile/cimientos_flow.dart';
 import 'package:muru_mobile/expenses_flow.dart';
@@ -28,6 +29,8 @@ class HouseholdShell extends StatefulWidget {
     required this.softGate,
     required this.zip,
     this.files,
+    this.petArchived,
+    this.afterDelete,
   });
 
   final CimientosFlowController cimientos;
@@ -41,6 +44,8 @@ class HouseholdShell extends StatefulWidget {
   final FeatureSoftGateController softGate;
   final HouseholdWebZipExporter zip;
   final HouseholdWebFileClient? files;
+  final Future<bool> Function(PetId petId)? petArchived;
+  final Future<void> Function(DocumentId id)? afterDelete;
 
   static const moduleIds = <String>[
     'cimientos',
@@ -112,7 +117,12 @@ class _HouseholdShellState extends State<HouseholdShell> {
       (
         id: 'documents',
         label: 'Documentos',
-        page: HouseholdWebDocumentsHome(zip: widget.zip, files: widget.files),
+        page: HouseholdWebDocumentsHome(
+          zip: widget.zip,
+          files: widget.files,
+          petArchived: widget.petArchived,
+          afterDelete: widget.afterDelete,
+        ),
       ),
     ];
   }

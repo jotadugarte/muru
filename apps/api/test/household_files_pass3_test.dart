@@ -219,7 +219,7 @@ void main() {
     await seedPet(a);
     final token = a['token'] as String;
     await store.householdFiles.tryInsertMeta(
-      documentId: 'reserved-1',
+      documentId: DocumentId('reserved-1'),
       meta: HouseholdFileMeta(
         householdId: HouseholdId(a['householdId'] as String),
         mimeType: MimeType.pdf,

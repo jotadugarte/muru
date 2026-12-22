@@ -383,6 +383,14 @@ class SyncClient {
     }
   }
 
+  /// Push document-delete tombs for a signed-in household. REQ-SYNC-002
+  Future<void> pushDocumentMetaDeletes(HouseholdId householdId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final rows = await _documentMetaDeletePushRows();
+    if (rows.isEmpty) return;
+    await api.push(_scopedPushRows(householdId, rows));
+  }
+
   Future<List<Map<String, Object?>>> _documentMetaDeletePushRows() async {
     final rows = <Map<String, Object?>>[];
     final tombs = await repo.documentMetaDeletes();

@@ -146,7 +146,7 @@ void main() {
       kind: LocalDocKind.petDocument,
     );
     expect(client.pendingUploads, isEmpty);
-    expect(client.warning, isNotNull);
+    expect(api.remote['heic'], isNotNull);
   });
 
   test('failed online delete queues a pending delete', () async {
