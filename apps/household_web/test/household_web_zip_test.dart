@@ -1,0 +1,59 @@
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_household_web/browser_document_store.dart';
+import 'package:muru_household_web/household_web_files.dart';
+import 'package:muru_household_web/household_web_zip.dart';
+import 'package:muru_mobile/household_file_sync.dart';
+
+/// REQ-DOC-003 / REQ-DOC-008 / REQ-WEB-001
+void main() {
+  test('web ZIP needs internet', () async {
+    final api = FakeHouseholdFileApi();
+    api.remote['d1'] = const [0x25, 0x50, 0x44, 0x46];
+    final files = HouseholdWebFileClient(
+      api: api,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: FakeHeicConverter(jpegBytes: const [1, 2, 3]),
+      ),
+    );
+    files.rememberListed(DocumentId('d1'), PetId('luna'));
+    files.online = false;
+    final exporter = HouseholdWebZipExporter(files: files, api: api);
+    final zip = await exporter.exportHousehold();
+    expect(zip, isNull);
+    expect(exporter.error, isNotNull);
+    expect(exporter.error!.toLowerCase(), contains('internet'));
+  });
+
+  test('web ZIP with internet packs readable files', () async {
+    final api = FakeHouseholdFileApi();
+    api.remote['d1'] = const [0x25, 0x50, 0x44, 0x46];
+    final files = HouseholdWebFileClient(
+      api: api,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: FakeHeicConverter(jpegBytes: const [1, 2, 3]),
+      ),
+    );
+    files.rememberListed(DocumentId('d1'), PetId('luna'));
+    files.online = true;
+    final exporter = HouseholdWebZipExporter(files: files, api: api);
+    final zip = await exporter.exportHousehold();
+    expect(zip, isNotNull);
+    final archive = ZipDecoder().decodeBytes(zip!);
+    expect(archive.files.any((f) => f.name.contains('d1')), isTrue);
+  });
+
+  test('web copy says files live in Müru and are encrypted', () {
+    expect(
+      BrowserLocalDocumentStore.guidance.toLowerCase(),
+      contains('every device'),
+    );
+    expect(
+      BrowserLocalDocumentStore.guidance.toLowerCase(),
+      contains('encrypted'),
+    );
+  });
+}

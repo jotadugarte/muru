@@ -2,9 +2,14 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 class _ListedFile {
-  _ListedFile({required this.id, required this.petId});
+  _ListedFile({
+    required this.id,
+    required this.petId,
+    required this.mimeType,
+  });
   final DocumentId id;
   final PetId petId;
+  final MimeType mimeType;
 }
 
 class _Retryable {
@@ -39,11 +44,39 @@ class HouseholdWebFileClient {
   _Retryable? _retry;
   static const int _maxListed = 100000;
 
-  void rememberListed(DocumentId id, PetId petId) {
+  void rememberListed(
+    DocumentId id,
+    PetId petId, {
+    MimeType mimeType = MimeType.pdf,
+  }) {
     assert(id.value.isNotEmpty, 'pre: id');
     assert(_listed.length < _maxListed, 'pre: listed bounded');
-    _listed.add(_ListedFile(id: id, petId: petId));
+    _listed.add(_ListedFile(id: id, petId: petId, mimeType: mimeType));
     assert(_listed.isNotEmpty, 'post: listed');
+  }
+
+  List<DocumentId> get listedIds => [for (final row in _listed) row.id];
+
+  PetId? petOf(DocumentId id) {
+    const max = 100000;
+    var n = 0;
+    for (final row in _listed) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      if (row.id == id) return row.petId;
+    }
+    return null;
+  }
+
+  MimeType mimeOf(DocumentId id) {
+    const max = 100000;
+    var n = 0;
+    for (final row in _listed) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      if (row.id == id) return row.mimeType;
+    }
+    return MimeType.pdf;
   }
 
   List<DocumentId> list(PetId petId) {

@@ -41,7 +41,7 @@ void main() {
     expect(find.textContaining('Settings'), findsOneWidget);
     await tester.tap(find.textContaining('Documents'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('files live on this phone'), findsOneWidget);
+    expect(find.textContaining('every device'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Settings'));

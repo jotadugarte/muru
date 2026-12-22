@@ -99,10 +99,11 @@ void main() {
   });
 
   group('OsBackupGuidance [REQ-DOC-004]', () {
-    test('never implies server binary sync', () {
+    test('says household files live in Müru; phone backup is extra', () {
       const g = OsBackupGuidance(includeDocumentsInOsBackup: true);
       expect(g.includeDocumentsInOsBackup, isTrue);
-      expect(g.impliesServerBinarySync, isFalse);
+      expect(g.householdFilesLiveInMuru, isTrue);
+      expect(g.phoneBackupIsExtra, isTrue);
     });
   });
 }

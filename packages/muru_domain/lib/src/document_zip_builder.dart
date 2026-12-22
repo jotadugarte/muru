@@ -19,7 +19,7 @@ class DocumentZipBuilder {
   }) {
     assert(!package.isEmpty, 'pre: package has includable files');
     final archive = Archive();
-    const max = 5000;
+    const max = 100000;
     var n = 0;
     for (final entry in package.included) {
       assert(n < max, 'pre: bounded');
@@ -40,7 +40,7 @@ class DocumentZipBuilder {
 
   String _manifestJson(ExportPackage package) {
     final rows = <Map<String, Object?>>[];
-    const max = 5000;
+    const max = 100000;
     var i = 0;
     for (final e in package.entries) {
       assert(i < max, 'pre: bounded');

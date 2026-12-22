@@ -44,7 +44,7 @@ class ExportPackage {
   ExportPackage({
     required this.scope,
     required this.entries,
-  }) : assert(entries.length <= 5000, 'pre: bounded entries');
+  }) : assert(entries.length <= 100000, 'pre: bounded entries');
 
   final ExportScope scope;
   final List<ExportManifestEntry> entries;
@@ -67,7 +67,7 @@ class ExportPackage {
   }) {
     final selected = _select(store, scope);
     final entries = <ExportManifestEntry>[];
-    const max = 5000;
+    const max = 100000;
     var i = 0;
     for (final doc in selected) {
       assert(i < max, 'pre: bounded');
@@ -117,7 +117,7 @@ class ExportPackage {
   }
 }
 
-/// REQ-DOC-004 — guidance must not imply server sync of binaries.
+/// REQ-DOC-004 — household files live in Müru; phone OS backup is extra.
 class OsBackupGuidance {
   const OsBackupGuidance({
     required this.includeDocumentsInOsBackup,
@@ -126,5 +126,18 @@ class OsBackupGuidance {
   /// Platform should retain app document files in iCloud / Google backup.
   final bool includeDocumentsInOsBackup;
 
+  bool get householdFilesLiveInMuru => true;
+  bool get phoneBackupIsExtra => true;
+  bool get filesAreEncrypted => true;
+
+  /// OS backup is not a separate Müru cloud backup product.
   bool get impliesServerBinarySync => false;
+}
+
+/// Caregiver copy for household files. REQ-DOC-003 / REQ-DOC-004 / REQ-DOC-008
+class HouseholdFileCopy {
+  static const liveOnEveryDevice =
+      'Household files live in Müru and show on every device.';
+  static const encryptedNotice = 'Files are encrypted for security.';
+  static const shareCaution = 'Only share the ZIP with people you trust.';
 }

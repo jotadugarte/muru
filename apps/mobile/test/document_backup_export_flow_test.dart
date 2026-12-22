@@ -59,7 +59,7 @@ void main() {
     );
     await pumpDocs(tester);
     expect(
-      find.textContaining('files live on this phone'),
+      find.textContaining('every device'),
       findsOneWidget,
     );
     await tester.tap(find.text('Export all household documents'));
@@ -114,12 +114,12 @@ void main() {
     await tester.tap(find.text('Documents & backup'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Documents'), findsWidgets);
-    expect(find.textContaining('files live on this phone'), findsOneWidget);
+    expect(find.textContaining('every device'), findsOneWidget);
   });
 
   testWidgets('Spanish guidance string [REQ-DOC-004]', (tester) async {
     await pumpDocs(tester, locale: const Locale('es'));
-    expect(find.textContaining('viven en este teléfono'), findsOneWidget);
+    expect(find.textContaining('cada dispositivo'), findsOneWidget);
   });
 
   testWidgets('share failed shows error + retry BM-069', (tester) async {

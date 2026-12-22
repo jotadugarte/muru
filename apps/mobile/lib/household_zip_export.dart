@@ -1,0 +1,67 @@
+import 'dart:typed_data';
+
+import 'package:muru_domain/muru_domain.dart';
+
+import 'household_file_sync.dart';
+
+/// Phone ZIP of household files. REQ-DOC-003
+class HouseholdMobileZipExporter {
+  HouseholdMobileZipExporter({required this.files});
+
+  final HouseholdFileMobileClient files;
+  String? warning;
+  static const int _maxDocs = 100000;
+
+  Future<Uint8List?> exportHousehold() async {
+    warning = null;
+    if (files.online) {
+      await _downloadMissing();
+    }
+    final pkg = ExportPackage.plan(
+      store: files.store,
+      scope: const HouseholdExportScope(),
+      fileExists: (path) => _bytesFor(path) != null,
+    );
+    if (pkg.warnings.isNotEmpty) {
+      warning = 'Some household files are missing from this phone';
+    }
+    if (pkg.isEmpty) return null;
+    final zip = DocumentZipBuilder().build(
+      package: pkg,
+      bytesForPath: (path) => _bytesFor(path) ?? const [],
+    );
+    assert(zip.isNotEmpty, 'post: zip bytes');
+    return zip;
+  }
+
+  Future<void> _downloadMissing() async {
+    final docs = files.store.allLocalDocuments();
+    var n = 0;
+    for (final doc in docs) {
+      assert(n < _maxDocs, 'pre: bounded');
+      n++;
+      if (files.localBytes(doc.id) != null) continue;
+      try {
+        await files.openRemote(
+          id: doc.id,
+          petId: doc.petId,
+          mimeType: doc.mimeType,
+          kind: doc.kind,
+        );
+      } catch (_) {
+        warning = 'Some household files are missing from this phone';
+      }
+    }
+  }
+
+  List<int>? _bytesFor(FilePath path) {
+    final docs = files.store.allLocalDocuments();
+    var n = 0;
+    for (final doc in docs) {
+      assert(n < _maxDocs, 'pre: bounded');
+      n++;
+      if (doc.path.value == path.value) return files.localBytes(doc.id);
+    }
+    return null;
+  }
+}

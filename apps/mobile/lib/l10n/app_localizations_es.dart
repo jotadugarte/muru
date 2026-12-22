@@ -164,7 +164,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get osBackupGuidance =>
-      'Tus archivos viven en este teléfono. Activa el respaldo de iCloud o Google para no perderlos. Müru no sube estos archivos a la nube.';
+      'Los archivos del hogar viven en Müru y se ven en cada dispositivo. Los archivos están cifrados. Activa el respaldo de iCloud o Google para que este teléfono conserve una copia extra.';
 
   @override
   String get exportCareWarning => 'Comparte el ZIP solo con quien confíes.';
