@@ -1,0 +1,61 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dart_frog/dart_frog.dart';
+import 'package:muru_api/src/household_auth.dart';
+import 'package:muru_api/src/household_files.dart';
+import 'package:muru_api/src/sync_store.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:postgres/postgres.dart';
+
+HouseholdFileHandlers? _handlers;
+
+Future<HouseholdFileHandlers> householdFileHandlers(
+  HouseholdAuthMemory auth,
+) async {
+  final existing = _handlers;
+  if (existing != null) return existing;
+  final dir = Platform.environment['MURU_OBJECT_STORE_DIR'] ??
+      '${Directory.systemTemp.path}/muru-objects';
+  final store = await SyncStore.connect(
+    endpoint: Platform.environment['MURU_PG_HOST'] ?? 'localhost',
+    port: int.parse(Platform.environment['MURU_PG_PORT'] ?? '5432'),
+    database: Platform.environment['MURU_PG_DB'] ?? 'muru',
+    username: Platform.environment['MURU_PG_USER'] ?? 'muru',
+    password: Platform.environment['MURU_PG_PASSWORD'] ?? 'muru',
+    sslMode: Platform.environment['MURU_PG_SSL'] == 'disable'
+        ? SslMode.disable
+        : SslMode.require,
+  );
+  final created = HouseholdFileHandlers(
+    auth: auth,
+    catalog: store.planCatalog,
+    objects: FileObjectStore(Directory(dir)),
+    heicConverter: FailingHeicConverter(),
+  );
+  _handlers = created;
+  return created;
+}
+
+Future<Response> onRequest(RequestContext context) async {
+  if (context.request.method != HttpMethod.post) {
+    return Response(statusCode: HttpStatus.methodNotAllowed);
+  }
+  final auth = context.read<HouseholdAuthMemory>();
+  final handlers = await householdFileHandlers(auth);
+  final header = context.request.headers['authorization'] ?? '';
+  final token =
+      header.startsWith('Bearer ') ? header.substring('Bearer '.length) : null;
+  final body = await context.request.json() as Map<String, dynamic>;
+  final raw = body['bytesBase64'] as String? ?? '';
+  final bytes = raw.isEmpty ? <int>[] : base64Decode(raw);
+  final result = await handlers.upload(
+    bearerToken: token,
+    documentId: '${body['documentId'] ?? ''}',
+    petId: '${body['petId'] ?? ''}',
+    mimeType: '${body['mimeType'] ?? ''}',
+    bytes: bytes,
+    archived: body['archived'] == true,
+  );
+  return Response.json(statusCode: result.status, body: result.body);
+}

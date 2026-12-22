@@ -1,0 +1,278 @@
+import 'dart:convert';
+
+import 'package:muru_api/muru_api.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:postgres/postgres.dart';
+import 'package:test/test.dart';
+
+/// REQ-DOC-005 / REQ-DOC-008 / REQ-ADMIN-002 / REQ-DOC-009
+void main() {
+  late HouseholdAuthMemory auth;
+  late HouseholdHttpHandlers http;
+  late SyncStore store;
+  late HouseholdFileHandlers files;
+  late MemoryObjectStore objects;
+
+  setUp(() async {
+    auth = HouseholdAuthMemory();
+    http = HouseholdHttpHandlers(auth);
+    store = await SyncStore.connect(
+      endpoint: 'localhost',
+      port: 5432,
+      database: 'muru_test',
+      username: 'muru',
+      password: 'muru',
+      sslMode: SslMode.disable,
+    );
+    await store.resetForTests();
+    objects = MemoryObjectStore();
+    files = HouseholdFileHandlers(
+      auth: auth,
+      catalog: store.planCatalog,
+      objects: objects,
+      heicConverter: FakeHeicConverter(jpegBytes: utf8.encode('jpeg-bytes')),
+    );
+  });
+
+  tearDown(() async {
+    await store.close();
+  });
+
+  Future<Map<String, Object?>> register(String email) async {
+    final reg = await http.register(email: email, password: 'secret123');
+    expect(reg.status, 200);
+    return reg.body;
+  }
+
+  test('HTTPS session required; missing session denied', () async {
+    final denied = await files.upload(
+      bearerToken: null,
+      documentId: 'd1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF'),
+      archived: false,
+    );
+    expect(denied.status, 401);
+  });
+
+  test('member of another household denied; admin cannot download', () async {
+    final a = await register('maria@muru.app');
+    final b = await register('otra@muru.app');
+    final up = await files.upload(
+      bearerToken: a['token'] as String,
+      documentId: 'd1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-1'),
+      archived: false,
+    );
+    expect(up.status, 200);
+    final other = await files.download(
+      bearerToken: b['token'] as String,
+      documentId: 'd1',
+    );
+    expect(other.status, 403);
+    await store.adminAuth.createAdmin(
+      id: AdminUserId('adm-files'),
+      email: EmailAddress('ops-files@muru.test'),
+      password: 'admin-secret',
+    );
+    final admin = await store.adminAuth.login(
+      email: EmailAddress('ops-files@muru.test'),
+      password: 'admin-secret',
+    );
+    final adminDl = await files.download(
+      bearerToken: admin!.token,
+      documentId: 'd1',
+    );
+    expect(adminDl.status, anyOf(401, 403));
+  });
+
+  test('upload encrypts then stores; download decrypts for the member', () async {
+    final a = await register('maria@muru.app');
+    final plain = utf8.encode('%PDF-hello');
+    final up = await files.upload(
+      bearerToken: a['token'] as String,
+      documentId: 'd1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: plain,
+      archived: false,
+    );
+    expect(up.status, 200);
+    final hid = a['householdId'] as String;
+    final stored = await objects.get(
+      ObjectKey.forDocument(
+        householdId: HouseholdId(hid),
+        documentId: DocumentId('d1'),
+      ),
+    );
+    expect(stored, isNotNull);
+    expect(stored, isNot(equals(plain)));
+    final dl = await files.download(
+      bearerToken: a['token'] as String,
+      documentId: 'd1',
+    );
+    expect(dl.status, 200);
+    expect(dl.bytes, plain);
+  });
+
+  test('delete removes the object', () async {
+    final a = await register('maria@muru.app');
+    await files.upload(
+      bearerToken: a['token'] as String,
+      documentId: 'd1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-hello'),
+      archived: false,
+    );
+    final del = await files.delete(
+      bearerToken: a['token'] as String,
+      documentId: 'd1',
+    );
+    expect(del.status, 200);
+    final dl = await files.download(
+      bearerToken: a['token'] as String,
+      documentId: 'd1',
+    );
+    expect(dl.status, 404);
+  });
+
+  test('removed member denied; new member can download existing files', () async {
+    final owner = await register('owner@muru.app');
+    await files.upload(
+      bearerToken: owner['token'] as String,
+      documentId: 'd1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-hello'),
+      archived: false,
+    );
+    final issued = await http.issueInvite(
+      authorization: 'Bearer ${owner['token']}',
+      inviteeContact: 'pedro@muru.app',
+    );
+    final pedro = await http.acceptInvite(
+      code: issued.body['magicToken'] as String?,
+      email: 'pedro@muru.app',
+      password: 'invitee99',
+    );
+    expect(pedro.status, 200);
+    final seen = await files.download(
+      bearerToken: pedro.body['token'] as String,
+      documentId: 'd1',
+    );
+    expect(seen.status, 200);
+    await auth.detachMember(email: EmailAddress('pedro@muru.app'));
+    final gone = await files.download(
+      bearerToken: pedro.body['token'] as String,
+      documentId: 'd1',
+    );
+    expect(gone.status, anyOf(401, 403));
+  });
+
+  test('oversize wrong type HEIC-fail and pace return clear errors', () async {
+    final a = await register('maria@muru.app');
+    final token = a['token'] as String;
+    final oversize = await files.upload(
+      bearerToken: token,
+      documentId: 'big',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: List<int>.filled(10 * 1024 * 1024 + 1, 1),
+      archived: false,
+    );
+    expect(oversize.status, 413);
+    expect(oversize.body['error'], 'file_too_large');
+
+    final badType = await files.upload(
+      bearerToken: token,
+      documentId: 'gif',
+      petId: 'luna',
+      mimeType: 'gif',
+      bytes: const [1, 2, 3],
+      archived: false,
+    );
+    expect(badType.status, 415);
+
+    files = HouseholdFileHandlers(
+      auth: auth,
+      catalog: store.planCatalog,
+      objects: objects,
+      heicConverter: FailingHeicConverter(),
+    );
+    final heicFail = await files.upload(
+      bearerToken: token,
+      documentId: 'heic',
+      petId: 'luna',
+      mimeType: 'heic',
+      bytes: const [1, 2, 3, 4],
+      archived: false,
+    );
+    expect(heicFail.status, 422);
+    expect(heicFail.body['error'], 'heic_conversion_failed');
+
+    files = HouseholdFileHandlers(
+      auth: auth,
+      catalog: store.planCatalog,
+      objects: objects,
+      heicConverter: FakeHeicConverter(jpegBytes: utf8.encode('jpeg-bytes')),
+      paceMaxFiles: 1,
+    );
+    final first = await files.upload(
+      bearerToken: token,
+      documentId: 'p1',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-a'),
+      archived: false,
+    );
+    expect(first.status, 200);
+    final paced = await files.upload(
+      bearerToken: token,
+      documentId: 'p2',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-b'),
+      archived: false,
+    );
+    expect(paced.status, 429);
+    expect(paced.body['error'], 'upload_pace');
+  });
+
+  test('archived pet rejects upload; first DocumentId wins', () async {
+    final a = await register('maria@muru.app');
+    final token = a['token'] as String;
+    final archived = await files.upload(
+      bearerToken: token,
+      documentId: 'arch',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-a'),
+      archived: true,
+    );
+    expect(archived.status, 403);
+    final first = await files.upload(
+      bearerToken: token,
+      documentId: 'same',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-first'),
+      archived: false,
+    );
+    expect(first.status, 200);
+    final second = await files.upload(
+      bearerToken: token,
+      documentId: 'same',
+      petId: 'luna',
+      mimeType: 'pdf',
+      bytes: utf8.encode('%PDF-second'),
+      archived: false,
+    );
+    expect(second.status, 200);
+    final dl = await files.download(bearerToken: token, documentId: 'same');
+    expect(dl.bytes, utf8.encode('%PDF-first'));
+  });
+}

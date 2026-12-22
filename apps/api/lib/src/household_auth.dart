@@ -447,6 +447,34 @@ class HouseholdAuthMemory {
     return _sessions[token];
   }
 
+  /// Removed member loses household file access. OS-12=A / REQ-DOC-009
+  Future<void> detachMember({required EmailAddress email}) async {
+    final row = _byEmail[email.normalized];
+    if (row == null) return;
+    _byEmail[email.normalized] = _UserRow(
+      id: row.id,
+      email: row.email,
+      hash: row.hash,
+      householdId: HouseholdId('detached-${row.id.value}'),
+      isOwner: false,
+    );
+    _sessions.removeWhere((_, session) => session.userId == row.id);
+    await _persist();
+  }
+
+  bool isActiveMember(HouseholdSession session) {
+    const max = 10000;
+    var n = 0;
+    for (final user in _byEmail.values) {
+      assert(n < max, 'pre: users bounded');
+      if (user.id == session.userId) {
+        return user.householdId == session.householdId;
+      }
+      n++;
+    }
+    return false;
+  }
+
   /// Deny-by-default household scope. REQ-AUTH-001
   bool rowAllowedForSession(
     HouseholdSession session, {
