@@ -27,7 +27,7 @@ void main() {
       expect(store.totalBytes.value, 150);
     });
 
-    test('plan byte limit blocks new adds without forced delete', () {
+    test('plan max file size blocks a new oversize add without forced delete', () {
       final store = LocalDocumentStore(limit: StorageBytes(100));
       store.add(
         LocalDocument(
@@ -46,11 +46,11 @@ void main() {
             petId: PetId('a'),
             mimeType: MimeType.png,
             path: FilePath('/d2.png'),
-            size: StorageBytes(30),
+            size: StorageBytes(130),
             kind: LocalDocKind.petDocument,
           ),
         ),
-        throwsA(isA<StorageLimitExceededException>()),
+        throwsA(isA<FileTooLargeException>()),
       );
       expect(store.documentsFor(PetId('a')).length, 1);
     });

@@ -111,6 +111,7 @@ class ExportPackage {
       MimeType.pdf => 'pdf',
       MimeType.jpeg => 'jpg',
       MimeType.png => 'png',
+      MimeType.heic => 'jpg',
     };
     return '${doc.kind.name}-${doc.id.value}.$ext';
   }

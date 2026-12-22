@@ -38,6 +38,7 @@ class LabResult {
     required List<LabAnalyte> analytes,
     this.clinic,
     this.attachmentId,
+    this.attachmentMissing = false,
   }) : analytes = List.unmodifiable(analytes) {
     assert(title.trim().isNotEmpty, 'pre: title');
     assert(analytes.length <= 500, 'pre: analytes bounded');
@@ -50,6 +51,18 @@ class LabResult {
   final String? clinic;
   final List<LabAnalyte> analytes;
   final DocumentId? attachmentId;
+  final bool attachmentMissing;
+
+  LabResult withoutAttachment() => LabResult(
+        id: id,
+        petId: petId,
+        title: title,
+        recordedAt: recordedAt,
+        analytes: analytes,
+        clinic: clinic,
+        attachmentId: null,
+        attachmentMissing: true,
+      );
 }
 
 /// Structured lab panels; records only. REQ-SAL-005
@@ -67,6 +80,20 @@ class LabResultBook {
       _labs.values.where((l) => l.petId == petId).toList();
 
   LabResult? get(LabResultId id) => _labs[id.value];
+
+  /// OS-FC-8=A — keep lab row; mark missing attachment.
+  void markAttachmentMissing(DocumentId documentId) {
+    assert(documentId.value.isNotEmpty, 'pre: document id');
+    const max = 5000;
+    var n = 0;
+    for (final lab in _labs.values.toList()) {
+      assert(n < max, 'pre: bounded');
+      if (lab.attachmentId == documentId) {
+        _labs[lab.id.value] = lab.withoutAttachment();
+      }
+      n++;
+    }
+  }
 
   /// App never interprets high/low (SC-4=A).
   Never interpretHighLow({required LabResultId id}) {
