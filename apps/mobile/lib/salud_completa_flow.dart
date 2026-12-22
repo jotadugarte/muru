@@ -3,6 +3,7 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_auth/muru_auth.dart';
+import 'package:muru_mobile/household_file_delete_confirm.dart';
 import 'package:muru_mobile/household_screen_files.dart';
 
 /// Non-layout Salud completa controller. REQ-SAL-002…008
@@ -44,8 +45,8 @@ class SaludCompletaController {
           email: EmailAddress('sc@muru.app'),
           householdId: hid,
           participantId: actor,
-      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
-    );
+          passwordHash: CaregiverPasswordHasher().hash('demo-password'),
+        );
       }
       final pet = PetProfile(
         id: PetId('pet-sc'),
@@ -184,9 +185,7 @@ class SaludCompletaController {
       petId: petId,
       title: 'CBC',
       recordedAt: DateTime.now().toUtc(),
-      analytes: [
-        LabAnalyte(name: 'WBC', valueText: '10', unitText: 'k'),
-      ],
+      analytes: [LabAnalyte(name: 'WBC', valueText: '10', unitText: 'k')],
     );
     labs.add(lab);
     await repo.saveLabResult(lab);
@@ -258,6 +257,40 @@ class SaludCompletaController {
     status = 'health-doc-saved';
   }
 
+  /// REQ-DOC-005 / OS-7 — confirmed delete of a health vault household file
+  Future<void> deleteHealthDoc() async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'salud-readonly';
+      return;
+    }
+    final vault = healthVault();
+    if (vault.isEmpty) {
+      status = 'need-doc';
+      return;
+    }
+    final id = vault.first.id;
+    assert(id.value.isNotEmpty, 'pre: id');
+    documentStore.delete(id);
+    await repo.deleteLocalDocumentMeta(id);
+    final files = householdFiles;
+    if (files != null) {
+      final err = await files.deleteDocument(id);
+      if (err != null) {
+        status = err;
+        return;
+      }
+    }
+    status = 'health-doc-deleted';
+    assert(healthVault().every((d) => d.id != id), 'post: deleted');
+  }
+
   List<WeightChartPoint> chartPoints() {
     final petId = selectedPetId;
     if (petId == null || chart == null) return const [];
@@ -287,7 +320,9 @@ class SimpleWeightLineChart extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 300.0;
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 300.0;
         return CustomPaint(
           painter: _WeightLinePainter(points),
           size: Size(width, 120),
@@ -316,7 +351,9 @@ class _WeightLinePainter extends CustomPainter {
       if (v > maxV) maxV = v;
     }
     final span = (maxV - minV).abs() < 0.001 ? 1.0 : (maxV - minV);
-    final times = [for (final p in points) p.at.millisecondsSinceEpoch.toDouble()];
+    final times = [
+      for (final p in points) p.at.millisecondsSinceEpoch.toDouble(),
+    ];
     var minT = times.first;
     var maxT = times.first;
     for (final t in times) {
@@ -408,6 +445,14 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
           FilledButton(
             onPressed: () => _run(c.addHealthDoc),
             child: const Text('Add health vault doc'),
+          ),
+          FilledButton(
+            onPressed: () => _run(() async {
+              final ok = await confirmHouseholdFileDelete(context);
+              if (!ok) return;
+              await c.deleteHealthDoc();
+            }),
+            child: const Text('Delete household file'),
           ),
           const SizedBox(height: 12),
           Text('Active meds: ${c.activeMeds().length}'),

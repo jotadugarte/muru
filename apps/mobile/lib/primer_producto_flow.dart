@@ -3,6 +3,7 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_auth/muru_auth.dart';
+import 'package:muru_mobile/household_file_delete_confirm.dart';
 import 'package:muru_mobile/household_screen_files.dart';
 
 /// Non-layout Primer producto controller. REQ-PET-002 / REQ-FEED-001 / REQ-CAL-001
@@ -206,7 +207,34 @@ class PrimerProductoController {
     status = openedBytes == null ? 'doc-open-failed' : 'doc-opened';
   }
 
-  Future<void> archiveExcessKeeping(List<PetId> keep, {required int maxActive}) async {
+  /// REQ-DOC-005 / OS-7 — confirmed delete removes the household file
+  Future<void> deleteHouseholdFile() async {
+    final id = lastDocId;
+    if (id == null) {
+      status = 'need-doc';
+      return;
+    }
+    assert(id.value.isNotEmpty, 'pre: id');
+    documentStore.delete(id);
+    await repo.deleteLocalDocumentMeta(id);
+    final files = householdFiles;
+    if (files != null) {
+      final err = await files.deleteDocument(id);
+      if (err != null) {
+        status = err;
+        lastDocId = null;
+        return;
+      }
+    }
+    lastDocId = null;
+    status = 'doc-deleted';
+    assert(lastDocId == null, 'post: deleted');
+  }
+
+  Future<void> archiveExcessKeeping(
+    List<PetId> keep, {
+    required int maxActive,
+  }) async {
     await ensureHousehold();
     if (keep.isEmpty) {
       status = 'archive-noop';
@@ -298,9 +326,8 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
           ),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: () => _run(
-              () => c.saveFullProfile(name: _name.text, species: 'cat'),
-            ),
+            onPressed: () =>
+                _run(() => c.saveFullProfile(name: _name.text, species: 'cat')),
             child: const Text('Save profile'),
           ),
           FilledButton(
@@ -332,6 +359,14 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
           FilledButton(
             onPressed: () => _run(c.openHouseholdFile),
             child: const Text('Open household file'),
+          ),
+          FilledButton(
+            onPressed: () => _run(() async {
+              final ok = await confirmHouseholdFileDelete(context);
+              if (!ok) return;
+              await c.deleteHouseholdFile();
+            }),
+            child: const Text('Delete household file'),
           ),
           if (c.status != null) Text('Status: ${c.status}'),
           if (c.lastPushedEvent?.externalGoogleId != null)

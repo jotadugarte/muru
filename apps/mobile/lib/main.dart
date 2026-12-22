@@ -55,21 +55,21 @@ Future<void> main() async {
     bytesForPath: (_) => const [],
     share: (bytes, name) async => ShareOutcome.shared,
     householdZip: HouseholdMobileZipExporter(files: fileClient),
+    householdFiles: householdFiles,
+    repo: repo,
   );
-  runApp(MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: MuruRootHome(primer: primer, backup: backup),
-  ));
+  runApp(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: MuruRootHome(primer: primer, backup: backup),
+    ),
+  );
 }
 
 /// Thin shell so María can open Primer, Documents, and Settings (BE-12=C).
 class MuruRootHome extends StatelessWidget {
-  const MuruRootHome({
-    super.key,
-    required this.primer,
-    required this.backup,
-  });
+  const MuruRootHome({super.key, required this.primer, required this.backup});
 
   final PrimerProductoController primer;
   final DocumentBackupExportController backup;

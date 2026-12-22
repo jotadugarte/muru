@@ -2,14 +2,15 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_data/muru_data.dart';
+import 'package:muru_mobile/household_file_delete_confirm.dart';
+import 'package:muru_mobile/household_screen_files.dart';
 import 'package:muru_mobile/household_zip_export.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 
 /// Share egress for ZIP bytes (system share sheet in production).
-typedef DocumentZipShare = Future<ShareOutcome> Function(
-  Uint8List zipBytes,
-  String filename,
-);
+typedef DocumentZipShare =
+    Future<ShareOutcome> Function(Uint8List zipBytes, String filename);
 
 enum ShareOutcome { shared, cancelled, failed }
 
@@ -23,9 +24,10 @@ class DocumentBackupExportController {
     required this.actor,
     required this.householdParticipants,
     this.petIds = const [],
-    this.osBackup =
-        const OsBackupGuidance(includeDocumentsInOsBackup: true),
+    this.osBackup = const OsBackupGuidance(includeDocumentsInOsBackup: true),
     this.householdZip,
+    this.householdFiles,
+    this.repo,
   }) : assert(householdParticipants.length <= 500, 'pre: bounded members');
 
   final LocalDocumentStore documentStore;
@@ -33,11 +35,14 @@ class DocumentBackupExportController {
   final bool Function(FilePath path) fileExists;
   final List<int> Function(FilePath path) bytesForPath;
   final ParticipantId actor;
+
   /// Household Participantes allowed to export (BE-11=A: any member of this list).
   final List<ParticipantId> householdParticipants;
   final List<PetId> petIds;
   final OsBackupGuidance osBackup;
   final HouseholdMobileZipExporter? householdZip;
+  final HouseholdScreenFiles? householdFiles;
+  final CimientosRepository? repo;
 
   String? status;
   String? warn;
@@ -118,6 +123,40 @@ class DocumentBackupExportController {
       status = 'error';
     }
   }
+
+  /// REQ-DOC-005 / OS-7 — confirmed delete of the last household file
+  Future<void> deleteLastHouseholdFile() async {
+    final docs = <LocalDocument>[];
+    const max = 100000;
+    var n = 0;
+    for (final d in documentStore.allLocalDocuments()) {
+      assert(n < max, 'pre: bounded');
+      n++;
+      if (d.kind != LocalDocKind.profilePhoto) docs.add(d);
+    }
+    if (docs.isEmpty) {
+      status = 'need-doc';
+      return;
+    }
+    final id = docs.last.id;
+    assert(id.value.isNotEmpty, 'pre: id');
+    documentStore.delete(id);
+    final meta = repo;
+    if (meta != null) await meta.deleteLocalDocumentMeta(id);
+    final files = householdFiles;
+    if (files != null) {
+      final err = await files.deleteDocument(id);
+      if (err != null) {
+        status = err;
+        return;
+      }
+    }
+    status = 'doc-deleted';
+    assert(
+      documentStore.allLocalDocuments().every((d) => d.id != id),
+      'post: deleted',
+    );
+  }
 }
 
 class DocumentsBackupHome extends StatefulWidget {
@@ -151,6 +190,14 @@ class _DocumentsBackupHomeState extends State<DocumentsBackupHome> {
           FilledButton(
             onPressed: () => _run(c.exportHousehold),
             child: Text(l10n.exportHousehold),
+          ),
+          FilledButton(
+            onPressed: () => _run(() async {
+              final ok = await confirmHouseholdFileDelete(context);
+              if (!ok) return;
+              await c.deleteLastHouseholdFile();
+            }),
+            child: const Text('Delete household file'),
           ),
           for (final pet in c.petIds)
             FilledButton(

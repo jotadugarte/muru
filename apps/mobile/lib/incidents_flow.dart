@@ -3,6 +3,7 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_auth/muru_auth.dart';
+import 'package:muru_mobile/household_file_delete_confirm.dart';
 import 'package:muru_mobile/household_screen_files.dart';
 
 /// Non-layout Incidents controller. REQ-INC-001…005
@@ -63,8 +64,8 @@ class IncidentsController {
           email: EmailAddress('inc@muru.app'),
           householdId: hid,
           participantId: actor,
-      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
-    );
+          passwordHash: CaregiverPasswordHasher().hash('demo-password'),
+        );
       }
       final pet = PetProfile(
         id: PetId('pet-inc'),
@@ -134,8 +135,7 @@ class IncidentsController {
       durationText: advancedOpen ? durationText : null,
       photoDocumentId: advancedOpen ? photoDocumentId : null,
     );
-    final bridgeBody =
-        note?.value ?? kindLabelForBridge ?? draft.kind.wire;
+    final bridgeBody = note?.value ?? kindLabelForBridge ?? draft.kind.wire;
     final stored = book.addWithOptionalSaludBridge(
       incident: draft,
       alsoSaveToSalud: alsoSaveToSalud,
@@ -205,6 +205,40 @@ class IncidentsController {
     assert(photoDocumentId != null, 'post: photo id');
   }
 
+  /// REQ-DOC-005 / OS-7 — confirmed delete of the incident photo household file
+  Future<void> deletePhoto() async {
+    final petId = selectedPetId;
+    final id = photoDocumentId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    if (id == null) {
+      status = 'need-doc';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'incident-readonly';
+      return;
+    }
+    assert(id.value.isNotEmpty, 'pre: id');
+    await repo.deleteLocalDocumentMeta(id);
+    final files = householdFiles;
+    if (files != null) {
+      final err = await files.deleteDocument(id);
+      if (err != null) {
+        status = err;
+        photoDocumentId = null;
+        return;
+      }
+    }
+    photoDocumentId = null;
+    status = 'photo-deleted';
+    assert(photoDocumentId == null, 'post: photo gone');
+  }
+
   Future<void> markDidNotEatFeeding() async {
     final petId = selectedPetId;
     if (petId == null) {
@@ -239,8 +273,9 @@ class IncidentsController {
       ),
     );
     const prompt = FeedingDidNotEatIncidentPrompt();
-    feedingPromptVisible =
-        prompt.shouldOffer(outcome: FeedingOutcome.didNotEat);
+    feedingPromptVisible = prompt.shouldOffer(
+      outcome: FeedingOutcome.didNotEat,
+    );
     status = feedingPromptVisible ? 'feeding-prompt' : 'feeding-logged';
   }
 
@@ -307,7 +342,11 @@ class _IncidentsHomeState extends State<IncidentsHome> {
           ),
           const SizedBox(height: 8),
           _PetButtons(controller: c, l10n: l10n, onRun: _run),
-          _KindChips(controller: c, l10n: l10n, onChanged: () => setState(() {})),
+          _KindChips(
+            controller: c,
+            l10n: l10n,
+            onChanged: () => setState(() {}),
+          ),
           _AdvancedSection(
             controller: c,
             l10n: l10n,
@@ -454,6 +493,14 @@ class _AdvancedSection extends StatelessWidget {
               await onRun(controller.attachPhoto);
             },
             child: Text(l10n.attachPhotoMeta),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final ok = await confirmHouseholdFileDelete(context);
+              if (!ok) return;
+              await onRun(controller.deletePhoto);
+            },
+            child: const Text('Delete household file'),
           ),
         ],
       ],

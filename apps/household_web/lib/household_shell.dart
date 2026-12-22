@@ -10,6 +10,7 @@ import 'package:muru_mobile/salud_completa_flow.dart';
 import 'package:muru_mobile/services_flow.dart';
 
 import 'household_web_documents_home.dart';
+import 'household_web_files.dart';
 import 'household_web_zip.dart';
 
 /// Minimal menu to all Done caregiver modules. D3-5=A / REQ-WEB-001
@@ -26,6 +27,7 @@ class HouseholdShell extends StatefulWidget {
     required this.services,
     required this.softGate,
     required this.zip,
+    this.files,
   });
 
   final CimientosFlowController cimientos;
@@ -38,6 +40,7 @@ class HouseholdShell extends StatefulWidget {
   final ServicesController services;
   final FeatureSoftGateController softGate;
   final HouseholdWebZipExporter zip;
+  final HouseholdWebFileClient? files;
 
   static const moduleIds = <String>[
     'cimientos',
@@ -62,14 +65,46 @@ class _HouseholdShellState extends State<HouseholdShell> {
   @override
   Widget build(BuildContext context) {
     final destinations = [
-      (id: 'cimientos', label: 'Hogar', page: CimientosHome(controller: widget.cimientos)),
-      (id: 'primer', label: 'Mascotas', page: PrimerProductoHome(controller: widget.primer)),
-      (id: 'salud', label: 'Salud', page: SaludCompletaHome(controller: widget.salud)),
-      (id: 'incidents', label: 'Incidencias', page: IncidentsHome(controller: widget.incidents)),
-      (id: 'care_tasks', label: 'Tareas', page: CareTasksHome(controller: widget.careTasks)),
-      (id: 'history', label: 'Historial', page: HistoryHome(controller: widget.history)),
-      (id: 'expenses', label: 'Gastos', page: ExpensesHome(controller: widget.expenses)),
-      (id: 'services', label: 'Servicios', page: ServicesHome(controller: widget.services)),
+      (
+        id: 'cimientos',
+        label: 'Hogar',
+        page: CimientosHome(controller: widget.cimientos),
+      ),
+      (
+        id: 'primer',
+        label: 'Mascotas',
+        page: PrimerProductoHome(controller: widget.primer),
+      ),
+      (
+        id: 'salud',
+        label: 'Salud',
+        page: SaludCompletaHome(controller: widget.salud),
+      ),
+      (
+        id: 'incidents',
+        label: 'Incidencias',
+        page: IncidentsHome(controller: widget.incidents),
+      ),
+      (
+        id: 'care_tasks',
+        label: 'Tareas',
+        page: CareTasksHome(controller: widget.careTasks),
+      ),
+      (
+        id: 'history',
+        label: 'Historial',
+        page: HistoryHome(controller: widget.history),
+      ),
+      (
+        id: 'expenses',
+        label: 'Gastos',
+        page: ExpensesHome(controller: widget.expenses),
+      ),
+      (
+        id: 'services',
+        label: 'Servicios',
+        page: ServicesHome(controller: widget.services),
+      ),
       (
         id: 'soft_gate',
         label: 'Planes',
@@ -78,7 +113,7 @@ class _HouseholdShellState extends State<HouseholdShell> {
       (
         id: 'documents',
         label: 'Documentos',
-        page: HouseholdWebDocumentsHome(zip: widget.zip),
+        page: HouseholdWebDocumentsHome(zip: widget.zip, files: widget.files),
       ),
     ];
 

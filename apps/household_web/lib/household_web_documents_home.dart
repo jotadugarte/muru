@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:muru_mobile/household_file_delete_confirm.dart';
 
+import 'household_web_files.dart';
 import 'household_web_zip.dart';
 
-/// Household web Documents/ZIP screen. REQ-DOC-003 / REQ-WEB-001
+/// Household web Documents/ZIP screen. REQ-DOC-003 / REQ-WEB-001 / REQ-DOC-005
 class HouseholdWebDocumentsHome extends StatefulWidget {
-  const HouseholdWebDocumentsHome({super.key, required this.zip});
+  const HouseholdWebDocumentsHome({super.key, required this.zip, this.files});
 
   final HouseholdWebZipExporter zip;
+  final HouseholdWebFileClient? files;
 
   @override
   State<HouseholdWebDocumentsHome> createState() =>
@@ -28,6 +31,26 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
     assert(status != null, 'post: zip status');
   }
 
+  Future<void> _delete() async {
+    final client = widget.files;
+    if (client == null || client.listedIds.isEmpty) {
+      setState(() => status = 'need-doc');
+      return;
+    }
+    final ok = await confirmHouseholdFileDelete(context);
+    if (!ok) return;
+    final id = client.listedIds.last;
+    assert(id.value.isNotEmpty, 'pre: id');
+    await client.delete(id);
+    setState(() {
+      status = client.error ?? 'doc-deleted';
+    });
+    assert(
+      client.error != null || !client.listedIds.contains(id),
+      'post: deleted or error',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -42,6 +65,10 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
           FilledButton(
             onPressed: _export,
             child: const Text('Export household ZIP'),
+          ),
+          FilledButton(
+            onPressed: _delete,
+            child: const Text('Delete household file'),
           ),
           if (status != null) Text('Status: $status'),
         ],

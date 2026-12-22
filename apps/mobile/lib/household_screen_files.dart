@@ -2,7 +2,7 @@ import 'package:muru_domain/muru_domain.dart';
 
 import 'household_file_sync.dart';
 
-/// Caregiver screen port for household file add/open. REQ-DOC-005
+/// Caregiver screen port for household file add/open/delete. REQ-DOC-005
 abstract class HouseholdScreenFiles {
   Future<String?> addDocument({
     required DocumentId id,
@@ -18,6 +18,8 @@ abstract class HouseholdScreenFiles {
     required MimeType mimeType,
     required LocalDocKind kind,
   });
+
+  Future<String?> deleteDocument(DocumentId id);
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
@@ -59,5 +61,13 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
       kind: kind,
     );
     return client.localBytes(id);
+  }
+
+  @override
+  Future<String?> deleteDocument(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    await client.delete(id);
+    assert(client.localBytes(id) == null, 'post: local copy gone');
+    return client.warning;
   }
 }

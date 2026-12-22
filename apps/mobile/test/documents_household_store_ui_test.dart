@@ -16,7 +16,9 @@ import 'package:muru_mobile/salud_completa_flow.dart';
 
 /// REQ-DOC-001 / REQ-DOC-005 — caregiver screens use the household store
 void main() {
-  testWidgets('Primer Add PDF uploads to the household file store', (tester) async {
+  testWidgets('Primer Add PDF uploads to the household file store', (
+    tester,
+  ) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -53,8 +55,9 @@ void main() {
     expect(controller.openedBytes, isNotEmpty);
   });
 
-  testWidgets('Salud health vault doc uploads to the household file store',
-      (tester) async {
+  testWidgets('Salud health vault doc uploads to the household file store', (
+    tester,
+  ) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -87,8 +90,9 @@ void main() {
     expect(find.textContaining('Health vault: 1'), findsOneWidget);
   });
 
-  testWidgets('Incident photo attach uploads to the household file store',
-      (tester) async {
+  testWidgets('Incident photo attach uploads to the household file store', (
+    tester,
+  ) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -128,8 +132,9 @@ void main() {
     expect(controller.photoDocumentId, isNotNull);
   });
 
-  testWidgets('Documents ZIP packs household files from the store',
-      (tester) async {
+  testWidgets('Documents ZIP packs household files from the store', (
+    tester,
+  ) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -178,6 +183,180 @@ void main() {
     expect(shared, isNotNull);
     expect(shared, isNotEmpty);
     expect(find.text('Status: shared'), findsOneWidget);
+  });
+
+  Future<void> _confirmDeleteRemovesHouseholdFile(
+    WidgetTester tester,
+    FakeHouseholdFileApi api,
+  ) async {
+    await tester.ensureVisible(find.text('Delete household file'));
+    await tester.tap(find.text('Delete household file'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm delete'), findsOneWidget);
+    expect(api.remote, isNotEmpty);
+    await tester.tap(find.text('Confirm delete'));
+    await tester.pumpAndSettle();
+    expect(api.remote, isEmpty);
+  }
+
+  testWidgets('Primer delete asks confirm then removes the household file', (
+    tester,
+  ) async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final controller = PrimerProductoController(
+      repo: CimientosRepository(db),
+      calendarPush: ExternalCalendarPushService(
+        google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
+        apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
+      ),
+      documentStore: store,
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: PrimerProductoHome(controller: controller)),
+    );
+    await tester.tap(find.text('Add local PDF'));
+    await tester.pumpAndSettle();
+    expect(api.remote, isNotEmpty);
+    await _confirmDeleteRemovesHouseholdFile(tester, api);
+    expect(store.documentsFor(PetId('pet-pp')), isEmpty);
+  });
+
+  testWidgets('Salud delete asks confirm then removes the household file', (
+    tester,
+  ) async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final controller = SaludCompletaController(
+      repo: CimientosRepository(db),
+      documentStore: store,
+      roster: PetRoster(householdId: HouseholdId('h-sc'), maxActivePets: 4),
+      actor: ParticipantId('p-sc'),
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: SaludCompletaHome(controller: controller)),
+    );
+    await tester.ensureVisible(find.text('Open active pet'));
+    await tester.tap(find.text('Open active pet'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add health vault doc'));
+    await tester.tap(find.text('Add health vault doc'));
+    await tester.pumpAndSettle();
+    expect(api.remote, isNotEmpty);
+    await _confirmDeleteRemovesHouseholdFile(tester, api);
+    expect(find.textContaining('Health vault: 0'), findsOneWidget);
+  });
+
+  testWidgets('Incident delete asks confirm then removes the household file', (
+    tester,
+  ) async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final controller = IncidentsController(
+      repo: CimientosRepository(db),
+      roster: PetRoster(householdId: HouseholdId('h-inc'), maxActivePets: 4),
+      actor: ParticipantId('p-inc'),
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: IncidentsHome(controller: controller),
+      ),
+    );
+    await tester.ensureVisible(find.text('Open active pet'));
+    await tester.tap(find.text('Open active pet'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('More information'));
+    await tester.tap(find.text('More information'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Attach photo metadata'));
+    await tester.tap(find.text('Attach photo metadata'));
+    await tester.pumpAndSettle();
+    expect(api.remote, isNotEmpty);
+    await _confirmDeleteRemovesHouseholdFile(tester, api);
+    expect(controller.photoDocumentId, isNull);
+  });
+
+  testWidgets('Documents delete asks confirm then removes the household file', (
+    tester,
+  ) async {
+    final db = MuruDatabase.memory();
+    addTearDown(db.close);
+    final api = FakeHouseholdFileApi();
+    final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
+    final files = HouseholdFileMobileClient(
+      api: api,
+      store: store,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+    );
+    final primer = PrimerProductoController(
+      repo: CimientosRepository(db),
+      calendarPush: ExternalCalendarPushService(
+        google: InMemoryExternalCalendar(ExternalCalendarProvider.google),
+        apple: InMemoryExternalCalendar(ExternalCalendarProvider.apple),
+      ),
+      documentStore: store,
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await primer.addLocalDoc(sizeBytes: 20);
+    expect(api.remote, isNotEmpty);
+    final backup = DocumentBackupExportController(
+      documentStore: store,
+      actor: ParticipantId('p-pp'),
+      householdParticipants: [ParticipantId('p-pp')],
+      fileExists: (_) => false,
+      bytesForPath: (_) => const [],
+      share: (bytes, name) async => ShareOutcome.shared,
+      householdZip: HouseholdMobileZipExporter(files: files),
+      householdFiles: MobileHouseholdScreenFiles(files),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DocumentsBackupHome(controller: backup),
+      ),
+    );
+    await _confirmDeleteRemovesHouseholdFile(tester, api);
+    expect(store.allLocalDocuments(), isEmpty);
   });
 
   test('mobile production HEIC converter yields JPEG', () async {

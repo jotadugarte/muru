@@ -16,12 +16,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     required List<int> bytes,
     required LocalDocKind kind,
   }) async {
-    await client.add(
-      id: id,
-      petId: petId,
-      mimeType: mimeType,
-      bytes: bytes,
-    );
+    await client.add(id: id, petId: petId, mimeType: mimeType, bytes: bytes);
     return client.error;
   }
 
@@ -33,5 +28,12 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     required LocalDocKind kind,
   }) {
     return client.open(id);
+  }
+
+  @override
+  Future<String?> deleteDocument(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    await client.delete(id);
+    return client.error;
   }
 }

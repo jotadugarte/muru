@@ -7,7 +7,9 @@ import 'auth_gate.dart';
 import 'household_shell.dart';
 
 /// Parses invite/reset deep links from the browser URL. REQ-AUTH-003 / REQ-WEB-001
-({String? inviteToken, String? resetToken}) parseHouseholdWebLaunchUri(Uri uri) {
+({String? inviteToken, String? resetToken}) parseHouseholdWebLaunchUri(
+  Uri uri,
+) {
   final path = uri.path.toLowerCase();
   final token = uri.queryParameters['token'];
   if (token == null || token.isEmpty) {
@@ -78,25 +80,26 @@ class _HouseholdWebAppState extends State<HouseholdWebApp> {
       home: _binding
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : _session == null
-              ? AuthGate(
-                  auth: _boot.auth,
-                  invites: _boot.invites,
-                  initialInviteToken: widget.inviteToken,
-                  initialResetToken: widget.resetToken,
-                  onAuthenticated: _onAuthenticated,
-                )
-              : HouseholdShell(
-                  cimientos: _boot.cimientos,
-                  primer: _boot.primer,
-                  salud: _boot.salud,
-                  incidents: _boot.incidents,
-                  careTasks: _boot.careTasks,
-                  history: _boot.history,
-                  expenses: _boot.expenses,
-                  services: _boot.services,
-                  softGate: _boot.softGate,
-                  zip: _boot.zip,
-                ),
+          ? AuthGate(
+              auth: _boot.auth,
+              invites: _boot.invites,
+              initialInviteToken: widget.inviteToken,
+              initialResetToken: widget.resetToken,
+              onAuthenticated: _onAuthenticated,
+            )
+          : HouseholdShell(
+              cimientos: _boot.cimientos,
+              primer: _boot.primer,
+              salud: _boot.salud,
+              incidents: _boot.incidents,
+              careTasks: _boot.careTasks,
+              history: _boot.history,
+              expenses: _boot.expenses,
+              services: _boot.services,
+              softGate: _boot.softGate,
+              zip: _boot.zip,
+              files: _boot.webFiles,
+            ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_household_web/app_bootstrap.dart';
+import 'package:muru_household_web/household_web_documents_home.dart';
 import 'package:muru_household_web/household_web_files.dart';
 import 'package:muru_household_web/household_web_zip.dart';
 import 'package:muru_mobile/household_file_sync.dart';
@@ -12,29 +13,34 @@ import 'package:muru_mobile/salud_completa_flow.dart';
 
 /// REQ-WEB-001 / REQ-DOC-005 — household web screens use the household store
 void main() {
-  testWidgets('web Primer add uploads and open downloads without a browser copy',
-      (tester) async {
-    final api = FakeHouseholdFileApi();
-    final boot = HouseholdWebBootstrap(fileApi: api);
-    addTearDown(boot.db.close);
-    expect(boot.webFiles, isA<HouseholdWebFileClient>());
+  testWidgets(
+    'web Primer add uploads and open downloads without a browser copy',
+    (tester) async {
+      final api = FakeHouseholdFileApi();
+      final boot = HouseholdWebBootstrap(fileApi: api);
+      addTearDown(boot.db.close);
+      expect(boot.webFiles, isA<HouseholdWebFileClient>());
 
-    await tester.pumpWidget(
-      MaterialApp(home: PrimerProductoHome(controller: boot.primer)),
-    );
-    await tester.tap(find.text('Add local PDF'));
-    await tester.pumpAndSettle();
-    expect(api.remote, isNotEmpty);
-    expect(boot.webFiles.hasDurableCopy(DocumentId(api.remote.keys.first)), isFalse);
+      await tester.pumpWidget(
+        MaterialApp(home: PrimerProductoHome(controller: boot.primer)),
+      );
+      await tester.tap(find.text('Add local PDF'));
+      await tester.pumpAndSettle();
+      expect(api.remote, isNotEmpty);
+      expect(
+        boot.webFiles.hasDurableCopy(DocumentId(api.remote.keys.first)),
+        isFalse,
+      );
 
-    await tester.tap(find.text('Open household file'));
-    await tester.pumpAndSettle();
-    expect(boot.primer.openedBytes, isNotEmpty);
-    expect(
-      boot.webFiles.hasDurableCopy(DocumentId(api.remote.keys.first)),
-      isFalse,
-    );
-  });
+      await tester.tap(find.text('Open household file'));
+      await tester.pumpAndSettle();
+      expect(boot.primer.openedBytes, isNotEmpty);
+      expect(
+        boot.webFiles.hasDurableCopy(DocumentId(api.remote.keys.first)),
+        isFalse,
+      );
+    },
+  );
 
   test('web add without internet does not keep a browser copy', () async {
     final api = FakeHouseholdFileApi();
@@ -47,8 +53,9 @@ void main() {
     expect(boot.webFiles.error, isNotNull);
   });
 
-  testWidgets('web Salud health vault doc uploads to the household store',
-      (tester) async {
+  testWidgets('web Salud health vault doc uploads to the household store', (
+    tester,
+  ) async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);
@@ -64,8 +71,9 @@ void main() {
     expect(api.remote, isNotEmpty);
   });
 
-  testWidgets('web incident photo attach uploads to the household store',
-      (tester) async {
+  testWidgets('web incident photo attach uploads to the household store', (
+    tester,
+  ) async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);
@@ -89,8 +97,54 @@ void main() {
     expect(api.remote, isNotEmpty);
   });
 
-  testWidgets('web Documents ZIP packs household files with internet',
-      (tester) async {
+  testWidgets(
+    'web Primer delete asks confirm then removes the household file',
+    (tester) async {
+      final api = FakeHouseholdFileApi();
+      final boot = HouseholdWebBootstrap(fileApi: api);
+      addTearDown(boot.db.close);
+      await tester.pumpWidget(
+        MaterialApp(home: PrimerProductoHome(controller: boot.primer)),
+      );
+      await tester.tap(find.text('Add local PDF'));
+      await tester.pumpAndSettle();
+      expect(api.remote, isNotEmpty);
+      await tester.tap(find.text('Delete household file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm delete'), findsOneWidget);
+      expect(api.remote, isNotEmpty);
+      await tester.tap(find.text('Confirm delete'));
+      await tester.pumpAndSettle();
+      expect(api.remote, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'web Documents delete asks confirm then removes the household file',
+    (tester) async {
+      final api = FakeHouseholdFileApi();
+      final boot = HouseholdWebBootstrap(fileApi: api);
+      addTearDown(boot.db.close);
+      await boot.primer.addLocalDoc(sizeBytes: 20);
+      expect(api.remote, isNotEmpty);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HouseholdWebDocumentsHome(zip: boot.zip, files: boot.webFiles),
+        ),
+      );
+      await tester.tap(find.text('Delete household file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm delete'), findsOneWidget);
+      expect(api.remote, isNotEmpty);
+      await tester.tap(find.text('Confirm delete'));
+      await tester.pumpAndSettle();
+      expect(api.remote, isEmpty);
+    },
+  );
+
+  testWidgets('web Documents ZIP packs household files with internet', (
+    tester,
+  ) async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);
