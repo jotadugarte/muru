@@ -56,12 +56,7 @@ class PasswordResetRecord {
 }
 
 class PetRecord {
-  PetRecord({
-    required this.id,
-    required this.householdId,
-    required this.species,
-    required this.name,
-  });
+  PetRecord({required this.id, required this.householdId, required this.species, required this.name});
   final PetId id;
   final HouseholdId householdId;
   final SpeciesCode species;
@@ -94,9 +89,7 @@ class CimientosRepository {
     await db.transaction(() async {
       final existingUser = await getUser(userId);
       if (existingUser == null) {
-        await db
-            .into(db.users)
-            .insert(
+        await db.into(db.users).insert(
               UsersCompanion.insert(
                 id: userId.value,
                 email: email.normalized,
@@ -105,28 +98,22 @@ class CimientosRepository {
               ),
             );
       } else {
-        await (db.update(
-          db.users,
-        )..where((t) => t.id.equals(userId.value))).write(
-          UsersCompanion(
-            email: Value(email.normalized),
-            passwordHash: Value(passwordHash.value),
-            writtenAt: Value(now),
-          ),
-        );
+        await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
+              UsersCompanion(
+                email: Value(email.normalized),
+                passwordHash: Value(passwordHash.value),
+                writtenAt: Value(now),
+              ),
+            );
       }
-      await db
-          .into(db.households)
-          .insert(
+      await db.into(db.households).insert(
             HouseholdsCompanion.insert(
               id: householdId.value,
               ownerUserId: userId.value,
               writtenAt: now,
             ),
           );
-      await db
-          .into(db.participantes)
-          .insert(
+      await db.into(db.participantes).insert(
             ParticipantesCompanion.insert(
               id: participantId.value,
               householdId: householdId.value,
@@ -136,18 +123,14 @@ class CimientosRepository {
             ),
           );
     });
-    final record = HouseholdRecord(
-      householdId: householdId,
-      ownerUserId: userId,
-    );
+    final record = HouseholdRecord(householdId: householdId, ownerUserId: userId);
     assert(record.ownerUserId == userId, 'post: owner set');
     return record;
   }
 
   Future<HouseholdRecord?> getHousehold(HouseholdId id) async {
-    final row = await (db.select(
-      db.households,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row = await (db.select(db.households)..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
     if (row == null) return null;
     return HouseholdRecord(
       householdId: HouseholdId(row.id),
@@ -164,9 +147,7 @@ class CimientosRepository {
     assert(ownerUserId.value.isNotEmpty, 'pre: ownerUserId');
     final existing = await getHousehold(householdId);
     if (existing == null) {
-      await db
-          .into(db.households)
-          .insert(
+      await db.into(db.households).insert(
             HouseholdsCompanion.insert(
               id: householdId.value,
               ownerUserId: ownerUserId.value,
@@ -178,9 +159,7 @@ class CimientosRepository {
   }
 
   Future<UserRecord?> getUser(UserId id) async {
-    final row = await (db.select(
-      db.users,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row = await (db.select(db.users)..where((t) => t.id.equals(id.value))).getSingleOrNull();
     if (row == null) return null;
     return _userFromRow(row);
   }
@@ -198,9 +177,9 @@ class CimientosRepository {
   }
 
   Future<UserRecord?> findUserByEmail(EmailAddress email) async {
-    final row = await (db.select(
-      db.users,
-    )..where((t) => t.email.equals(email.normalized))).getSingleOrNull();
+    final row = await (db.select(db.users)
+          ..where((t) => t.email.equals(email.normalized)))
+        .getSingleOrNull();
     if (row == null) return null;
     return _userFromRow(row);
   }
@@ -219,9 +198,7 @@ class CimientosRepository {
     }
     final existing = await getUser(userId);
     if (existing == null) {
-      await db
-          .into(db.users)
-          .insert(
+      await db.into(db.users).insert(
             UsersCompanion.insert(
               id: userId.value,
               email: email.normalized,
@@ -230,15 +207,13 @@ class CimientosRepository {
             ),
           );
     } else {
-      await (db.update(
-        db.users,
-      )..where((t) => t.id.equals(userId.value))).write(
-        UsersCompanion(
-          email: Value(email.normalized),
-          passwordHash: Value(passwordHash.value),
-          writtenAt: Value(now),
-        ),
-      );
+      await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
+            UsersCompanion(
+              email: Value(email.normalized),
+              passwordHash: Value(passwordHash.value),
+              writtenAt: Value(now),
+            ),
+          );
     }
     assert(
       (await getUser(userId))?.passwordHash == passwordHash,
@@ -253,11 +228,11 @@ class CimientosRepository {
     assert(userId.value.isNotEmpty, 'pre: userId');
     assert(passwordHash.value.isNotEmpty, 'pre: passwordHash');
     await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
-      UsersCompanion(
-        passwordHash: Value(passwordHash.value),
-        writtenAt: Value(DateTime.now().toUtc()),
-      ),
-    );
+          UsersCompanion(
+            passwordHash: Value(passwordHash.value),
+            writtenAt: Value(DateTime.now().toUtc()),
+          ),
+        );
     assert(
       (await getUser(userId))?.passwordHash == passwordHash,
       'post: passwordHash updated',
@@ -272,9 +247,7 @@ class CimientosRepository {
     assert(token.value.isNotEmpty, 'pre: reset token');
     assert(userId.value.isNotEmpty, 'pre: userId');
     final now = DateTime.now().toUtc();
-    await db
-        .into(db.passwordResetRows)
-        .insertOnConflictUpdate(
+    await db.into(db.passwordResetRows).insertOnConflictUpdate(
           PasswordResetRowsCompanion.insert(
             token: token.value,
             userId: userId.value,
@@ -282,9 +255,9 @@ class CimientosRepository {
             writtenAt: now,
           ),
         );
-    final saved = await (db.select(
-      db.passwordResetRows,
-    )..where((t) => t.token.equals(token.value))).getSingleOrNull();
+    final saved = await (db.select(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .getSingleOrNull();
     assert(saved != null, 'post: reset token saved');
   }
 
@@ -293,16 +266,16 @@ class CimientosRepository {
     PasswordResetToken token,
   ) async {
     assert(token.value.isNotEmpty, 'pre: reset token');
-    final row = await (db.select(
-      db.passwordResetRows,
-    )..where((t) => t.token.equals(token.value))).getSingleOrNull();
+    final row = await (db.select(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .getSingleOrNull();
     if (row == null) return null;
-    await (db.delete(
-      db.passwordResetRows,
-    )..where((t) => t.token.equals(token.value))).go();
-    final gone = await (db.select(
-      db.passwordResetRows,
-    )..where((t) => t.token.equals(token.value))).getSingleOrNull();
+    await (db.delete(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .go();
+    final gone = await (db.select(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .getSingleOrNull();
     assert(gone == null, 'post: reset token consumed');
     if (row.expiresAt.isBefore(DateTime.now().toUtc())) return null;
     return PasswordResetRecord(
@@ -318,9 +291,7 @@ class CimientosRepository {
     required String name,
   }) async {
     assert(name.isNotEmpty, 'pre: pet name');
-    await db
-        .into(db.pets)
-        .insert(
+    await db.into(db.pets).insert(
           PetsCompanion.insert(
             id: petId.value,
             householdId: householdId.value,
@@ -331,10 +302,7 @@ class CimientosRepository {
         );
   }
 
-  Future<void> upsertPetProfile(
-    PetProfile pet, {
-    required DateTime writtenAt,
-  }) async {
+  Future<void> upsertPetProfile(PetProfile pet, {required DateTime writtenAt}) async {
     assert(pet.name.isNotEmpty, 'pre: name');
     final at = writtenAt.toUtc();
     final row = PetsCompanion.insert(
@@ -355,9 +323,7 @@ class CimientosRepository {
       preferredWeightUnit: Value(pet.preferredWeightUnit.name),
       writtenAt: at,
     );
-    await db
-        .into(db.pets)
-        .insert(
+    await db.into(db.pets).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -367,9 +333,8 @@ class CimientosRepository {
   }
 
   Future<PetProfile?> getPetProfile(PetId id) async {
-    final row = await (db.select(
-      db.pets,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row =
+        await (db.select(db.pets)..where((t) => t.id.equals(id.value))).getSingleOrNull();
     if (row == null) return null;
     return PetProfile(
       id: PetId(row.id),
@@ -399,10 +364,16 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    await (db.update(db.pets)..where(
-          (t) => t.id.equals(id.value) & t.writtenAt.isSmallerOrEqualValue(at),
-        ))
-        .write(PetsCompanion(archived: Value(archived), writtenAt: Value(at)));
+    await (db.update(db.pets)
+          ..where(
+            (t) => t.id.equals(id.value) & t.writtenAt.isSmallerOrEqualValue(at),
+          ))
+        .write(
+      PetsCompanion(
+        archived: Value(archived),
+        writtenAt: Value(at),
+      ),
+    );
   }
 
   Future<void> saveFeedingSchedule(
@@ -418,9 +389,7 @@ class CimientosRepository {
       portionUnit: schedule.portion.unit,
       writtenAt: at,
     );
-    await db
-        .into(db.feedingScheduleRows)
-        .insert(
+    await db.into(db.feedingScheduleRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -430,19 +399,16 @@ class CimientosRepository {
   }
 
   Future<List<FeedingSchedule>> feedingSchedulesFor(PetId petId) async {
-    final rows = await (db.select(
-      db.feedingScheduleRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.feedingScheduleRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         FeedingSchedule(
           id: FeedingScheduleId(row.id),
           petId: PetId(row.petId),
           label: row.label,
-          portion: PortionAmount(
-            value: row.portionValue,
-            unit: row.portionUnit,
-          ),
+          portion: PortionAmount(value: row.portionValue, unit: row.portionUnit),
         ),
     ];
   }
@@ -465,9 +431,7 @@ class CimientosRepository {
       at: log.at.toUtc(),
       writtenAt: at,
     );
-    await db
-        .into(db.feedingLogRows)
-        .insert(
+    await db.into(db.feedingLogRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -477,17 +441,15 @@ class CimientosRepository {
   }
 
   Future<List<FeedingLog>> feedingLogsFor(FeedingScheduleId scheduleId) async {
-    final rows = await (db.select(
-      db.feedingLogRows,
-    )..where((t) => t.scheduleId.equals(scheduleId.value))).get();
+    final rows = await (db.select(db.feedingLogRows)
+          ..where((t) => t.scheduleId.equals(scheduleId.value)))
+        .get();
     return [
       for (final row in rows)
         FeedingLog(
           scheduleId: FeedingScheduleId(row.scheduleId),
           petId: PetId(row.petId),
-          outcome: FeedingOutcome.values.firstWhere(
-            (e) => e.name == row.outcome,
-          ),
+          outcome: FeedingOutcome.values.firstWhere((e) => e.name == row.outcome),
           completedBy: ParticipantId(row.completedBy),
           at: row.at.toUtc(),
           note: row.note,
@@ -495,11 +457,12 @@ class CimientosRepository {
     ];
   }
 
-  Future<List<({String id, FeedingLog log, DateTime writtenAt})>>
-  feedingLogsForPet(PetId petId) async {
-    final rows = await (db.select(
-      db.feedingLogRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({String id, FeedingLog log, DateTime writtenAt})>> feedingLogsForPet(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.feedingLogRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -507,9 +470,7 @@ class CimientosRepository {
           log: FeedingLog(
             scheduleId: FeedingScheduleId(row.scheduleId),
             petId: PetId(row.petId),
-            outcome: FeedingOutcome.values.firstWhere(
-              (e) => e.name == row.outcome,
-            ),
+            outcome: FeedingOutcome.values.firstWhere((e) => e.name == row.outcome),
             completedBy: ParticipantId(row.completedBy),
             at: row.at.toUtc(),
             note: row.note,
@@ -520,17 +481,17 @@ class CimientosRepository {
   }
 
   Future<DateTime?> petWrittenAt(PetId id) async {
-    final row = await (db.select(
-      db.pets,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row =
+        await (db.select(db.pets)..where((t) => t.id.equals(id.value))).getSingleOrNull();
     return row?.writtenAt.toUtc();
   }
 
-  Future<List<({FeedingSchedule schedule, DateTime writtenAt})>>
-  feedingSchedulesWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.feedingScheduleRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({FeedingSchedule schedule, DateTime writtenAt})>> feedingSchedulesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.feedingScheduleRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -538,43 +499,48 @@ class CimientosRepository {
             id: FeedingScheduleId(row.id),
             petId: PetId(row.petId),
             label: row.label,
-            portion: PortionAmount(
-              value: row.portionValue,
-              unit: row.portionUnit,
-            ),
+            portion: PortionAmount(value: row.portionValue, unit: row.portionUnit),
           ),
           writtenAt: row.writtenAt.toUtc(),
         ),
     ];
   }
 
-  Future<List<({ActiveMedication med, DateTime writtenAt})>>
-  medicationsWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.medications,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({ActiveMedication med, DateTime writtenAt})>> medicationsWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.medications)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
-        (med: _medFromRow(row), writtenAt: row.writtenAt.toUtc()),
+        (
+          med: _medFromRow(row),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
     ];
   }
 
-  Future<List<({VaccineRecord vaccine, DateTime writtenAt})>>
-  vaccinesWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.vaccines,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({VaccineRecord vaccine, DateTime writtenAt})>> vaccinesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows =
+        await (db.select(db.vaccines)..where((t) => t.petId.equals(petId.value))).get();
     return [
       for (final row in rows)
-        (vaccine: _vaccineFromRow(row), writtenAt: row.writtenAt.toUtc()),
+        (
+          vaccine: _vaccineFromRow(row),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
     ];
   }
 
-  Future<List<({LocalDocument doc, DateTime writtenAt})>>
-  documentsWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.localDocumentRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({LocalDocument doc, DateTime writtenAt})>> documentsWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.localDocumentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -591,11 +557,12 @@ class CimientosRepository {
     ];
   }
 
-  Future<List<({CalendarEvent event, DateTime writtenAt})>>
-  calendarEventsWithWrittenAt(HouseholdId householdId) async {
-    final rows = await (db.select(
-      db.calendarEventRows,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+  Future<List<({CalendarEvent event, DateTime writtenAt})>> calendarEventsWithWrittenAt(
+    HouseholdId householdId,
+  ) async {
+    final rows = await (db.select(db.calendarEventRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -606,9 +573,7 @@ class CimientosRepository {
             kind: EventKind.values.firstWhere((e) => e.name == row.kind),
             title: row.title,
             startsAt: row.startsAt.toUtc(),
-            status: CalendarEventStatus.values.firstWhere(
-              (e) => e.name == row.status,
-            ),
+            status: CalendarEventStatus.values.firstWhere((e) => e.name == row.status),
             linkedMedicationId: row.linkedMedicationId == null
                 ? null
                 : MedicationId(row.linkedMedicationId!),
@@ -642,18 +607,16 @@ class CimientosRepository {
       externalAppleId: Value(event.externalAppleId),
       writtenAt: at,
     );
-    await db
-        .into(db.calendarEventRows)
-        .insert(
+    await db.into(db.calendarEventRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
-    final stored = await (db.select(
-      db.calendarEventRows,
-    )..where((t) => t.id.equals(event.id.value))).getSingleOrNull();
+    final stored = await (db.select(db.calendarEventRows)
+          ..where((t) => t.id.equals(event.id.value)))
+        .getSingleOrNull();
     // LWW win stores `at`; a rejected older write leaves a newer `writtenAt`.
     final applied = stored != null && !stored.writtenAt.isAfter(at);
     final planId = event.linkedTreatmentPlanId;
@@ -662,12 +625,10 @@ class CimientosRepository {
     }
   }
 
-  Future<List<CalendarEvent>> calendarEventsForHousehold(
-    HouseholdId householdId,
-  ) async {
-    final rows = await (db.select(
-      db.calendarEventRows,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+  Future<List<CalendarEvent>> calendarEventsForHousehold(HouseholdId householdId) async {
+    final rows = await (db.select(db.calendarEventRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     return [
       for (final row in rows)
         CalendarEvent(
@@ -677,9 +638,7 @@ class CimientosRepository {
           kind: EventKind.values.firstWhere((e) => e.name == row.kind),
           title: row.title,
           startsAt: row.startsAt.toUtc(),
-          status: CalendarEventStatus.values.firstWhere(
-            (e) => e.name == row.status,
-          ),
+          status: CalendarEventStatus.values.firstWhere((e) => e.name == row.status),
           linkedMedicationId: row.linkedMedicationId == null
               ? null
               : MedicationId(row.linkedMedicationId!),
@@ -708,9 +667,7 @@ class CimientosRepository {
       note: Value(med.note),
       writtenAt: at,
     );
-    await db
-        .into(db.medications)
-        .insert(
+    await db.into(db.medications).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -720,13 +677,19 @@ class CimientosRepository {
   }
 
   Future<List<ActiveMedication>> medicationsFor(PetId petId) async {
-    final rows = await (db.select(
-      db.medications,
-    )..where((t) => t.petId.equals(petId.value))).get();
-    return [for (final row in rows) _medFromRow(row)];
+    final rows = await (db.select(db.medications)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
+    return [
+      for (final row in rows)
+        _medFromRow(row),
+    ];
   }
 
-  Future<void> saveVaccine(VaccineRecord vaccine, {DateTime? writtenAt}) async {
+  Future<void> saveVaccine(
+    VaccineRecord vaccine, {
+    DateTime? writtenAt,
+  }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
     final row = VaccinesCompanion.insert(
       id: vaccine.id.value,
@@ -737,9 +700,7 @@ class CimientosRepository {
       appliedAt: Value(vaccine.appliedAt?.toUtc()),
       writtenAt: at,
     );
-    await db
-        .into(db.vaccines)
-        .insert(
+    await db.into(db.vaccines).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -749,10 +710,12 @@ class CimientosRepository {
   }
 
   Future<List<VaccineRecord>> vaccinesFor(PetId petId) async {
-    final rows = await (db.select(
-      db.vaccines,
-    )..where((t) => t.petId.equals(petId.value))).get();
-    return [for (final row in rows) _vaccineFromRow(row)];
+    final rows =
+        await (db.select(db.vaccines)..where((t) => t.petId.equals(petId.value))).get();
+    return [
+      for (final row in rows)
+        _vaccineFromRow(row),
+    ];
   }
 
   Future<void> saveLocalDocumentMeta(
@@ -769,9 +732,7 @@ class CimientosRepository {
       kind: doc.kind.name,
       writtenAt: at,
     );
-    await db
-        .into(db.localDocumentRows)
-        .insert(
+    await db.into(db.localDocumentRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -783,21 +744,21 @@ class CimientosRepository {
   /// REQ-DOC-005 / OS-7 — confirmed delete removes metadata household-wide
   Future<void> deleteLocalDocumentMeta(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
-    await (db.delete(
-      db.localDocumentRows,
-    )..where((t) => t.id.equals(id.value))).go();
+    await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
+        .go();
     assert(
-      (await (db.select(
-        db.localDocumentRows,
-      )..where((t) => t.id.equals(id.value))).get()).isEmpty,
+      (await (db.select(db.localDocumentRows)
+                ..where((t) => t.id.equals(id.value)))
+              .get())
+          .isEmpty,
       'post: meta deleted',
     );
   }
 
   Future<List<LocalDocument>> documentsFor(PetId petId) async {
-    final rows = await (db.select(
-      db.localDocumentRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.localDocumentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         LocalDocument(
@@ -812,9 +773,9 @@ class CimientosRepository {
   }
 
   Future<List<PetRecord>> petsFor(HouseholdId householdId) async {
-    final rows = await (db.select(
-      db.pets,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+    final rows = await (db.select(db.pets)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     return [
       for (final row in rows)
         PetRecord(
@@ -827,9 +788,7 @@ class CimientosRepository {
   }
 
   Future<void> saveInvite(Invite invite) async {
-    await db
-        .into(db.inviteRows)
-        .insert(
+    await db.into(db.inviteRows).insert(
           InviteRowsCompanion.insert(
             id: invite.id.value,
             householdId: invite.householdId.value,
@@ -840,9 +799,8 @@ class CimientosRepository {
   }
 
   Future<Invite?> findInviteByCode(InviteCode code) async {
-    final row = await (db.select(
-      db.inviteRows,
-    )..where((t) => t.code.equals(code.value))).getSingleOrNull();
+    final row = await (db.select(db.inviteRows)..where((t) => t.code.equals(code.value)))
+        .getSingleOrNull();
     if (row == null) return null;
     return Invite(
       id: InviteId(row.id),
@@ -857,9 +815,7 @@ class CimientosRepository {
     await db.transaction(() async {
       await db.delete(db.planCatalogCache).go();
       for (final t in tiers) {
-        await db
-            .into(db.planCatalogCache)
-            .insert(
+        await db.into(db.planCatalogCache).insert(
               PlanCatalogCacheCompanion.insert(
                 tier: t.tier.name,
                 maxSeats: t.maxSeats,
@@ -897,7 +853,9 @@ class CimientosRepository {
     if (raw.trim().isEmpty) return const {};
     final decoded = jsonDecode(raw);
     if (decoded is! Map) return const {};
-    return {for (final e in decoded.entries) '${e.key}': e.value == true};
+    return {
+      for (final e in decoded.entries) '${e.key}': e.value == true,
+    };
   }
 
   /// Household per-file max from cached catalog. REQ-DOC-007
@@ -928,9 +886,7 @@ class CimientosRepository {
     final now = DateTime.now().toUtc();
     final existingUser = await getUser(userId);
     if (existingUser == null) {
-      await db
-          .into(db.users)
-          .insert(
+      await db.into(db.users).insert(
             UsersCompanion.insert(
               id: userId.value,
               email: email.normalized,
@@ -938,9 +894,7 @@ class CimientosRepository {
             ),
           );
     }
-    await db
-        .into(db.participantes)
-        .insert(
+    await db.into(db.participantes).insert(
           ParticipantesCompanion.insert(
             id: participantId.value,
             householdId: householdId.value,
@@ -952,31 +906,25 @@ class CimientosRepository {
   }
 
   Future<HouseholdId?> householdForUser(UserId userId) async {
-    final row = await (db.select(
-      db.participantes,
-    )..where((t) => t.userId.equals(userId.value))).getSingleOrNull();
+    final row = await (db.select(db.participantes)
+          ..where((t) => t.userId.equals(userId.value)))
+        .getSingleOrNull();
     if (row == null) return null;
     return HouseholdId(row.householdId);
   }
 
   Future<int> memberCount(HouseholdId householdId) async {
-    final rows = await (db.select(
-      db.participantes,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+    final rows = await (db.select(db.participantes)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     return rows.length;
   }
 
-  Future<MemberRole?> roleInHousehold(
-    UserId userId,
-    HouseholdId householdId,
-  ) async {
-    final row =
-        await (db.select(db.participantes)..where(
-              (t) =>
-                  t.userId.equals(userId.value) &
-                  t.householdId.equals(householdId.value),
-            ))
-            .getSingleOrNull();
+  Future<MemberRole?> roleInHousehold(UserId userId, HouseholdId householdId) async {
+    final row = await (db.select(db.participantes)
+          ..where((t) =>
+              t.userId.equals(userId.value) & t.householdId.equals(householdId.value)))
+        .getSingleOrNull();
     if (row == null) return null;
     return MemberRole.values.firstWhere((r) => r.name == row.role);
   }
@@ -1008,9 +956,7 @@ class CimientosRepository {
   }
 
   Future<void> deleteInvite(InviteCode code) async {
-    await (db.delete(
-      db.inviteRows,
-    )..where((t) => t.code.equals(code.value))).go();
+    await (db.delete(db.inviteRows)..where((t) => t.code.equals(code.value))).go();
   }
 
   Future<void> upsertPet({
@@ -1029,9 +975,7 @@ class CimientosRepository {
       name: name,
       writtenAt: at,
     );
-    await db
-        .into(db.pets)
-        .insert(
+    await db.into(db.pets).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1156,9 +1100,7 @@ class CimientosRepository {
       FeedingLog(
         scheduleId: FeedingScheduleId(payload['scheduleId']! as String),
         petId: PetId(payload['petId']! as String),
-        outcome: FeedingOutcome.values.firstWhere(
-          (e) => e.name == payload['outcome'],
-        ),
+        outcome: FeedingOutcome.values.firstWhere((e) => e.name == payload['outcome']),
         completedBy: ParticipantId(payload['completedBy']! as String),
         at: DateTime.parse(payload['at']! as String),
         note: payload['note'] as String?,
@@ -1177,15 +1119,11 @@ class CimientosRepository {
       CalendarEvent(
         id: CalendarEventId(entityId),
         householdId: HouseholdId(payload['householdId']! as String),
-        petId: payload['petId'] == null
-            ? null
-            : PetId(payload['petId']! as String),
+        petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
         kind: EventKind.values.firstWhere((e) => e.name == payload['kind']),
         title: payload['title']! as String,
         startsAt: DateTime.parse(payload['startsAt']! as String),
-        status: CalendarEventStatus.values.firstWhere(
-          (e) => e.name == payload['status'],
-        ),
+        status: CalendarEventStatus.values.firstWhere((e) => e.name == payload['status']),
         linkedMedicationId: payload['linkedMedicationId'] == null
             ? null
             : MedicationId(payload['linkedMedicationId']! as String),
@@ -1258,9 +1196,7 @@ class CimientosRepository {
       LocalDocument(
         id: DocumentId(entityId),
         petId: PetId(payload['petId']! as String),
-        mimeType: MimeType.values.firstWhere(
-          (e) => e.name == payload['mimeType'],
-        ),
+        mimeType: MimeType.values.firstWhere((e) => e.name == payload['mimeType']),
         path: FilePath(payload['path']! as String),
         size: StorageBytes(payload['sizeBytes']! as int),
         kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
@@ -1309,9 +1245,7 @@ class CimientosRepository {
       recordedAt: entry.recordedAt.toUtc(),
       writtenAt: at,
     );
-    await db
-        .into(db.weightEntryRows)
-        .insert(
+    await db.into(db.weightEntryRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1321,9 +1255,9 @@ class CimientosRepository {
   }
 
   Future<List<WeightEntry>> weightEntriesFor(PetId petId) async {
-    final rows = await (db.select(
-      db.weightEntryRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.weightEntryRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         WeightEntry(
@@ -1338,11 +1272,12 @@ class CimientosRepository {
     ];
   }
 
-  Future<List<({WeightEntry entry, DateTime writtenAt})>>
-  weightEntriesWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.weightEntryRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({WeightEntry entry, DateTime writtenAt})>> weightEntriesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.weightEntryRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -1360,10 +1295,7 @@ class CimientosRepository {
     ];
   }
 
-  Future<void> saveClinicalNote(
-    ClinicalNote note, {
-    DateTime? writtenAt,
-  }) async {
+  Future<void> saveClinicalNote(ClinicalNote note, {DateTime? writtenAt}) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
     final row = ClinicalNoteRowsCompanion.insert(
       id: note.id.value,
@@ -1377,9 +1309,7 @@ class CimientosRepository {
       linkedLabResultId: Value(note.linkedLabResultId?.value),
       writtenAt: at,
     );
-    await db
-        .into(db.clinicalNoteRows)
-        .insert(
+    await db.into(db.clinicalNoteRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1389,17 +1319,18 @@ class CimientosRepository {
   }
 
   Future<List<ClinicalNote>> clinicalNotesFor(PetId petId) async {
-    final rows = await (db.select(
-      db.clinicalNoteRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.clinicalNoteRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [for (final row in rows) _clinicalFromRow(row)];
   }
 
-  Future<List<({ClinicalNote note, DateTime writtenAt})>>
-  clinicalNotesWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.clinicalNoteRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({ClinicalNote note, DateTime writtenAt})>> clinicalNotesWithWrittenAt(
+    PetId petId,
+  ) async {
+    final rows = await (db.select(db.clinicalNoteRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (note: _clinicalFromRow(row), writtenAt: row.writtenAt.toUtc()),
@@ -1415,9 +1346,8 @@ class CimientosRepository {
       title: row.title,
       body: row.body,
       recordedAt: row.recordedAt.toUtc(),
-      linkedEventId: row.linkedEventId == null
-          ? null
-          : CalendarEventId(row.linkedEventId!),
+      linkedEventId:
+          row.linkedEventId == null ? null : CalendarEventId(row.linkedEventId!),
       linkedLabResultId: row.linkedLabResultId == null
           ? null
           : LabResultId(row.linkedLabResultId!),
@@ -1445,9 +1375,7 @@ class CimientosRepository {
       attachmentId: Value(lab.attachmentId?.value),
       writtenAt: at,
     );
-    await db
-        .into(db.labResultRows)
-        .insert(
+    await db.into(db.labResultRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1457,18 +1385,18 @@ class CimientosRepository {
   }
 
   Future<List<LabResult>> labResultsFor(PetId petId) async {
-    final rows = await (db.select(
-      db.labResultRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.labResultRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [for (final row in rows) _labFromRow(row)];
   }
 
   Future<List<({LabResult lab, DateTime writtenAt})>> labResultsWithWrittenAt(
     PetId petId,
   ) async {
-    final rows = await (db.select(
-      db.labResultRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.labResultRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (lab: _labFromRow(row), writtenAt: row.writtenAt.toUtc()),
@@ -1496,9 +1424,8 @@ class CimientosRepository {
       recordedAt: row.recordedAt.toUtc(),
       clinic: row.clinic,
       analytes: analytes,
-      attachmentId: row.attachmentId == null
-          ? null
-          : DocumentId(row.attachmentId!),
+      attachmentId:
+          row.attachmentId == null ? null : DocumentId(row.attachmentId!),
     );
   }
 
@@ -1508,9 +1435,9 @@ class CimientosRepository {
     DateTime? writtenAt,
   }) async {
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final existing = await (db.select(
-      db.treatmentPlanRows,
-    )..where((t) => t.id.equals(plan.id.value))).getSingleOrNull();
+    final existing = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.id.equals(plan.id.value)))
+        .getSingleOrNull();
     final linked = <CalendarEventId>{
       if (linkedEventIds != null)
         ...linkedEventIds
@@ -1530,9 +1457,7 @@ class CimientosRepository {
       linkedEventIdsJson: Value(linksJson),
       writtenAt: at,
     );
-    await db
-        .into(db.treatmentPlanRows)
-        .insert(
+    await db.into(db.treatmentPlanRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1546,16 +1471,16 @@ class CimientosRepository {
     required TreatmentPlanId planId,
     required CalendarEventId eventId,
   }) async {
-    final existing = await (db.select(
-      db.treatmentPlanRows,
-    )..where((t) => t.id.equals(planId.value))).getSingleOrNull();
+    final existing = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.id.equals(planId.value)))
+        .getSingleOrNull();
     if (existing == null) return;
     final linked = _linkedEventsFromJson(existing.linkedEventIdsJson);
     if (linked.contains(eventId)) return;
     linked.add(eventId);
-    await (db.update(
-      db.treatmentPlanRows,
-    )..where((t) => t.id.equals(planId.value))).write(
+    await (db.update(db.treatmentPlanRows)
+          ..where((t) => t.id.equals(planId.value)))
+        .write(
       TreatmentPlanRowsCompanion(
         linkedEventIdsJson: Value(
           jsonEncode([for (final e in linked) e.value]),
@@ -1567,32 +1492,24 @@ class CimientosRepository {
   Future<Set<CalendarEventId>> _calendarEventIdsForPlan(
     TreatmentPlanId planId,
   ) async {
-    final rows = await (db.select(
-      db.calendarEventRows,
-    )..where((t) => t.linkedTreatmentPlanId.equals(planId.value))).get();
+    final rows = await (db.select(db.calendarEventRows)
+          ..where((t) => t.linkedTreatmentPlanId.equals(planId.value)))
+        .get();
     return {for (final row in rows) CalendarEventId(row.id)};
   }
 
   Future<List<TreatmentPlanRecord>> treatmentPlansFor(PetId petId) async {
-    final rows = await (db.select(
-      db.treatmentPlanRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [for (final row in rows) _planFromRow(row)];
   }
 
-  Future<
-    List<
-      ({
-        TreatmentPlanRecord plan,
-        Set<CalendarEventId> linked,
-        DateTime writtenAt,
-      })
-    >
-  >
-  treatmentPlansWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.treatmentPlanRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+  Future<List<({TreatmentPlanRecord plan, Set<CalendarEventId> linked, DateTime writtenAt})>>
+      treatmentPlansWithWrittenAt(PetId petId) async {
+    final rows = await (db.select(db.treatmentPlanRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -1611,9 +1528,7 @@ class CimientosRepository {
       instructions: row.instructions,
       startsAt: row.startsAt.toUtc(),
       endsAt: row.endsAt?.toUtc(),
-      status: TreatmentPlanStatus.values.firstWhere(
-        (e) => e.name == row.status,
-      ),
+      status: TreatmentPlanStatus.values.firstWhere((e) => e.name == row.status),
     );
   }
 
@@ -1747,9 +1662,7 @@ class CimientosRepository {
       clinicalNoteId: Value(incident.clinicalNoteId?.value),
       writtenAt: at,
     );
-    await db
-        .into(db.incidentRows)
-        .insert(
+    await db.into(db.incidentRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1760,24 +1673,24 @@ class CimientosRepository {
   }
 
   Future<Incident?> getIncident(IncidentId id) async {
-    final row = await (db.select(
-      db.incidentRows,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row = await (db.select(db.incidentRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
     return row == null ? null : _incidentFromRow(row);
   }
 
   Future<List<Incident>> incidentsFor(PetId petId) async {
-    final rows = await (db.select(
-      db.incidentRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.incidentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [for (final row in rows) _incidentFromRow(row)];
   }
 
   Future<List<({Incident incident, DateTime writtenAt})>>
-  incidentsWithWrittenAt(PetId petId) async {
-    final rows = await (db.select(
-      db.incidentRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+      incidentsWithWrittenAt(PetId petId) async {
+    final rows = await (db.select(db.incidentRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (incident: _incidentFromRow(row), writtenAt: row.writtenAt.toUtc()),
@@ -1795,17 +1708,14 @@ class CimientosRepository {
       note: (noteRaw == null || noteRaw.trim().isEmpty)
           ? null
           : IncidentNote(noteRaw),
-      severity: row.severity == null
-          ? null
-          : IncidentSeverity.fromWire(row.severity!),
+      severity:
+          row.severity == null ? null : IncidentSeverity.fromWire(row.severity!),
       durationMinutes: row.durationMinutes,
       durationText: row.durationText,
-      photoDocumentId: row.photoDocumentId == null
-          ? null
-          : DocumentId(row.photoDocumentId!),
-      clinicalNoteId: row.clinicalNoteId == null
-          ? null
-          : ClinicalNoteId(row.clinicalNoteId!),
+      photoDocumentId:
+          row.photoDocumentId == null ? null : DocumentId(row.photoDocumentId!),
+      clinicalNoteId:
+          row.clinicalNoteId == null ? null : ClinicalNoteId(row.clinicalNoteId!),
     );
   }
 
@@ -1854,9 +1764,7 @@ class CimientosRepository {
       scheduleHint: Value(task.scheduleHint?.value),
       writtenAt: at,
     );
-    await db
-        .into(db.careTaskRows)
-        .insert(
+    await db.into(db.careTaskRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1867,25 +1775,25 @@ class CimientosRepository {
   }
 
   Future<CareTask?> getCareTask(CareTaskId id) async {
-    final row = await (db.select(
-      db.careTaskRows,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row = await (db.select(db.careTaskRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
     return row == null ? null : _careTaskFromRow(row);
   }
 
   Future<List<CareTask>> careTasksFor(PetId petId) async {
-    final rows = await (db.select(
-      db.careTaskRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.careTaskRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [for (final row in rows) _careTaskFromRow(row)];
   }
 
   Future<List<({CareTask task, DateTime writtenAt})>> careTasksWithWrittenAt(
     PetId petId,
   ) async {
-    final rows = await (db.select(
-      db.careTaskRows,
-    )..where((t) => t.petId.equals(petId.value))).get();
+    final rows = await (db.select(db.careTaskRows)
+          ..where((t) => t.petId.equals(petId.value)))
+        .get();
     return [
       for (final row in rows)
         (task: _careTaskFromRow(row), writtenAt: row.writtenAt.toUtc()),
@@ -1919,9 +1827,7 @@ class CimientosRepository {
       note: Value(completion.note),
       writtenAt: at,
     );
-    await db
-        .into(db.careTaskCompletionRows)
-        .insert(
+    await db.into(db.careTaskCompletionRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -1929,9 +1835,8 @@ class CimientosRepository {
           ),
         );
     assert(
-      (await careTaskCompletionsFor(
-        completion.taskId,
-      )).any((c) => c.id.value == completion.id.value),
+      (await careTaskCompletionsFor(completion.taskId))
+          .any((c) => c.id.value == completion.id.value),
       'post: completion saved',
     );
   }
@@ -1939,14 +1844,14 @@ class CimientosRepository {
   Future<List<CareTaskCompletion>> careTaskCompletionsFor(
     CareTaskId taskId,
   ) async {
-    final rows = await (db.select(
-      db.careTaskCompletionRows,
-    )..where((t) => t.taskId.equals(taskId.value))).get();
+    final rows = await (db.select(db.careTaskCompletionRows)
+          ..where((t) => t.taskId.equals(taskId.value)))
+        .get();
     return [for (final row in rows) _careTaskCompletionFromRow(row)];
   }
 
   Future<List<({CareTaskCompletion completion, DateTime writtenAt})>>
-  careTaskCompletionsWithWrittenAt() async {
+      careTaskCompletionsWithWrittenAt() async {
     final rows = await db.select(db.careTaskCompletionRows).get();
     return [
       for (final row in rows)
@@ -2017,9 +1922,7 @@ class CimientosRepository {
       currency: setting.currency,
       writtenAt: at,
     );
-    await db
-        .into(db.householdCurrencyRows)
-        .insert(
+    await db.into(db.householdCurrencyRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -2035,9 +1938,9 @@ class CimientosRepository {
   Future<HouseholdCurrencySetting?> getHouseholdCurrency(
     HouseholdId householdId,
   ) async {
-    final row = await (db.select(
-      db.householdCurrencyRows,
-    )..where((t) => t.householdId.equals(householdId.value))).getSingleOrNull();
+    final row = await (db.select(db.householdCurrencyRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .getSingleOrNull();
     if (row == null) return null;
     return HouseholdCurrencySetting(
       householdId: HouseholdId(row.householdId),
@@ -2046,10 +1949,10 @@ class CimientosRepository {
   }
 
   Future<({HouseholdCurrencySetting setting, DateTime writtenAt})?>
-  householdCurrencyWithWrittenAt(HouseholdId householdId) async {
-    final row = await (db.select(
-      db.householdCurrencyRows,
-    )..where((t) => t.householdId.equals(householdId.value))).getSingleOrNull();
+      householdCurrencyWithWrittenAt(HouseholdId householdId) async {
+    final row = await (db.select(db.householdCurrencyRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .getSingleOrNull();
     if (row == null) return null;
     return (
       setting: HouseholdCurrencySetting(
@@ -2091,24 +1994,22 @@ class CimientosRepository {
         note: Value(expense.note),
         writtenAt: at,
       );
-      await db
-          .into(db.expenseRows)
-          .insert(
+      await db.into(db.expenseRows).insert(
             row,
             onConflict: DoUpdate(
               (_) => row,
               where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
             ),
           );
-      final stored = await (db.select(
-        db.expenseRows,
-      )..where((t) => t.id.equals(expense.id.value))).getSingleOrNull();
+      final stored = await (db.select(db.expenseRows)
+            ..where((t) => t.id.equals(expense.id.value)))
+          .getSingleOrNull();
       // LWW win stores `at`; rejected older write leaves newer writtenAt.
       final applied = stored != null && !stored.writtenAt.isAfter(at);
       if (!applied) return;
-      await (db.delete(
-        db.expenseShareRows,
-      )..where((t) => t.expenseId.equals(expense.id.value))).go();
+      await (db.delete(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(expense.id.value)))
+          .go();
       var i = 0;
       for (final share in expense.shares) {
         if (i >= 100) break;
@@ -2128,56 +2029,54 @@ class CimientosRepository {
 
   Future<void> deleteExpense(ExpenseId id) async {
     await db.transaction(() async {
-      await (db.delete(
-        db.expenseShareRows,
-      )..where((t) => t.expenseId.equals(id.value))).go();
-      await (db.delete(
-        db.expenseRows,
-      )..where((t) => t.id.equals(id.value))).go();
+      await (db.delete(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(id.value)))
+          .go();
+      await (db.delete(db.expenseRows)..where((t) => t.id.equals(id.value)))
+          .go();
     });
     assert(await getExpense(id) == null, 'post: expense deleted');
   }
 
   Future<Expense?> getExpense(ExpenseId id) async {
-    final row = await (db.select(
-      db.expenseRows,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row = await (db.select(db.expenseRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
     if (row == null) return null;
-    final shares = await (db.select(
-      db.expenseShareRows,
-    )..where((t) => t.expenseId.equals(id.value))).get();
+    final shares = await (db.select(db.expenseShareRows)
+          ..where((t) => t.expenseId.equals(id.value)))
+        .get();
     return _expenseFromRow(row, shares);
   }
 
   Future<List<Expense>> expensesForHousehold(HouseholdId householdId) async {
-    final rows = await (db.select(
-      db.expenseRows,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+    final rows = await (db.select(db.expenseRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     final result = <Expense>[];
     final limit = rows.length < 5000 ? rows.length : 5000;
     for (var i = 0; i < limit; i++) {
       final row = rows[i];
-      final shares = await (db.select(
-        db.expenseShareRows,
-      )..where((t) => t.expenseId.equals(row.id))).get();
+      final shares = await (db.select(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(row.id)))
+          .get();
       result.add(_expenseFromRow(row, shares));
     }
     return result;
   }
 
-  Future<List<({Expense expense, DateTime writtenAt})>> expensesWithWrittenAt(
-    HouseholdId householdId,
-  ) async {
-    final rows = await (db.select(
-      db.expenseRows,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+  Future<List<({Expense expense, DateTime writtenAt})>>
+      expensesWithWrittenAt(HouseholdId householdId) async {
+    final rows = await (db.select(db.expenseRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     final result = <({Expense expense, DateTime writtenAt})>[];
     final limit = rows.length < 5000 ? rows.length : 5000;
     for (var i = 0; i < limit; i++) {
       final row = rows[i];
-      final shares = await (db.select(
-        db.expenseShareRows,
-      )..where((t) => t.expenseId.equals(row.id))).get();
+      final shares = await (db.select(db.expenseShareRows)
+            ..where((t) => t.expenseId.equals(row.id)))
+          .get();
       result.add((
         expense: _expenseFromRow(row, shares),
         writtenAt: row.writtenAt.toUtc(),
@@ -2190,10 +2089,7 @@ class CimientosRepository {
     return Expense(
       id: ExpenseId(row.id),
       householdId: HouseholdId(row.householdId),
-      principal: MoneyAmount(
-        amount: row.principalAmount,
-        currency: row.currency,
-      ),
+      principal: MoneyAmount(amount: row.principalAmount, currency: row.currency),
       shares: [
         for (final s in shares)
           ExpenseShare(
@@ -2237,9 +2133,7 @@ class CimientosRepository {
         ),
         recordedBy: ParticipantId(payload['recordedBy']! as String),
         occurredAt: DateTime.parse(payload['occurredAt']! as String),
-        petId: payload['petId'] == null
-            ? null
-            : PetId(payload['petId']! as String),
+        petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
         note: payload['note'] as String?,
       ),
       writtenAt: writtenAt,
@@ -2263,9 +2157,7 @@ class CimientosRepository {
       bookingUrl: Value(contact.bookingUrl?.value),
       writtenAt: at,
     );
-    await db
-        .into(db.serviceContactRows)
-        .insert(
+    await db.into(db.serviceContactRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -2278,18 +2170,20 @@ class CimientosRepository {
     );
   }
 
-  Future<ExternalServiceContact?> getServiceContact(ServiceContactId id) async {
-    final row = await (db.select(
-      db.serviceContactRows,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+  Future<ExternalServiceContact?> getServiceContact(
+    ServiceContactId id,
+  ) async {
+    final row = await (db.select(db.serviceContactRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
     return row == null ? null : _serviceContactFromRow(row);
   }
 
   Future<List<({ExternalServiceContact contact, DateTime writtenAt})>>
-  serviceContactsWithWrittenAt(HouseholdId householdId) async {
-    final rows = await (db.select(
-      db.serviceContactRows,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+      serviceContactsWithWrittenAt(HouseholdId householdId) async {
+    final rows = await (db.select(db.serviceContactRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -2354,9 +2248,7 @@ class CimientosRepository {
       notes: Value(appointment.notes),
       writtenAt: at,
     );
-    await db
-        .into(db.serviceAppointmentRows)
-        .insert(
+    await db.into(db.serviceAppointmentRows).insert(
           row,
           onConflict: DoUpdate(
             (_) => row,
@@ -2372,17 +2264,17 @@ class CimientosRepository {
   Future<ServiceAppointment?> getServiceAppointment(
     ServiceAppointmentId id,
   ) async {
-    final row = await (db.select(
-      db.serviceAppointmentRows,
-    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row = await (db.select(db.serviceAppointmentRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
     return row == null ? null : _serviceAppointmentFromRow(row);
   }
 
   Future<List<({ServiceAppointment appointment, DateTime writtenAt})>>
-  serviceAppointmentsWithWrittenAt(HouseholdId householdId) async {
-    final rows = await (db.select(
-      db.serviceAppointmentRows,
-    )..where((t) => t.householdId.equals(householdId.value))).get();
+      serviceAppointmentsWithWrittenAt(HouseholdId householdId) async {
+    final rows = await (db.select(db.serviceAppointmentRows)
+          ..where((t) => t.householdId.equals(householdId.value)))
+        .get();
     return [
       for (final row in rows)
         (
@@ -2416,9 +2308,7 @@ class CimientosRepository {
         householdId: HouseholdId(payload['householdId']! as String),
         at: DateTime.parse(payload['at']! as String),
         recordedBy: ParticipantId(payload['recordedBy']! as String),
-        petId: payload['petId'] == null
-            ? null
-            : PetId(payload['petId']! as String),
+        petId: payload['petId'] == null ? null : PetId(payload['petId']! as String),
         notes: payload['notes'] as String?,
       ),
       writtenAt: writtenAt,
