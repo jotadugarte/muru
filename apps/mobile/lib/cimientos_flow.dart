@@ -66,6 +66,7 @@ class CimientosFlowController {
       userId: userId,
       email: EmailAddress('${userId.value}@muru.app'),
       participantId: ParticipantId('p-${userId.value}'),
+      password: 'invitee-password',
     );
     status = 'accepted';
   }

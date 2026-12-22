@@ -2,6 +2,7 @@ library;
 
 export 'src/admin_auth.dart';
 export 'src/admin_http.dart';
+export 'src/household_auth.dart';
 export 'src/plan_catalog.dart';
 export 'src/plan_catalog_store.dart';
 export 'src/sync_store.dart';

@@ -1,12 +1,13 @@
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 
+import 'connection/connection.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
 
 @DriftDatabase(tables: [
   Users,
+  PasswordResetRows,
   Households,
   Participantes,
   Pets,
@@ -34,10 +35,11 @@ part 'database.g.dart';
 class MuruDatabase extends _$MuruDatabase {
   MuruDatabase(super.e);
 
-  MuruDatabase.memory() : super(NativeDatabase.memory());
+  /// Platform executor: Native SQLite in VM/mobile tests; WebDatabase on web.
+  MuruDatabase.memory() : super(openConnection());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +103,10 @@ class MuruDatabase extends _$MuruDatabase {
             await m.createTable(expenseShareRows);
             await m.createTable(serviceContactRows);
             await m.createTable(serviceAppointmentRows);
+          }
+          if (from < 8) {
+            await m.addColumn(users, users.passwordHash);
+            await m.createTable(passwordResetRows);
           }
         },
       );

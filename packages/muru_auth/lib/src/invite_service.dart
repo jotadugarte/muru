@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 
+import 'caregiver_password.dart';
 import 'delivery.dart';
 import 'exceptions.dart';
 
@@ -59,19 +60,31 @@ class InviteService {
       code: code,
     );
     await repo.saveInvite(invite);
-    await email.sendMagicLink(to: inviteeContact, token: token.value);
-    await sms.sendMagicLink(to: inviteePhone, token: token.value);
+    // D3-8=A / D3-FC-4=A: canonical invite opens household web; copy says browser.
+    final webLink =
+        'https://household.muru.app/invite?token=${token.value}';
+    await email.sendMagicLink(
+      to: inviteeContact,
+      token: 'Open in browser: $webLink',
+    );
+    await sms.sendMagicLink(
+      to: inviteePhone,
+      token: 'Open in browser: $webLink',
+    );
     _issued += 1;
     assert(_issued > 0, 'post: issued');
     return IssuedInvite(invite: invite, magicLinkToken: token, code: code);
   }
 
+  /// Accept invite; [password] required for caregiver account (REQ-AUTH-002).
   Future<void> accept({
     required InviteCode code,
     required UserId userId,
     required EmailAddress email,
     required ParticipantId participantId,
+    required String password,
   }) async {
+    assert(password.length >= 8, 'pre: password on accept');
     final existing = await repo.householdForUser(userId);
     if (existing != null) {
       throw AlreadyInHouseholdException();
@@ -94,6 +107,12 @@ class InviteService {
       userId: userId,
       email: email,
       role: MemberRole.member,
+    );
+    final hasher = CaregiverPasswordHasher();
+    await repo.setUserPassword(
+      userId: userId,
+      email: email,
+      passwordHash: hasher.hash(password),
     );
     await repo.deleteInvite(code);
     registry.join(userId, invite.householdId, MemberRole.member);

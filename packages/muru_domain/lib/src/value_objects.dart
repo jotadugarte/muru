@@ -109,3 +109,33 @@ class AdminUserId {
   @override
   int get hashCode => value.hashCode;
 }
+
+/// Stored caregiver credential (salt$hash). Never holds raw password. REQ-AUTH-002
+class PasswordHash {
+  PasswordHash(this.value) {
+    if (value.trim().isEmpty) throw ArgumentError('PasswordHash must be non-empty');
+    if (!value.contains(r'$')) {
+      throw ArgumentError('PasswordHash must be salted wire form');
+    }
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) => other is PasswordHash && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+/// Single-use caregiver password reset token. REQ-AUTH-003
+class PasswordResetToken {
+  PasswordResetToken(this.value) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError('PasswordResetToken must be non-empty');
+    }
+  }
+  final String value;
+  @override
+  bool operator ==(Object other) =>
+      other is PasswordResetToken && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}

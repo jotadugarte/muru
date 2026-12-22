@@ -76,3 +76,9 @@
 | BM-070 | Meta path exists, bytes missing | Build ZIP | Missing file skipped; warn recorded; other files included | domain | REQ-DOC-003; BE-FC-6=A | packages/muru_domain/test/document_export_test.dart; packages/muru_domain/test/document_zip_builder_test.dart | automated |
 | BM-071 | Documents + Settings surfaces | Open both | OS guidance visible; export actions present; not implied as Müru cloud | mobile | REQ-DOC-004 | apps/mobile/test/document_backup_export_flow_test.dart | automated |
 | BM-072 | Member Participante | Start export | Allowed (same as owner) | mobile / domain | REQ-DOC-003; BE-11=A | apps/mobile/test/document_backup_export_flow_test.dart | automated |
+| BM-073 | Caregiver registers with password | Register on app/web | AuthSession issued; hash stored; raw password never persisted | auth / api | REQ-AUTH-002 | packages/muru_auth/test/caregiver_auth_test.dart; apps/api/test/household_auth_test.dart | automated |
+| BM-074 | Valid reset token | Complete reset on household web URL | New password works; old fails | auth | REQ-AUTH-003 | packages/muru_auth/test/caregiver_auth_test.dart | automated |
+| BM-075 | Owner issues invite | Email/SMS body | Copy includes open-in-browser household web URL | auth | REQ-INV-001; REQ-WEB-001 | packages/muru_auth/test/invite_auth_test.dart | automated |
+| BM-076 | Signed-in household web | Open shell | Navigation rail lists all Done modules | household_web | REQ-WEB-001; D3-5=A | apps/household_web/test/household_web_smoke_test.dart | automated |
+| BM-077 | Web calendar save | Push path | Google/Apple ports not invoked; in-app event retained | household_web | REQ-WEB-001; D3-6′=A′ | apps/household_web/test/household_web_smoke_test.dart | automated |
+| BM-078 | Browser local docs | Read guidance | States files stay in this browser only | household_web | REQ-WEB-001; D3-4=A; FC-2=B | apps/household_web/test/household_web_smoke_test.dart | automated |

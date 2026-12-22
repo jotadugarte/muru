@@ -1,0 +1,46 @@
+import 'package:muru_api/muru_api.dart';
+import 'package:test/test.dart';
+
+/// REQ-AUTH-002 / REQ-AUTH-003 / REQ-ADMIN-001 separation
+void main() {
+  late HouseholdAuthMemory auth;
+  late HouseholdHttpHandlers http;
+
+  setUp(() {
+    auth = HouseholdAuthMemory();
+    http = HouseholdHttpHandlers(auth);
+  });
+
+  test('register + login issues household session [REQ-AUTH-002]', () async {
+    final reg = await http.register(email: 'maria@muru.app', password: 'secret123');
+    expect(reg.status, 200);
+    expect(reg.body['token'], isNotEmpty);
+
+    final login = await http.login(email: 'maria@muru.app', password: 'secret123');
+    expect(login.status, 200);
+    expect((login.body['token'] as String).startsWith('hh-'), isTrue);
+  });
+
+  test('wrong password rejected [REQ-AUTH-002]', () async {
+    await http.register(email: 'maria@muru.app', password: 'secret123');
+    final bad = await http.login(email: 'maria@muru.app', password: 'nope-nope');
+    expect(bad.status, 401);
+  });
+
+  test('reset completes with token [REQ-AUTH-003]', () async {
+    await http.register(email: 'maria@muru.app', password: 'secret123');
+    final token = await auth.requestReset(email: 'maria@muru.app');
+    final done = await http.resetComplete(token: token, newPassword: 'new-secret9');
+    expect(done.status, 200);
+    expect(
+      (await http.login(email: 'maria@muru.app', password: 'new-secret9')).status,
+      200,
+    );
+  });
+
+  test('household token is not an admin-shaped credential [REQ-ADMIN-001]', () async {
+    final reg = await http.register(email: 'maria@muru.app', password: 'secret123');
+    final token = reg.body['token']! as String;
+    expect(token.contains('admin'), isFalse);
+  });
+}

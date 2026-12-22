@@ -3,10 +3,22 @@ import 'package:drift/drift.dart';
 class Users extends Table {
   TextColumn get id => text()();
   TextColumn get email => text()();
+  TextColumn get passwordHash => text().withDefault(const Constant(''))();
   DateTimeColumn get writtenAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Caregiver password reset tokens. REQ-AUTH-003
+class PasswordResetRows extends Table {
+  TextColumn get token => text()();
+  TextColumn get userId => text()();
+  DateTimeColumn get expiresAt => dateTime()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {token};
 }
 
 class Households extends Table {

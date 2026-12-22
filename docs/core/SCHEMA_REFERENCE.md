@@ -3,16 +3,25 @@
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth).
 
 ## users
 | Column | Type | Notes |
 |--------|------|-------|
 | id | text PK | `UserId` |
 | email | text | `EmailAddress` |
+| passwordHash | text | `PasswordHash` wire (salt$hash); empty until set — REQ-AUTH-002 |
 | writtenAt | datetime | LWW / sync marker |
 
-**Semantics:** Stable login account; at most one household via `participantes.userId` uniqueness (REQ-USR-001).
+**Semantics:** Stable login account with caregiver password; at most one household via `participantes.userId` uniqueness (REQ-USR-001). Not AdminUser.
+
+## password_reset_rows
+| Column | Type | Notes |
+|--------|------|-------|
+| token | text PK | `PasswordResetToken` |
+| userId | text | Target User |
+| expiresAt | datetime | Single-use / expiry — REQ-AUTH-003 |
+| writtenAt | datetime | |
 
 ## households
 | Column | Type | Notes |

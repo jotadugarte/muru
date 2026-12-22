@@ -80,8 +80,11 @@
 - **REQ-DOC-004:** OS backup inclusion is configured so device backups can retain on-device document bytes, with short in-app guidance that must not imply server/cloud sync of binaries; guidance + export appear beside Documents and on a minimal Settings screen — BE-5=B, BE-12=C, BE-FC-1=A, FC-2=B.
 
 ### Invite / Auth
-- **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats.
+- **REQ-INV-001:** Invites support magic link (email and SMS/WhatsApp delivery) and on-screen codes; accept creates member; reject second household; respect plan seats. Canonical invite magic-link URL opens household caregiver web (`apps/household_web`); on-screen codes work on web or mobile; mobile deep links may coexist — D3-8=A, D3-FC-4=A. Invite delivery copy tells the invitee to open in the browser.
 - **REQ-AUTH-001:** User session authenticates API sync and invite flows.
+- **REQ-AUTH-002:** Household `User` accounts require a password at create/accept (app and web). Passwords are stored only as `PasswordHash` (never raw). Login with email+password issues an AuthSession. Extends FC-1 (magic link/codes remain for invite delivery). Hasher and store are **distinct** from AdminUser — household credentials must never authorize admin catalog routes — D3-3=B, ADR-0002.
+- **REQ-AUTH-003:** Caregiver password reset uses a single-use token emailed to a household-web HTTPS URL; completing reset sets a new PasswordHash — D3-FC-1=A.
+- **REQ-WEB-001:** Household caregiver Flutter Web lives at `apps/household_web`, uses the same LWW sync API as mobile, navigates all Done caregiver modules via a shell menu, keeps LocalDocument bytes in that browser only (FC-2=B), and must **not** invoke Google/Apple calendar push ports (web CalendarEvent CRUD syncs; mobile pushes after LWW) — D3-1=A, D3-2=A, D3-4=A, D3-5=A, D3-6′=A′, D3-7=A.
 
 ### Plan catalog
 - **REQ-PLAN-001:** Four configurable tiers from remote catalog; offline clients use last cached snapshot (not fail-closed).

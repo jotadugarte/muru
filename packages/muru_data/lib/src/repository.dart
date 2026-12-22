@@ -35,9 +35,16 @@ class HouseholdRecord {
 }
 
 class UserRecord {
-  UserRecord({required this.id, required this.email});
+  UserRecord({required this.id, required this.email, this.passwordHash});
   final UserId id;
   final EmailAddress email;
+  final PasswordHash? passwordHash;
+}
+
+class PasswordResetRecord {
+  PasswordResetRecord({required this.userId, required this.expiresAt});
+  final UserId userId;
+  final DateTime expiresAt;
 }
 
 class PetRecord {
@@ -108,7 +115,103 @@ class CimientosRepository {
   Future<UserRecord?> getUser(UserId id) async {
     final row = await (db.select(db.users)..where((t) => t.id.equals(id.value))).getSingleOrNull();
     if (row == null) return null;
-    return UserRecord(id: UserId(row.id), email: EmailAddress(row.email));
+    return _userFromRow(row);
+  }
+
+  UserRecord _userFromRow(User row) {
+    PasswordHash? hash;
+    if (row.passwordHash.isNotEmpty) {
+      hash = PasswordHash(row.passwordHash);
+    }
+    return UserRecord(
+      id: UserId(row.id),
+      email: EmailAddress(row.email),
+      passwordHash: hash,
+    );
+  }
+
+  Future<UserRecord?> findUserByEmail(EmailAddress email) async {
+    final row = await (db.select(db.users)
+          ..where((t) => t.email.equals(email.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return _userFromRow(row);
+  }
+
+  /// Upsert user email + password hash. REQ-AUTH-002
+  Future<void> setUserPassword({
+    required UserId userId,
+    required EmailAddress email,
+    required PasswordHash passwordHash,
+  }) async {
+    assert(passwordHash.value.isNotEmpty, 'pre: passwordHash');
+    final now = DateTime.now().toUtc();
+    final existing = await getUser(userId);
+    if (existing == null) {
+      await db.into(db.users).insert(
+            UsersCompanion.insert(
+              id: userId.value,
+              email: email.value,
+              passwordHash: Value(passwordHash.value),
+              writtenAt: now,
+            ),
+          );
+    } else {
+      await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
+            UsersCompanion(
+              email: Value(email.value),
+              passwordHash: Value(passwordHash.value),
+              writtenAt: Value(now),
+            ),
+          );
+    }
+  }
+
+  Future<void> updateUserPasswordHash({
+    required UserId userId,
+    required PasswordHash passwordHash,
+  }) async {
+    assert(passwordHash.value.isNotEmpty, 'pre: passwordHash');
+    await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
+          UsersCompanion(
+            passwordHash: Value(passwordHash.value),
+            writtenAt: Value(DateTime.now().toUtc()),
+          ),
+        );
+  }
+
+  Future<void> savePasswordResetToken({
+    required PasswordResetToken token,
+    required UserId userId,
+    required DateTime expiresAt,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.into(db.passwordResetRows).insertOnConflictUpdate(
+          PasswordResetRowsCompanion.insert(
+            token: token.value,
+            userId: userId.value,
+            expiresAt: expiresAt.toUtc(),
+            writtenAt: now,
+          ),
+        );
+  }
+
+  /// Returns record and deletes token when valid; null if missing/expired. REQ-AUTH-003
+  Future<PasswordResetRecord?> consumePasswordResetToken(
+    PasswordResetToken token,
+  ) async {
+    final row = await (db.select(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    await (db.delete(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .go();
+    if (row.expiresAt.isBefore(DateTime.now().toUtc())) return null;
+    return PasswordResetRecord(
+      userId: UserId(row.userId),
+      expiresAt: row.expiresAt,
+    );
   }
 
   Future<void> addPet({

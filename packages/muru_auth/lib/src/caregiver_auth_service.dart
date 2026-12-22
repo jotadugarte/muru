@@ -1,0 +1,84 @@
+import 'package:muru_data/muru_data.dart';
+import 'package:muru_domain/muru_domain.dart';
+
+import 'auth_session.dart';
+import 'caregiver_password.dart';
+import 'delivery.dart';
+
+/// Caregiver signup / login / reset. REQ-AUTH-002 / REQ-AUTH-003
+class CaregiverAuthService {
+  CaregiverAuthService({
+    required this.repo,
+    required this.email,
+    CaregiverPasswordHasher? hasher,
+    AuthSessionService? sessions,
+    this.householdWebBaseUrl = 'https://household.muru.app',
+  })  : hasher = hasher ?? CaregiverPasswordHasher(),
+        sessions = sessions ?? AuthSessionService();
+
+  final CimientosRepository repo;
+  final EmailDelivery email;
+  final CaregiverPasswordHasher hasher;
+  final AuthSessionService sessions;
+  final String householdWebBaseUrl;
+
+  /// Sets password on an existing or new user row. REQ-AUTH-002
+  Future<AuthSession> registerWithPassword({
+    required UserId userId,
+    required EmailAddress emailAddress,
+    required String password,
+  }) async {
+    assert(password.length >= 8, 'pre: password length');
+    final hash = hasher.hash(password);
+    await repo.setUserPassword(userId: userId, email: emailAddress, passwordHash: hash);
+    final session = sessions.startSession(userId, emailAddress);
+    assert(session.token.isNotEmpty, 'post: session');
+    return session;
+  }
+
+  Future<AuthSession?> login({
+    required EmailAddress emailAddress,
+    required String password,
+  }) async {
+    assert(password.isNotEmpty, 'pre: password');
+    final user = await repo.findUserByEmail(emailAddress);
+    if (user == null || user.passwordHash == null) return null;
+    if (!hasher.verify(password, user.passwordHash!)) return null;
+    return sessions.startSession(user.id, user.email);
+  }
+
+  Future<PasswordResetToken> requestPasswordReset({
+    required EmailAddress emailAddress,
+  }) async {
+    final user = await repo.findUserByEmail(emailAddress);
+    if (user == null) {
+      // Do not leak account existence; still return a throwaway token shape for tests.
+      return PasswordResetToken('prt-unknown');
+    }
+    final token = PasswordResetToken('prt-${user.id.value}-${DateTime.now().toUtc().millisecondsSinceEpoch}');
+    final expires = DateTime.now().toUtc().add(const Duration(hours: 2));
+    await repo.savePasswordResetToken(
+      token: token,
+      userId: user.id,
+      expiresAt: expires,
+    );
+    final link = '$householdWebBaseUrl/reset?token=${token.value}';
+    await email.sendMagicLink(to: emailAddress.value, token: link);
+    assert(token.value.isNotEmpty, 'post: token');
+    return token;
+  }
+
+  Future<AuthSession?> completePasswordReset({
+    required PasswordResetToken token,
+    required String newPassword,
+  }) async {
+    assert(newPassword.length >= 8, 'pre: password length');
+    final row = await repo.consumePasswordResetToken(token);
+    if (row == null) return null;
+    final hash = hasher.hash(newPassword);
+    await repo.updateUserPasswordHash(userId: row.userId, passwordHash: hash);
+    final user = await repo.getUser(row.userId);
+    if (user == null) return null;
+    return sessions.startSession(user.id, user.email);
+  }
+}

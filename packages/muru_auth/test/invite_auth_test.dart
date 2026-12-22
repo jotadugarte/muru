@@ -82,6 +82,7 @@ void main() {
       userId: UserId('u2'),
       email: EmailAddress('friend@muru.app'),
       participantId: ParticipantId('p2'),
+      password: 'friend-secret',
     );
     expect(await repo.findInviteByCode(issued.code), isNull);
     expect(await repo.householdForUser(UserId('u2')), isNotNull);
@@ -110,8 +111,20 @@ void main() {
         userId: UserId('u2'),
         email: EmailAddress('friend@muru.app'),
         participantId: ParticipantId('p3'),
+        password: 'friend-secret',
       ),
       throwsA(isA<AlreadyInHouseholdException>()),
     );
+  });
+
+  test('invite email copy points invitee to browser [REQ-INV-001][REQ-WEB-001]', () async {
+    await invites.issue(
+      householdId: HouseholdId('h1'),
+      actor: UserId('owner'),
+      inviteeContact: 'friend@muru.app',
+      inviteePhone: '+5068888',
+    );
+    expect(email.sent.single, contains('Open in browser'));
+    expect(email.sent.single, contains('household.muru.app'));
   });
 }

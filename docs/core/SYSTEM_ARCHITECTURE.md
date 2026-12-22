@@ -4,20 +4,21 @@
 
 ## 1. The Technology Stack
 * **Language/Runtime:** Dart 3.x (client + API)
-* **Core Framework:** Flutter (Android + iOS; Flutter Web path open for ops admin console at `apps/admin`; household/product Web UI remains Backlog D3)
+* **Core Framework:** Flutter (Android + iOS; Flutter Web ops admin at `apps/admin`; household caregiver Web at `apps/household_web` — Pending #8 / D3)
 * **API Framework:** Dart Frog (Shelf-based) in `apps/api`
 * **Primary Database (device):** SQLite via Drift
 * **Primary Database (server):** PostgreSQL (managed)
-* **Monorepo layout:** `apps/mobile`, `apps/api`, `apps/admin` (ops Flutter Web catalog editor), `packages/` (domain, sync contracts, shared data)
+* **Monorepo layout:** `apps/mobile`, `apps/api`, `apps/admin` (ops Flutter Web catalog editor), `apps/household_web` (caregiver Flutter Web), `packages/` (domain, sync contracts, shared data)
 * **Styling/UI Engine:** Flutter widgets / Material or Cupertino as needed for product smoke screens and the ops admin catalog editor
 
 ## 2. Architectural Paradigm
 * **Design Pattern:** Local-first offline store + revision-based sync (pull/push) with **LWW per row**
 * **State Management:** Drift local persistence; sync client reconciles with API revisions
 * **API Paradigm:** RESTful JSON over Dart Frog
-* **Identity:** `User` (account) + `Participante` (household membership); one User → at most one Hogar
+* **Identity:** `User` (account + password hash) + `Participante` (household membership); one User → at most one Hogar
 * **Roles (Cimientos):** Dueño (`owner`) and Miembro (`member`)
-* **Invites:** Magic link tokens delivered by email **and** SMS/WhatsApp; invite codes also shown on screen
+* **Invites:** Magic link tokens delivered by email **and** SMS/WhatsApp (canonical URL → household web); invite codes also shown on screen (web or app)
+* **Caregiver auth:** Email + password (REQ-AUTH-002); reset via emailed token to household web (REQ-AUTH-003); never reuse AdminUser credentials
 * **Plan catalog:** Remote four tiers (configurable limits/features) persisted in PostgreSQL; AdminUser email+password mutates catalog via Dart Frog admin routes + Flutter Web `apps/admin`; product clients cache feature maps and soft-gate keyed features; offline uses last cached snapshot (FC-C1)
 * **Admin identity:** `AdminUser` is separate from household `User` / `Participante`; Dueño must not mutate the global catalog
 
@@ -28,7 +29,7 @@
 * 🚫 **Object storage for documents in Cimientos:** Docs stay on-device (FC-2=B); no S3-style store in this slice.
 * 🚫 **Multi-household membership:** A User may belong to only one Hogar (FC-3=A).
 * 🚫 **Field-level merge pretending to be smarter than LWW:** Sync conflicts are LWW per row; document, do not invent CRDTs without an ADR.
-* 🚫 **Fat UI beyond locked slice scope:** Cimientos and Primer producto stay within their locked slices; Salud completa adds structured Health records/UI; Incidents adds pet-linked incident records/UI; Admin feature paywall (Done Pending #4) adds ops Flutter Web catalog editor + entitlement soft-gates for closed keys only; **Hogar product flows (Done Pending #5)** adds CareTasks/cleaning, History attribution, shared expenses without double-counting, and external service contacts (no in-app booking); **Backup / export of local documents (Pending #7)** adds OS-backup guidance, ZIP export via share sheet, Documents + Settings entry, and root shell wiring — do not reopen calendar/feeding/Salud/Incidents/paywall/Hogar/design-handoff except minimal links. Still forbidden without ROADMAP/ADR: household/product Web (D3), real StoreKit/Play Billing (D6), IA advice product, object storage, or in-app booking/marketplace.
+* 🚫 **Fat UI beyond locked slice scope:** Cimientos and Primer producto stay within their locked slices; Salud completa adds structured Health records/UI; Incidents adds pet-linked incident records/UI; Admin feature paywall (Done Pending #4) adds ops Flutter Web catalog editor + entitlement soft-gates for closed keys only; **Hogar product flows (Done Pending #5)** adds CareTasks/cleaning, History attribution, shared expenses without double-counting, and external service contacts (no in-app booking); **Backup / export of local documents (Pending #7)** adds OS-backup guidance, ZIP export via share sheet, Documents + Settings entry, and root shell wiring; **D3 household web (Pending #8)** adds `apps/household_web` shell + caregiver password auth + browser-local docs without object storage or web Google/Apple OAuth — do not reopen calendar/feeding/Salud/Incidents/paywall/Hogar/design-handoff/backup except minimal links. Still forbidden without ROADMAP/ADR: real StoreKit/Play Billing (D6), IA advice product, object storage, or in-app booking/marketplace.
 * 🚫 **Orphan flow Homes:** New caregiver flow Homes shipped in a slice must be reachable from the app entry shell (or an equivalent root navigator) in the same slice; do not leave them only mounted in tests.
 * 🚫 **Client-trusted membership admin inputs:** Invite/revoke (and similar membership-admin) flows must load the actor's role and current seat usage from the store/API; never trust client-supplied role or seat-count fields.
 * 🚫 **Always-true capability gates with unused actor:** Capability gates that take a participant identity must evaluate the household allow-list (or equivalent membership check); do not hard-code “always allowed” while keeping an unused actor field.
