@@ -71,8 +71,8 @@ void main() {
     final heic = await File('test/fixtures/tiny.heic').readAsBytes();
     final up = await files.upload(
       bearerToken: reg.body['token'] as String,
-      documentId: 'photo-heic',
-      petId: 'luna',
+      documentId: DocumentId('photo-heic'),
+      petId: PetId('luna'),
       mimeType: 'heic',
       bytes: heic,
       archived: false,
@@ -81,7 +81,7 @@ void main() {
     expect(up.body['mimeType'], 'jpeg');
     final down = await files.download(
       bearerToken: reg.body['token'] as String,
-      documentId: 'photo-heic',
+      documentId: DocumentId('photo-heic'),
     );
     expect(down.status, 200);
     expect(down.bytes, isNotNull);

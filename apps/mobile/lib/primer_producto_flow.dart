@@ -155,6 +155,11 @@ class PrimerProductoController {
 
   Future<void> addLocalDoc({required int sizeBytes}) async {
     final petId = selectedPetId ?? PetId('pet-pp');
+    final profile = await repo.getPetProfile(petId);
+    if (profile?.archived == true) {
+      status = 'archived';
+      return;
+    }
     final id = DocumentId('doc-$sizeBytes');
     final bytes = List<int>.filled(sizeBytes < 4 ? 4 : sizeBytes, 1);
     bytes[0] = 0x25;
@@ -162,15 +167,16 @@ class PrimerProductoController {
     bytes[2] = 0x44;
     bytes[3] = 0x46;
     final files = householdFiles;
+    String? err;
     if (files != null) {
-      final err = await files.addDocument(
+      err = await files.addDocument(
         id: id,
         petId: petId,
         mimeType: MimeType.pdf,
         bytes: bytes,
         kind: LocalDocKind.petDocument,
       );
-      if (err != null) {
+      if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
       }
@@ -187,7 +193,7 @@ class PrimerProductoController {
     );
     lastDocId = id;
     await repo.saveLocalDocumentMeta(documentStore.documentsFor(petId).last);
-    status = 'doc-saved';
+    status = err ?? 'doc-saved';
   }
 
   Future<void> openHouseholdFile() async {
@@ -216,9 +222,10 @@ class PrimerProductoController {
     }
     assert(id.value.isNotEmpty, 'pre: id');
     final files = householdFiles;
+    String? err;
     if (files != null) {
-      final err = await files.deleteDocument(id);
-      if (err != null) {
+      err = await files.deleteDocument(id);
+      if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
       }
@@ -226,7 +233,7 @@ class PrimerProductoController {
     documentStore.delete(id);
     await repo.deleteLocalDocumentMeta(id);
     lastDocId = null;
-    status = 'doc-deleted';
+    status = err ?? 'doc-deleted';
     assert(lastDocId == null, 'post: deleted');
   }
 

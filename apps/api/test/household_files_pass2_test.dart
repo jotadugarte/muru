@@ -74,8 +74,8 @@ void main() {
     await seedPet(householdId: a['householdId'] as String);
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: '../../outside',
-      petId: 'luna',
+      documentId: DocumentId('../../outside'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-x'),
       archived: false,
@@ -100,8 +100,8 @@ void main() {
     final a = await register('nopet@muru.app');
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'd-nopet',
-      petId: 'luna',
+      documentId: DocumentId('d-nopet'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-x'),
       archived: false,
@@ -115,8 +115,8 @@ void main() {
     await seedPet(householdId: b['householdId'] as String);
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'd-cross',
-      petId: 'luna',
+      documentId: DocumentId('d-cross'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-x'),
       archived: false,
@@ -130,8 +130,8 @@ void main() {
     await seedPet(householdId: hid, archived: false);
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'legacy',
-      petId: 'luna',
+      documentId: DocumentId('legacy'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-legacy'),
       archived: false,
@@ -174,7 +174,7 @@ void main() {
     );
     final deleted = await files.delete(
       bearerToken: a['token'] as String,
-      documentId: 'legacy',
+      documentId: DocumentId('legacy'),
     );
     expect(deleted.status, 403);
   });
@@ -184,8 +184,8 @@ void main() {
     await seedPet(householdId: a['householdId'] as String);
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'empty-bytes',
-      petId: 'luna',
+      documentId: DocumentId('empty-bytes'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: const [],
       archived: false,
@@ -207,8 +207,8 @@ void main() {
     );
     final first = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'pace-1',
-      petId: 'luna',
+      documentId: DocumentId('pace-1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-1'),
       archived: false,
@@ -225,8 +225,8 @@ void main() {
     );
     final second = await restarted.upload(
       bearerToken: a['token'] as String,
-      documentId: 'pace-2',
-      petId: 'luna',
+      documentId: DocumentId('pace-2'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-2'),
       archived: false,

@@ -106,8 +106,8 @@ void main() {
     await seedPet(b, petId: 'luna-b');
     final first = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'health-1',
-      petId: 'luna-a',
+      documentId: DocumentId('health-1'),
+      petId: PetId('luna-a'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-a'),
       archived: false,
@@ -115,8 +115,8 @@ void main() {
     expect(first.status, 200);
     final second = await files.upload(
       bearerToken: b['token'] as String,
-      documentId: 'health-1',
-      petId: 'luna-b',
+      documentId: DocumentId('health-1'),
+      petId: PetId('luna-b'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-b'),
       archived: false,
@@ -125,7 +125,7 @@ void main() {
     expect(second.body['duplicate'], isNot(true));
     final downB = await files.download(
       bearerToken: b['token'] as String,
-      documentId: 'health-1',
+      documentId: DocumentId('health-1'),
     );
     expect(downB.status, 200);
     expect(downB.bytes, utf8.encode('%PDF-b'));
@@ -176,8 +176,8 @@ void main() {
     final token = a['token'] as String;
     final firstUpload = first.upload(
       bearerToken: token,
-      documentId: 'race-1',
-      petId: 'luna',
+      documentId: DocumentId('race-1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-first'),
       archived: false,
@@ -185,8 +185,8 @@ void main() {
     await delayed.firstPutStarted.future;
     final secondUpload = second.upload(
       bearerToken: token,
-      documentId: 'race-1',
-      petId: 'luna',
+      documentId: DocumentId('race-1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-second'),
       archived: false,
@@ -197,7 +197,7 @@ void main() {
     expect(secondUp.status, 200);
     final down = await files.download(
       bearerToken: token,
-      documentId: 'race-1',
+      documentId: DocumentId('race-1'),
     );
     expect(down.status, 200);
     final firstBytes = utf8.encode('%PDF-first');
@@ -206,8 +206,8 @@ void main() {
     final kept = down.bytes;
     final later = await files.upload(
       bearerToken: token,
-      documentId: 'race-1',
-      petId: 'luna',
+      documentId: DocumentId('race-1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-later'),
       archived: false,
@@ -215,7 +215,7 @@ void main() {
     expect(later.status, 200);
     final again = await files.download(
       bearerToken: token,
-      documentId: 'race-1',
+      documentId: DocumentId('race-1'),
     );
     expect(again.bytes, kept);
   });

@@ -85,8 +85,8 @@ void main() {
     );
     final up = await files.upload(
       bearerToken: reg.body['token'] as String,
-      documentId: 'health-bad',
-      petId: 'luna',
+      documentId: DocumentId('health-bad'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-x'),
       archived: false,
@@ -100,7 +100,7 @@ void main() {
     await objects.put(badKey, utf8.encode('not-ciphertext'));
     final down = await files.download(
       bearerToken: reg.body['token'] as String,
-      documentId: 'health-bad',
+      documentId: DocumentId('health-bad'),
     );
     expect(down.status, isNot(500));
     expect(down.status, anyOf(404, 422));

@@ -222,8 +222,8 @@ class HouseholdFileHandlers {
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> upload({
     required String? bearerToken,
-    required String documentId,
-    required String petId,
+    required DocumentId documentId,
+    required PetId petId,
     required String mimeType,
     required List<int> bytes,
     required bool archived,
@@ -235,33 +235,33 @@ class HouseholdFileHandlers {
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'}, bytes: null);
     }
-    if (documentId.trim().isEmpty ||
-        petId.trim().isEmpty ||
-        !ObjectKey.isSafeSegment(documentId) ||
-        !ObjectKey.isSafeSegment(petId)) {
+    final documentKey = documentId.value;
+    final petKey = petId.value;
+    if (!ObjectKey.isSafeSegment(documentKey) ||
+        !ObjectKey.isSafeSegment(petKey)) {
       return (status: 400, body: {'error': 'invalid_id'}, bytes: null);
     }
     if (bytes.isEmpty) {
       return (status: 400, body: {'error': 'empty_bytes'}, bytes: null);
     }
-    final petBlock = await _petWriteBlock(petId, session.householdId);
+    final petBlock = await _petWriteBlock(petKey, session.householdId);
     if (petBlock != null) {
       return (status: 403, body: {'error': petBlock}, bytes: null);
     }
-    final existing = await _readMeta(session.householdId, documentId);
+    final existing = await _readMeta(session.householdId, documentKey);
     if (existing != null) {
-      if (await _objectPresent(session.householdId, documentId)) {
+      if (await _objectPresent(session.householdId, documentKey)) {
         return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
       }
-      final settled = await _awaitInFlightStore(session.householdId, documentId);
+      final settled = await _awaitInFlightStore(session.householdId, documentKey);
       if (settled) {
         return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
       }
     }
     return _storeNew(
       session: session,
-      documentId: documentId,
-      petId: petId,
+      documentId: documentKey,
+      petId: petKey,
       mimeType: mimeType,
       bytes: bytes,
       kind: householdFileKindFromWire(kind),
@@ -508,22 +508,23 @@ class HouseholdFileHandlers {
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> download({
     required String? bearerToken,
-    required String documentId,
+    required DocumentId documentId,
   }) async {
     final session = await _memberSession(bearerToken);
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'}, bytes: null);
     }
-    if (documentId.trim().isEmpty || !ObjectKey.isSafeSegment(documentId)) {
+    final documentKey = documentId.value;
+    if (!ObjectKey.isSafeSegment(documentKey)) {
       return (status: 400, body: {'error': 'invalid_id'}, bytes: null);
     }
-    final meta = await _readMeta(session.householdId, documentId);
+    final meta = await _readMeta(session.householdId, documentKey);
     if (meta == null) {
       return (status: 404, body: {'error': 'not_found'}, bytes: null);
     }
     final objectKey = ObjectKey.forDocument(
       householdId: session.householdId,
-      documentId: DocumentId(documentId),
+      documentId: documentId,
     );
     final sealed = await objects.get(objectKey);
     if (sealed == null) {
@@ -549,23 +550,24 @@ class HouseholdFileHandlers {
 
   Future<({int status, Map<String, Object?> body})> delete({
     required String? bearerToken,
-    required String documentId,
+    required DocumentId documentId,
   }) async {
     final session = await _memberSession(bearerToken);
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'});
     }
-    if (documentId.trim().isEmpty || !ObjectKey.isSafeSegment(documentId)) {
+    final documentKey = documentId.value;
+    if (!ObjectKey.isSafeSegment(documentKey)) {
       return (status: 400, body: {'error': 'invalid_id'});
     }
-    final meta = await _readMeta(session.householdId, documentId);
+    final meta = await _readMeta(session.householdId, documentKey);
     if (meta == null) {
       return (status: 404, body: {'error': 'not_found'});
     }
     var petId = meta.petId.trim();
     if (petId.isEmpty) {
       petId = (await syncStore?.documentPetId(
-            documentId,
+            documentKey,
             householdId: session.householdId.value,
           )) ??
           '';
@@ -580,10 +582,10 @@ class HouseholdFileHandlers {
     await objects.delete(
       ObjectKey.forDocument(
         householdId: session.householdId,
-        documentId: DocumentId(documentId),
+        documentId: documentId,
       ),
     );
-    await _deleteMeta(session.householdId, documentId);
+    await _deleteMeta(session.householdId, documentKey);
     return (status: 200, body: {'ok': true});
   }
 

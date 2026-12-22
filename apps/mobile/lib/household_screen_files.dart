@@ -2,6 +2,10 @@ import 'package:muru_domain/muru_domain.dart';
 
 import 'household_file_sync.dart';
 
+/// Pending upload/delete still keeps the local file. REQ-DOC-005
+bool householdFileWritePending(String? err) =>
+    err != null && err.contains('pending');
+
 /// Caregiver screen port for household file add/open/delete. REQ-DOC-005
 abstract class HouseholdScreenFiles {
   Future<String?> addDocument({

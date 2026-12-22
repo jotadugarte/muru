@@ -77,6 +77,8 @@ class HouseholdWebBootstrap {
     screenFiles = WebHouseholdScreenFiles(
       webFiles,
       beforeWrite: pushSessionPets,
+      petArchived: (petId) async =>
+          (await repo.getPetProfile(petId))?.archived ?? false,
     );
     zip = HouseholdWebZipExporter(files: webFiles, api: filesApi);
     calendarPush = WebNoExternalPushService();

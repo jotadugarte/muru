@@ -271,6 +271,7 @@ class HouseholdFileMobileClient {
       if (n >= max) break;
       n++;
       listed.add(row.id.value);
+      if (pendingDeletes.contains(row.id.value)) continue;
       if (localBytes(row.id) != null) continue;
       try {
         await openRemote(
@@ -330,13 +331,21 @@ class HouseholdFileMobileClient {
       if (await api.exists(doc.id)) continue;
       final bytes = _local[doc.id.value];
       if (bytes == null) continue;
-      await api.upload(
-        id: doc.id,
-        bytes: bytes,
-        mimeType: doc.mimeType,
-        petId: doc.petId,
-        kind: doc.kind,
-      );
+      try {
+        await api.upload(
+          id: doc.id,
+          bytes: bytes,
+          mimeType: doc.mimeType,
+          petId: doc.petId,
+          kind: doc.kind,
+        );
+      } on HouseholdFileRejectedException catch (rejected) {
+        warning = rejected.error == 'upload_pace'
+            ? 'Wait before uploading more files'
+            : 'Upload rejected';
+      } catch (_) {
+        warning = 'Upload pending; will retry';
+      }
     }
   }
 

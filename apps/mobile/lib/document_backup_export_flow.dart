@@ -146,9 +146,10 @@ class DocumentBackupExportController {
     final id = docs.last.id;
     assert(id.value.isNotEmpty, 'pre: id');
     final files = householdFiles;
+    String? err;
     if (files != null) {
-      final err = await files.deleteDocument(id);
-      if (err != null) {
+      err = await files.deleteDocument(id);
+      if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
       }
@@ -156,7 +157,7 @@ class DocumentBackupExportController {
     documentStore.delete(id);
     final meta = repo;
     if (meta != null) await meta.deleteLocalDocumentMeta(id);
-    status = 'doc-deleted';
+    status = err ?? 'doc-deleted';
     assert(
       documentStore.allLocalDocuments().every((d) => d.id != id),
       'post: deleted',

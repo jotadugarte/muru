@@ -21,6 +21,10 @@ class HouseholdWebZipExporter {
       return null;
     }
     await files.refreshListed();
+    if (files.error != null) {
+      error = files.error;
+      return null;
+    }
     final downloaded = await _downloadListed();
     return _pack(downloaded);
   }

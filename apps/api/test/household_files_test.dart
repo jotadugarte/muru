@@ -90,8 +90,8 @@ void main() {
   test('HTTPS session required; missing session denied', () async {
     final denied = await files.upload(
       bearerToken: null,
-      documentId: 'd1',
-      petId: 'luna',
+      documentId: DocumentId('d1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF'),
       archived: false,
@@ -105,8 +105,8 @@ void main() {
     await seedPet(a);
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'd1',
-      petId: 'luna',
+      documentId: DocumentId('d1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-1'),
       archived: false,
@@ -114,7 +114,7 @@ void main() {
     expect(up.status, 200);
     final other = await files.download(
       bearerToken: b['token'] as String,
-      documentId: 'd1',
+      documentId: DocumentId('d1'),
     );
     expect(other.status, 404);
     await store.adminAuth.createAdmin(
@@ -128,7 +128,7 @@ void main() {
     );
     final adminDl = await files.download(
       bearerToken: admin!.token,
-      documentId: 'd1',
+      documentId: DocumentId('d1'),
     );
     expect(adminDl.status, anyOf(401, 403));
   });
@@ -139,8 +139,8 @@ void main() {
     final plain = utf8.encode('%PDF-hello');
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'd1',
-      petId: 'luna',
+      documentId: DocumentId('d1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: plain,
       archived: false,
@@ -157,7 +157,7 @@ void main() {
     expect(stored, isNot(equals(plain)));
     final dl = await files.download(
       bearerToken: a['token'] as String,
-      documentId: 'd1',
+      documentId: DocumentId('d1'),
     );
     expect(dl.status, 200);
     expect(dl.bytes, plain);
@@ -168,20 +168,20 @@ void main() {
     await seedPet(a);
     await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'd1',
-      petId: 'luna',
+      documentId: DocumentId('d1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-hello'),
       archived: false,
     );
     final del = await files.delete(
       bearerToken: a['token'] as String,
-      documentId: 'd1',
+      documentId: DocumentId('d1'),
     );
     expect(del.status, 200);
     final dl = await files.download(
       bearerToken: a['token'] as String,
-      documentId: 'd1',
+      documentId: DocumentId('d1'),
     );
     expect(dl.status, 404);
   });
@@ -191,8 +191,8 @@ void main() {
     await seedPet(owner);
     await files.upload(
       bearerToken: owner['token'] as String,
-      documentId: 'd1',
-      petId: 'luna',
+      documentId: DocumentId('d1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-hello'),
       archived: false,
@@ -209,13 +209,13 @@ void main() {
     expect(pedro.status, 200);
     final seen = await files.download(
       bearerToken: pedro.body['token'] as String,
-      documentId: 'd1',
+      documentId: DocumentId('d1'),
     );
     expect(seen.status, 200);
     await auth.detachMember(email: EmailAddress('pedro@muru.app'));
     final gone = await files.download(
       bearerToken: pedro.body['token'] as String,
-      documentId: 'd1',
+      documentId: DocumentId('d1'),
     );
     expect(gone.status, anyOf(401, 403));
   });
@@ -226,8 +226,8 @@ void main() {
     final token = a['token'] as String;
     final oversize = await files.upload(
       bearerToken: token,
-      documentId: 'big',
-      petId: 'luna',
+      documentId: DocumentId('big'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: List<int>.filled(10 * 1024 * 1024 + 1, 1),
       archived: false,
@@ -237,8 +237,8 @@ void main() {
 
     final badType = await files.upload(
       bearerToken: token,
-      documentId: 'gif',
-      petId: 'luna',
+      documentId: DocumentId('gif'),
+      petId: PetId('luna'),
       mimeType: 'gif',
       bytes: const [1, 2, 3],
       archived: false,
@@ -255,8 +255,8 @@ void main() {
     );
     final heicFail = await files.upload(
       bearerToken: token,
-      documentId: 'heic',
-      petId: 'luna',
+      documentId: DocumentId('heic'),
+      petId: PetId('luna'),
       mimeType: 'heic',
       bytes: const [1, 2, 3, 4],
       archived: false,
@@ -275,8 +275,8 @@ void main() {
     );
     final first = await files.upload(
       bearerToken: token,
-      documentId: 'p1',
-      petId: 'luna',
+      documentId: DocumentId('p1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-a'),
       archived: false,
@@ -284,8 +284,8 @@ void main() {
     expect(first.status, 200);
     final paced = await files.upload(
       bearerToken: token,
-      documentId: 'p2',
-      petId: 'luna',
+      documentId: DocumentId('p2'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-b'),
       archived: false,
@@ -314,8 +314,8 @@ void main() {
     );
     final archived = await files.upload(
       bearerToken: token,
-      documentId: 'arch',
-      petId: 'luna',
+      documentId: DocumentId('arch'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-a'),
       archived: false,
@@ -338,8 +338,8 @@ void main() {
     );
     final first = await files.upload(
       bearerToken: token,
-      documentId: 'same',
-      petId: 'luna',
+      documentId: DocumentId('same'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-first'),
       archived: false,
@@ -347,14 +347,14 @@ void main() {
     expect(first.status, 200);
     final second = await files.upload(
       bearerToken: token,
-      documentId: 'same',
-      petId: 'luna',
+      documentId: DocumentId('same'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-second'),
       archived: false,
     );
     expect(second.status, 200);
-    final dl = await files.download(bearerToken: token, documentId: 'same');
+    final dl = await files.download(bearerToken: token, documentId: DocumentId('same'));
     expect(dl.bytes, utf8.encode('%PDF-first'));
   });
 
@@ -365,8 +365,8 @@ void main() {
     final token = a['token'] as String;
     final up = await files.upload(
       bearerToken: token,
-      documentId: 'keep',
-      petId: 'luna',
+      documentId: DocumentId('keep'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-keep'),
       archived: false,
@@ -382,7 +382,7 @@ void main() {
     );
     final dl = await restarted.download(
       bearerToken: token,
-      documentId: 'keep',
+      documentId: DocumentId('keep'),
     );
     expect(dl.status, 200);
     expect(dl.bytes, utf8.encode('%PDF-keep'));
@@ -424,8 +424,8 @@ void main() {
     );
     final archived = await files.upload(
       bearerToken: token,
-      documentId: 'arch-omit',
-      petId: 'luna',
+      documentId: DocumentId('arch-omit'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-a'),
       archived: false,
@@ -446,8 +446,8 @@ void main() {
     final token = a['token'] as String;
     final up = await files.upload(
       bearerToken: token,
-      documentId: 'keep-arch',
-      petId: 'luna',
+      documentId: DocumentId('keep-arch'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-keep'),
       archived: false,
@@ -470,37 +470,19 @@ void main() {
     );
     final deleted = await files.delete(
       bearerToken: token,
-      documentId: 'keep-arch',
+      documentId: DocumentId('keep-arch'),
     );
     expect(deleted.status, 403);
     final dl = await files.download(
       bearerToken: token,
-      documentId: 'keep-arch',
+      documentId: DocumentId('keep-arch'),
     );
     expect(dl.status, 200);
   });
 
-  test('empty documentId or petId returns 400', () async {
-    final a = await register('empty-id@muru.app');
-    final token = a['token'] as String;
-    final emptyDoc = await files.upload(
-      bearerToken: token,
-      documentId: '',
-      petId: 'luna',
-      mimeType: 'pdf',
-      bytes: utf8.encode('%PDF-a'),
-      archived: false,
-    );
-    expect(emptyDoc.status, 400);
-    final emptyPet = await files.upload(
-      bearerToken: token,
-      documentId: 'ok-id',
-      petId: '  ',
-      mimeType: 'pdf',
-      bytes: utf8.encode('%PDF-a'),
-      archived: false,
-    );
-    expect(emptyPet.status, 400);
+  test('empty documentId or petId cannot be constructed', () {
+    expect(() => DocumentId(''), throwsArgumentError);
+    expect(() => PetId('  '), throwsArgumentError);
   });
 
   test('member lists household files uploaded earlier', () async {
@@ -509,8 +491,8 @@ void main() {
     final token = a['token'] as String;
     final up = await files.upload(
       bearerToken: token,
-      documentId: 'listed-1',
-      petId: 'luna',
+      documentId: DocumentId('listed-1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-list'),
       archived: false,
@@ -547,8 +529,8 @@ void main() {
     );
     final over = await files.upload(
       bearerToken: token,
-      documentId: 'fam-over',
-      petId: 'luna',
+      documentId: DocumentId('fam-over'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: List<int>.filled(41, 1),
       archived: false,

@@ -101,8 +101,8 @@ void main() {
     await seedPet(a);
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'health-listed',
-      petId: 'luna',
+      documentId: DocumentId('health-listed'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-health'),
       archived: false,
@@ -134,8 +134,8 @@ void main() {
     final secondBytes = utf8.encode('%PDF-second');
     final first = raced.upload(
       bearerToken: token,
-      documentId: 'same-id',
-      petId: 'luna',
+      documentId: DocumentId('same-id'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: firstBytes,
       archived: false,
@@ -143,8 +143,8 @@ void main() {
     await gated.firstPutStarted.future;
     final secondFuture = raced.upload(
       bearerToken: token,
-      documentId: 'same-id',
-      petId: 'luna',
+      documentId: DocumentId('same-id'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: secondBytes,
       archived: false,
@@ -155,7 +155,7 @@ void main() {
     expect(second.status, 200);
     final down = await raced.download(
       bearerToken: token,
-      documentId: 'same-id',
+      documentId: DocumentId('same-id'),
     );
     expect(down.status, 200);
     expect(down.bytes, firstBytes);
@@ -178,16 +178,16 @@ void main() {
     final results = await Future.wait([
       paced.upload(
         bearerToken: token,
-        documentId: 'pace-a',
-        petId: 'luna',
+        documentId: DocumentId('pace-a'),
+        petId: PetId('luna'),
         mimeType: 'pdf',
         bytes: utf8.encode('%PDF-a'),
         archived: false,
       ),
       paced.upload(
         bearerToken: token,
-        documentId: 'pace-b',
-        petId: 'luna',
+        documentId: DocumentId('pace-b'),
+        petId: PetId('luna'),
         mimeType: 'pdf',
         bytes: utf8.encode('%PDF-b'),
         archived: false,
@@ -231,8 +231,8 @@ void main() {
     final retryBytes = utf8.encode('%PDF-retry');
     final up = await files.upload(
       bearerToken: token,
-      documentId: 'reserved-1',
-      petId: 'luna',
+      documentId: DocumentId('reserved-1'),
+      petId: PetId('luna'),
       mimeType: 'pdf',
       bytes: retryBytes,
       archived: false,
@@ -240,7 +240,7 @@ void main() {
     expect(up.status, 200);
     final down = await files.download(
       bearerToken: token,
-      documentId: 'reserved-1',
+      documentId: DocumentId('reserved-1'),
     );
     expect(down.status, 200);
     expect(down.bytes, retryBytes);

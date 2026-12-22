@@ -187,21 +187,22 @@ class IncidentsController {
     final id = DocumentId('photo-${DateTime.now().microsecondsSinceEpoch}');
     final bytes = <int>[0xFF, 0xD8, 0xFF, ...List<int>.filled(16, 1)];
     final files = householdFiles;
+    String? err;
     if (files != null) {
-      final err = await files.addDocument(
+      err = await files.addDocument(
         id: id,
         petId: petId,
         mimeType: MimeType.jpeg,
         bytes: bytes,
         kind: LocalDocKind.petDocument,
       );
-      if (err != null) {
+      if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
       }
     }
     photoDocumentId = id;
-    status = 'photo-meta-attached';
+    status = err ?? 'photo-meta-attached';
     assert(photoDocumentId != null, 'post: photo id');
   }
 
@@ -225,16 +226,17 @@ class IncidentsController {
     }
     assert(id.value.isNotEmpty, 'pre: id');
     final files = householdFiles;
+    String? err;
     if (files != null) {
-      final err = await files.deleteDocument(id);
-      if (err != null) {
+      err = await files.deleteDocument(id);
+      if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
       }
     }
     await repo.deleteLocalDocumentMeta(id);
     photoDocumentId = null;
-    status = 'photo-deleted';
+    status = err ?? 'photo-deleted';
     assert(photoDocumentId == null, 'post: photo gone');
   }
 

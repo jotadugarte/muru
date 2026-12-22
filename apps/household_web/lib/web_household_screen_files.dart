@@ -5,9 +5,20 @@ import 'household_web_files.dart';
 
 /// Web screens always download; no durable copy. REQ-WEB-001
 class WebHouseholdScreenFiles implements HouseholdScreenFiles {
-  WebHouseholdScreenFiles(this.client, {this.beforeWrite});
+  WebHouseholdScreenFiles(
+    this.client, {
+    this.beforeWrite,
+    this.petArchived,
+  });
   final HouseholdWebFileClient client;
   final Future<void> Function()? beforeWrite;
+  final Future<bool> Function(PetId petId)? petArchived;
+
+  Future<void> _syncArchived(PetId? petId) async {
+    final lookup = petArchived;
+    if (lookup == null || petId == null) return;
+    client.archived = await lookup(petId);
+  }
 
   @override
   Future<String?> addDocument({
@@ -18,6 +29,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     required LocalDocKind kind,
   }) async {
     await beforeWrite?.call();
+    await _syncArchived(petId);
     await client.add(
       id: id,
       petId: petId,
@@ -41,6 +53,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
   @override
   Future<String?> deleteDocument(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
+    await _syncArchived(client.petOf(id));
     await client.delete(id);
     return client.error;
   }

@@ -147,8 +147,10 @@ Future<HouseholdFileMobileClient> _wireHouseholdFiles({
     await _pushSessionPets(sync, sessionHousehold);
     await fileClient.refreshListed();
   } catch (_) {}
-  await fileClient.flushPending();
-  await fileClient.uploadLeftovers();
+  try {
+    await fileClient.flushPending();
+    await fileClient.uploadLeftovers();
+  } catch (_) {}
   return fileClient;
 }
 

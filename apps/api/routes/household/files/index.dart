@@ -5,6 +5,7 @@ import 'package:muru_api/src/household_auth.dart';
 import 'package:muru_api/src/household_files.dart';
 import 'package:muru_api/src/sync_store.dart';
 import 'package:muru_api/src/production_heic_converter.dart';
+import 'package:muru_domain/muru_domain.dart';
 import 'package:postgres/postgres.dart';
 
 HouseholdFileHandlers? _handlers;
@@ -65,10 +66,18 @@ Future<Response> onRequest(RequestContext context) async {
   }
   final body = parsed.body;
   final bytes = body['bytes'] as List<int>? ?? const <int>[];
+  final documentRaw = '${body['documentId'] ?? ''}';
+  final petRaw = '${body['petId'] ?? ''}';
+  if (documentRaw.trim().isEmpty || petRaw.trim().isEmpty) {
+    return Response.json(
+      statusCode: HttpStatus.badRequest,
+      body: {'error': 'invalid_id'},
+    );
+  }
   final result = await handlers.upload(
     bearerToken: token,
-    documentId: '${body['documentId'] ?? ''}',
-    petId: '${body['petId'] ?? ''}',
+    documentId: DocumentId(documentRaw),
+    petId: PetId(petRaw),
     mimeType: '${body['mimeType'] ?? ''}',
     bytes: bytes,
     archived: body['archived'] == true,

@@ -180,12 +180,14 @@ class SaludCompletaController {
       status = 'salud-readonly';
       return;
     }
+    final vault = healthVault();
     final lab = LabResult(
       id: LabResultId('lab1'),
       petId: petId,
       title: 'CBC',
       recordedAt: DateTime.now().toUtc(),
       analytes: [LabAnalyte(name: 'WBC', valueText: '10', unitText: 'k')],
+      attachmentId: vault.isEmpty ? null : vault.first.id,
     );
     labs.add(lab);
     await repo.saveLabResult(lab);
@@ -231,15 +233,16 @@ class SaludCompletaController {
     }
     final bytes = <int>[0x25, 0x50, 0x44, 0x46, ...List<int>.filled(16, 1)];
     final files = householdFiles;
+    String? err;
     if (files != null) {
-      final err = await files.addDocument(
+      err = await files.addDocument(
         id: DocumentId('health-1'),
         petId: petId,
         mimeType: MimeType.pdf,
         bytes: bytes,
         kind: LocalDocKind.health,
       );
-      if (err != null) {
+      if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
       }
@@ -254,7 +257,7 @@ class SaludCompletaController {
     );
     documentStore.add(doc);
     await repo.saveLocalDocumentMeta(doc);
-    status = 'health-doc-saved';
+    status = err ?? 'health-doc-saved';
   }
 
   /// REQ-DOC-005 / OS-7 — confirmed delete of a health vault household file
@@ -278,16 +281,21 @@ class SaludCompletaController {
     final id = vault.first.id;
     assert(id.value.isNotEmpty, 'pre: id');
     final files = householdFiles;
+    String? err;
     if (files != null) {
-      final err = await files.deleteDocument(id);
-      if (err != null) {
+      err = await files.deleteDocument(id);
+      if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
       }
     }
     documentStore.delete(id);
     await repo.deleteLocalDocumentMeta(id);
-    status = 'health-doc-deleted';
+    labs.markAttachmentMissing(id);
+    final missing = labs.forPet(petId).any((lab) => lab.attachmentMissing);
+    status = missing
+        ? 'health-doc-deleted; attachment missing'
+        : (err ?? 'health-doc-deleted');
     assert(healthVault().every((d) => d.id != id), 'post: deleted');
   }
 
@@ -430,6 +438,10 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
           const SizedBox(height: 12),
           Text('Active meds: ${c.activeMeds().length}'),
           Text('Health vault: ${c.healthVault().length}'),
+          if (c.labs.forPet(c.selectedPetId ?? PetId('pet-sc')).any(
+                (lab) => lab.attachmentMissing,
+              ))
+            const Text('Lab attachment missing'),
           SizedBox(
             height: 120,
             child: SimpleWeightLineChart(points: c.chartPoints()),

@@ -92,8 +92,8 @@ void main() {
     await seedPet(householdId: a['householdId'] as String, petId: 'luna-a');
     final up = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'health-1',
-      petId: 'luna-a',
+      documentId: DocumentId('health-1'),
+      petId: PetId('luna-a'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-a'),
       archived: false,
@@ -101,12 +101,12 @@ void main() {
     expect(up.status, 200);
     final down = await files.download(
       bearerToken: b['token'] as String,
-      documentId: 'health-1',
+      documentId: DocumentId('health-1'),
     );
     expect(down.status, 404);
     final deleted = await files.delete(
       bearerToken: b['token'] as String,
-      documentId: 'health-1',
+      documentId: DocumentId('health-1'),
     );
     expect(deleted.status, 404);
   });
@@ -118,16 +118,16 @@ void main() {
     await seedPet(householdId: b['householdId'] as String, petId: 'pet-pp');
     final first = await files.upload(
       bearerToken: a['token'] as String,
-      documentId: 'doc-a',
-      petId: 'pet-pp',
+      documentId: DocumentId('doc-a'),
+      petId: PetId('pet-pp'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-a'),
       archived: false,
     );
     final second = await files.upload(
       bearerToken: b['token'] as String,
-      documentId: 'doc-b',
-      petId: 'pet-pp',
+      documentId: DocumentId('doc-b'),
+      petId: PetId('pet-pp'),
       mimeType: 'pdf',
       bytes: utf8.encode('%PDF-b'),
       archived: false,
@@ -136,7 +136,7 @@ void main() {
     expect(second.status, 200);
     final downA = await files.download(
       bearerToken: a['token'] as String,
-      documentId: 'doc-a',
+      documentId: DocumentId('doc-a'),
     );
     expect(downA.status, 200);
     expect(downA.bytes, utf8.encode('%PDF-a'));
