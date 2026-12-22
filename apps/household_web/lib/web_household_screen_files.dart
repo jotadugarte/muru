@@ -5,8 +5,9 @@ import 'household_web_files.dart';
 
 /// Web screens always download; no durable copy. REQ-WEB-001
 class WebHouseholdScreenFiles implements HouseholdScreenFiles {
-  WebHouseholdScreenFiles(this.client);
+  WebHouseholdScreenFiles(this.client, {this.beforeWrite});
   final HouseholdWebFileClient client;
+  final Future<void> Function()? beforeWrite;
 
   @override
   Future<String?> addDocument({
@@ -16,6 +17,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     required List<int> bytes,
     required LocalDocKind kind,
   }) async {
+    await beforeWrite?.call();
     await client.add(
       id: id,
       petId: petId,

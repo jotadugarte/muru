@@ -6,6 +6,7 @@ import 'package:muru_mobile/household_file_sync.dart';
 import 'package:muru_mobile/household_screen_files.dart';
 import 'package:muru_mobile/household_zip_export.dart';
 import 'package:muru_mobile/http_household_file_api.dart';
+import 'package:muru_mobile/http_household_session.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_mobile/production_heic_converter.dart';
@@ -13,6 +14,7 @@ import 'package:muru_sync/muru_sync.dart';
 
 const String kMuruApiBase = String.fromEnvironment('MURU_API_BASE');
 const String kMuruApiToken = String.fromEnvironment('MURU_API_TOKEN');
+const String kMuruHouseholdId = String.fromEnvironment('MURU_HOUSEHOLD_ID');
 
 /// App entry: Primer producto + Documents/Settings backup-export (Pending #7).
 Future<void> main() async {
@@ -38,6 +40,7 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
   final sync = SyncClient(repo: repo, api: syncApi);
   // FC-C1: doc limit comes from cached plan catalog, not a UI hard-code.
   await sync.syncPlanCatalog();
+  final sessionHousehold = await _resolveSessionHousehold(repo, apiBase);
   final docBytes = await repo.localDocumentByteLimit();
   final documentStore = LocalDocumentStore(limit: StorageBytes(docBytes));
   final fileClient = await _wireHouseholdFiles(
@@ -45,8 +48,12 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
     documentStore: documentStore,
     docBytes: docBytes,
     apiBase: apiBase,
+    sessionHousehold: sessionHousehold,
   );
-  final householdFiles = MobileHouseholdScreenFiles(fileClient);
+  final householdFiles = MobileHouseholdScreenFiles(
+    fileClient,
+    beforeWrite: () => _pushSessionPets(sync, sessionHousehold),
+  );
   final primer = PrimerProductoController(
     repo: repo,
     calendarPush: ExternalCalendarPushService(
@@ -72,11 +79,50 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
   return (primer: primer, backup: backup);
 }
 
+Future<HouseholdId?> _resolveSessionHousehold(
+  CimientosRepository repo,
+  String apiBase,
+) async {
+  final fromEnv = kMuruHouseholdId.trim();
+  if (apiBase.trim().isEmpty || kMuruApiToken.trim().isEmpty) {
+    return fromEnv.isEmpty ? null : HouseholdId(fromEnv);
+  }
+  try {
+    final session = await fetchHouseholdSession(
+      baseUrl: apiBase,
+      token: kMuruApiToken,
+    );
+    if (session != null) {
+      repo.assignHouseholdPlan(session.planTier);
+      return session.householdId;
+    }
+  } catch (_) {}
+  return fromEnv.isEmpty ? null : HouseholdId(fromEnv);
+}
+
+Future<void> _pushSessionPets(SyncClient sync, HouseholdId? sessionHousehold) async {
+  try {
+    if (sessionHousehold == null) {
+      await sync.pushPrimerProducto(HouseholdId('h-pp'));
+      return;
+    }
+    await sync.pushLocalPetsToRemote(
+      localHouseholdIds: [
+        HouseholdId('h-pp'),
+        HouseholdId('h-sc'),
+        HouseholdId('h-inc'),
+      ],
+      remoteHouseholdId: sessionHousehold,
+    );
+  } catch (_) {}
+}
+
 Future<HouseholdFileMobileClient> _wireHouseholdFiles({
   required SyncClient sync,
   required LocalDocumentStore documentStore,
   required int docBytes,
   required String apiBase,
+  required HouseholdId? sessionHousehold,
 }) async {
   final fileApi = apiBase.trim().isEmpty
       ? FakeHouseholdFileApi()
@@ -90,7 +136,7 @@ Future<HouseholdFileMobileClient> _wireHouseholdFiles({
     ),
   );
   try {
-    await sync.pushPrimerProducto(HouseholdId('h-pp'));
+    await _pushSessionPets(sync, sessionHousehold);
     await fileClient.refreshListed();
   } catch (_) {}
   await fileClient.flushPending();

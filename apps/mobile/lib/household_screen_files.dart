@@ -25,8 +25,9 @@ abstract class HouseholdScreenFiles {
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
-  MobileHouseholdScreenFiles(this.client);
+  MobileHouseholdScreenFiles(this.client, {this.beforeWrite});
   final HouseholdFileMobileClient client;
+  final Future<void> Function()? beforeWrite;
 
   @override
   Future<String?> addDocument({
@@ -36,6 +37,7 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     required List<int> bytes,
     required LocalDocKind kind,
   }) async {
+    await beforeWrite?.call();
     await client.add(
       id: id,
       petId: petId,

@@ -74,7 +74,10 @@ class HouseholdWebBootstrap {
       ),
       documentStore: docs,
     );
-    screenFiles = WebHouseholdScreenFiles(webFiles);
+    screenFiles = WebHouseholdScreenFiles(
+      webFiles,
+      beforeWrite: pushSessionPets,
+    );
     zip = HouseholdWebZipExporter(files: webFiles, api: filesApi);
     calendarPush = WebNoExternalPushService();
   }
@@ -142,13 +145,15 @@ class HouseholdWebBootstrap {
       participantId: participantId,
     );
     assert(householdId.value.isNotEmpty, 'post: householdId');
-    return HouseholdWebBootstrap(
+    final rebound = HouseholdWebBootstrap(
       database: prior.db,
       apiBase: kMuruApiBase,
       session: session,
       householdId: householdId,
       participantId: participantId,
     );
+    rebound.repo.assignHouseholdPlan(session.planTier ?? PlanTier.free);
+    return rebound;
   }
 
   /// Catalog file cap for browser store and upload. REQ-DOC-007
@@ -156,8 +161,18 @@ class HouseholdWebBootstrap {
     final bytes = await repo.localDocumentByteLimit();
     docs.applyLimit(StorageBytes(bytes));
     webFiles.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
+    await pushSessionPets();
     await webFiles.refreshListed();
     assert(docs.limit.value == bytes, 'post: catalog limit');
+  }
+
+  Future<void> pushSessionPets() async {
+    final hid = cimientos.householdId;
+    try {
+      await sync.pushPrimerProducto(hid);
+      await sync.pushSaludCompleta(hid);
+      await sync.pushIncidents(hid);
+    } catch (_) {}
   }
 
   static Future<HouseholdId> _resolveHouseholdId({

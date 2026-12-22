@@ -104,12 +104,14 @@ class SyncStore {
 CREATE TABLE IF NOT EXISTS sync_rows (
   entity_type TEXT NOT NULL,
   entity_id TEXT NOT NULL,
+  household_id TEXT NOT NULL DEFAULT '',
   payload JSONB NOT NULL,
   written_at TIMESTAMPTZ NOT NULL,
   revision BIGINT NOT NULL,
-  PRIMARY KEY (entity_type, entity_id)
+  PRIMARY KEY (entity_type, entity_id, household_id)
 )
 ''');
+    await _scopeSyncPrimaryKey();
     await _conn.execute('''
 CREATE TABLE IF NOT EXISTS sync_meta (
   id INT PRIMARY KEY,
@@ -122,6 +124,46 @@ ON CONFLICT (id) DO NOTHING
 ''');
     final r = await _conn.execute('SELECT revision_seq FROM sync_meta WHERE id = 1');
     _revisionSeq = r.first[0] as int;
+  }
+
+  Future<void> _scopeSyncPrimaryKey() async {
+    final col = await _conn.execute(
+      "SELECT column_name FROM information_schema.columns "
+      "WHERE table_name = 'sync_rows' AND column_name = 'household_id'",
+    );
+    if (col.isEmpty) {
+      await _conn.execute(
+        "ALTER TABLE sync_rows ADD COLUMN household_id TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    await _conn.execute('''
+UPDATE sync_rows SET household_id = COALESCE(
+  NULLIF(payload->>'householdId', ''),
+  CASE WHEN entity_type IN ('household', 'household_currency') THEN entity_id ELSE household_id END
+)
+WHERE household_id = ''
+''');
+    final pk = await _conn.execute('''
+SELECT a.attname
+FROM pg_index i
+JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
+WHERE i.indrelid = 'sync_rows'::regclass AND i.indisprimary
+''');
+    final cols = [for (final row in pk) '${row[0]}'];
+    if (cols.contains('household_id') && cols.length == 3) return;
+    await _conn.execute('ALTER TABLE sync_rows DROP CONSTRAINT sync_rows_pkey');
+    await _conn.execute(
+      'ALTER TABLE sync_rows ADD PRIMARY KEY (entity_type, entity_id, household_id)',
+    );
+  }
+
+  String _householdIdFor(SyncRow row) {
+    final fromPayload = '${row.payload['householdId'] ?? ''}'.trim();
+    if (fromPayload.isNotEmpty) return fromPayload;
+    if (row.entityType == 'household' || row.entityType == 'household_currency') {
+      return row.entityId;
+    }
+    return '';
   }
 
   Future<void> resetForTests() async {
@@ -152,9 +194,9 @@ ON CONFLICT (id) DO NOTHING
       _revisionSeq = rev;
       final result = await _conn.execute(
         Sql.named('''
-INSERT INTO sync_rows (entity_type, entity_id, payload, written_at, revision)
-VALUES (@t, @id, @payload::jsonb, @written, @rev)
-ON CONFLICT (entity_type, entity_id) DO UPDATE SET
+INSERT INTO sync_rows (entity_type, entity_id, household_id, payload, written_at, revision)
+VALUES (@t, @id, @hh, @payload::jsonb, @written, @rev)
+ON CONFLICT (entity_type, entity_id, household_id) DO UPDATE SET
   payload = EXCLUDED.payload,
   written_at = EXCLUDED.written_at,
   revision = EXCLUDED.revision
@@ -164,6 +206,7 @@ RETURNING entity_id
         parameters: {
           't': row.entityType,
           'id': row.entityId,
+          'hh': _householdIdFor(row),
           'payload': jsonEncode(row.payload),
           'written': row.writtenAt.toUtc(),
           'rev': rev,
@@ -205,14 +248,22 @@ RETURNING entity_id
     return PullResult(rows: rows, serverRevision: _revisionSeq);
   }
 
-  Future<Map<String, Object?>?> petPayload(String petId) async {
+  Future<Map<String, Object?>?> petPayload(
+    String petId, {
+    String? householdId,
+  }) async {
     assert(petId.trim().isNotEmpty, 'pre: petId');
+    final hh = householdId?.trim() ?? '';
     final result = await _conn.execute(
       Sql.named(
-        'SELECT payload FROM sync_rows '
-        "WHERE entity_type = 'pet' AND entity_id = @id",
+        hh.isEmpty
+            ? 'SELECT payload FROM sync_rows '
+                "WHERE entity_type = 'pet' AND entity_id = @id"
+            : 'SELECT payload FROM sync_rows '
+                "WHERE entity_type = 'pet' AND entity_id = @id "
+                'AND household_id = @hh',
       ),
-      parameters: {'id': petId},
+      parameters: hh.isEmpty ? {'id': petId} : {'id': petId, 'hh': hh},
     );
     if (result.isEmpty) return null;
     final payload = result.first[0];
@@ -221,14 +272,22 @@ RETURNING entity_id
         : Map<String, Object?>.from(jsonDecode(payload as String) as Map);
   }
 
-  Future<String?> documentPetId(String documentId) async {
+  Future<String?> documentPetId(
+    String documentId, {
+    String? householdId,
+  }) async {
     assert(documentId.trim().isNotEmpty, 'pre: documentId');
+    final hh = householdId?.trim() ?? '';
     final result = await _conn.execute(
       Sql.named(
-        'SELECT payload FROM sync_rows '
-        "WHERE entity_type = 'local_document_meta' AND entity_id = @id",
+        hh.isEmpty
+            ? 'SELECT payload FROM sync_rows '
+                "WHERE entity_type = 'local_document_meta' AND entity_id = @id"
+            : 'SELECT payload FROM sync_rows '
+                "WHERE entity_type = 'local_document_meta' AND entity_id = @id "
+                'AND household_id = @hh',
       ),
-      parameters: {'id': documentId},
+      parameters: hh.isEmpty ? {'id': documentId} : {'id': documentId, 'hh': hh},
     );
     if (result.isEmpty) return null;
     final payload = result.first[0];

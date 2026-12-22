@@ -62,9 +62,8 @@ class HouseholdShell extends StatefulWidget {
 class _HouseholdShellState extends State<HouseholdShell> {
   int _index = 0;
 
-  @override
-  Widget build(BuildContext context) {
-    final destinations = [
+  List<({String id, String label, Widget page})> _destinations() {
+    return [
       (
         id: 'cimientos',
         label: 'Hogar',
@@ -116,26 +115,16 @@ class _HouseholdShellState extends State<HouseholdShell> {
         page: HouseholdWebDocumentsHome(zip: widget.zip, files: widget.files),
       ),
     ];
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final destinations = _destinations();
     return Scaffold(
       appBar: AppBar(title: const Text('Müru hogar', key: Key('shell-title'))),
       body: Row(
         children: [
-          SizedBox(
-            width: 160,
-            child: ListView.builder(
-              itemCount: destinations.length,
-              itemBuilder: (context, i) {
-                final d = destinations[i];
-                return ListTile(
-                  key: Key('nav-${d.id}'),
-                  selected: _index == i,
-                  title: Text(d.label),
-                  onTap: () => setState(() => _index = i),
-                );
-              },
-            ),
-          ),
+          _nav(destinations),
           const VerticalDivider(width: 1),
           Expanded(
             child: KeyedSubtree(
@@ -144,6 +133,24 @@ class _HouseholdShellState extends State<HouseholdShell> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _nav(List<({String id, String label, Widget page})> destinations) {
+    return SizedBox(
+      width: 160,
+      child: ListView.builder(
+        itemCount: destinations.length,
+        itemBuilder: (context, i) {
+          final d = destinations[i];
+          return ListTile(
+            key: Key('nav-${d.id}'),
+            selected: _index == i,
+            title: Text(d.label),
+            onTap: () => setState(() => _index = i),
+          );
+        },
       ),
     );
   }

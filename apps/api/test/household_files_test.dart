@@ -116,7 +116,7 @@ void main() {
       bearerToken: b['token'] as String,
       documentId: 'd1',
     );
-    expect(other.status, 403);
+    expect(other.status, 404);
     await store.adminAuth.createAdmin(
       id: AdminUserId('adm-files'),
       email: EmailAddress('ops-files@muru.test'),

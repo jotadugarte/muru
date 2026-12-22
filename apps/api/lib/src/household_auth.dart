@@ -601,8 +601,19 @@ class HouseholdHttpHandlers {
       'householdId': session.householdId.value,
       'email': session.email.value,
       'isOwner': session.isOwner,
+      'planTier': auth.planTierFor(session.householdId).name,
       if (ownerId != null) 'ownerUserId': ownerId.value,
     };
+  }
+
+  Future<({int status, Map<String, Object?> body})> sessionFromBearer({
+    required String? authorization,
+  }) async {
+    final session = await _sessionFromAuth(authorization);
+    if (session == null) {
+      return (status: 401, body: {'error': 'unauthorized'});
+    }
+    return (status: 200, body: _sessionBody(session));
   }
 
   Future<({int status, Map<String, Object?> body})> register({

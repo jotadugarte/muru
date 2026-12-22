@@ -73,6 +73,11 @@ class PetRecord {
 class CimientosRepository {
   CimientosRepository(this.db);
   final MuruDatabase db;
+  PlanTier assignedHouseholdPlan = PlanTier.free;
+
+  void assignHouseholdPlan(PlanTier tier) {
+    assignedHouseholdPlan = tier;
+  }
 
   Future<HouseholdRecord> createHouseholdWithOwner({
     required UserId userId,
@@ -929,6 +934,8 @@ class CimientosRepository {
   /// Household per-file max from cached catalog. REQ-DOC-007
   Future<int> localDocumentByteLimit({int fallback = 10 * 1024 * 1024}) async {
     final cached = await cachedPlanCatalog();
+    final match = cached.where((t) => t.tier == assignedHouseholdPlan);
+    if (match.isNotEmpty) return match.first.maxFileSizeBytes;
     final free = cached.where((t) => t.tier == PlanTier.free);
     if (free.isNotEmpty) return free.first.maxFileSizeBytes;
     if (cached.isNotEmpty) return cached.first.maxFileSizeBytes;

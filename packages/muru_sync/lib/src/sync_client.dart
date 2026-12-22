@@ -321,6 +321,28 @@ class SyncClient {
     }
   }
 
+  /// Push local smoke-household pets under the signed-in household. REQ-DOC-005
+  Future<void> pushLocalPetsToRemote({
+    required List<HouseholdId> localHouseholdIds,
+    required HouseholdId remoteHouseholdId,
+  }) async {
+    assert(remoteHouseholdId.value.isNotEmpty, 'pre: remote household');
+    final rows = <Map<String, Object?>>[];
+    const maxHouseholds = 16;
+    var n = 0;
+    for (final localId in localHouseholdIds) {
+      if (n >= maxHouseholds) break;
+      n++;
+      for (final skeleton in await repo.petsFor(localId)) {
+        rows.addAll(await _pushRowsForPet(skeleton.id));
+      }
+    }
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.isNotEmpty) {
+      await api.push(_scopedPushRows(remoteHouseholdId, rows));
+    }
+  }
+
   /// Push Primer producto structured entities for a household. REQ-SYNC-002
   Future<void> pushPrimerProducto(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');

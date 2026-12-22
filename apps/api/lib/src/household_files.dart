@@ -44,11 +44,19 @@ class FileObjectStore implements ObjectStorePort {
     assert(_count < _maxObjects, 'pre: store bounded');
     final file = _file(key);
     await file.parent.create(recursive: true);
-    if (await file.exists()) return;
+    if (await _completeFile(file)) return;
+    final putting = File('${file.path}.putting');
+    if (await putting.exists()) {
+      await _awaitComplete(file);
+      if (await _completeFile(file)) return;
+    }
+    if (await file.exists()) await file.delete();
+    await putting.create(exclusive: false);
     try {
       await file.create(exclusive: true);
     } catch (_) {
-      if (await file.exists()) return;
+      if (await putting.exists()) await putting.delete();
+      if (await _completeFile(file)) return;
       rethrow;
     }
     try {
@@ -56,14 +64,34 @@ class FileObjectStore implements ObjectStorePort {
     } catch (_) {
       if (await file.exists()) await file.delete();
       rethrow;
+    } finally {
+      if (await putting.exists()) await putting.delete();
+    }
+    if (!await _completeFile(file)) {
+      throw StateError('object put incomplete');
     }
     _count += 1;
+  }
+
+  Future<bool> _completeFile(File file) async {
+    if (!await file.exists()) return false;
+    return await file.length() > 0;
+  }
+
+  Future<void> _awaitComplete(File file) async {
+    const max = 250;
+    var n = 0;
+    while (n < max) {
+      if (await _completeFile(file)) return;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      n++;
+    }
   }
 
   @override
   Future<List<int>?> get(ObjectKey key) async {
     final file = _file(key);
-    if (!await file.exists()) return null;
+    if (!await _completeFile(file)) return null;
     return file.readAsBytes();
   }
 
@@ -472,9 +500,6 @@ class HouseholdFileHandlers {
     }
     final meta = await _readMeta(session.householdId, documentId);
     if (meta == null) {
-      if (await _ownedByOtherHousehold(session.householdId, documentId)) {
-        return (status: 403, body: {'error': 'forbidden'}, bytes: null);
-      }
       return (status: 404, body: {'error': 'not_found'}, bytes: null);
     }
     final objectKey = ObjectKey.forDocument(
@@ -511,14 +536,15 @@ class HouseholdFileHandlers {
     }
     final meta = await _readMeta(session.householdId, documentId);
     if (meta == null) {
-      if (await _ownedByOtherHousehold(session.householdId, documentId)) {
-        return (status: 403, body: {'error': 'forbidden'});
-      }
       return (status: 404, body: {'error': 'not_found'});
     }
     var petId = meta.petId.trim();
     if (petId.isEmpty) {
-      petId = (await syncStore?.documentPetId(documentId)) ?? '';
+      petId = (await syncStore?.documentPetId(
+            documentId,
+            householdId: session.householdId.value,
+          )) ??
+          '';
     }
     if (petId.isEmpty) {
       return (status: 403, body: {'error': 'archived_pet'});
@@ -558,7 +584,11 @@ class HouseholdFileHandlers {
         if (n >= max) break;
         n++;
         if (!await _objectPresent(householdId, row.documentId)) continue;
-        final petId = await _listedPetId(row.documentId, row.meta.petId);
+        final petId = await _listedPetId(
+          householdId,
+          row.documentId,
+          row.meta.petId,
+        );
         if (petId == null) continue;
         out.add({
           'documentId': row.documentId,
@@ -578,7 +608,11 @@ class HouseholdFileHandlers {
       n++;
       if (entry.value.householdId != householdId) continue;
       if (!await _objectPresent(householdId, entry.value.documentId)) continue;
-      final petId = await _listedPetId(entry.value.documentId, entry.value.petId);
+      final petId = await _listedPetId(
+        householdId,
+        entry.value.documentId,
+        entry.value.petId,
+      );
       if (petId == null) continue;
       out.add({
         'documentId': entry.value.documentId,
@@ -590,16 +624,26 @@ class HouseholdFileHandlers {
     return out;
   }
 
-  Future<String?> _listedPetId(String documentId, String stored) async {
+  Future<String?> _listedPetId(
+    HouseholdId householdId,
+    String documentId,
+    String stored,
+  ) async {
     final petId = stored.trim();
     if (petId.isNotEmpty) return petId;
-    return syncStore?.documentPetId(documentId);
+    return syncStore?.documentPetId(
+      documentId,
+      householdId: householdId.value,
+    );
   }
 
   Future<String?> _petWriteBlock(String petId, HouseholdId householdId) async {
     final store = syncStore;
     if (store == null) return 'archived_pet';
-    final payload = await store.petPayload(petId);
+    final payload = await store.petPayload(
+      petId,
+      householdId: householdId.value,
+    );
     if (payload == null) return 'archived_pet';
     final owner = '${payload['householdId'] ?? ''}'.trim();
     if (owner.isEmpty || owner != householdId.value) return 'forbidden';
@@ -642,26 +686,6 @@ class HouseholdFileHandlers {
       );
     }
     return _meta[_metaKey(householdId, documentId)];
-  }
-
-  Future<bool> _ownedByOtherHousehold(
-    HouseholdId householdId,
-    String documentId,
-  ) async {
-    final persisted = metaStore;
-    if (persisted != null) {
-      return persisted.existsForOtherHousehold(householdId, documentId);
-    }
-    const max = 100000;
-    var n = 0;
-    for (final meta in _meta.values) {
-      if (n >= max) break;
-      n++;
-      if (meta.documentId == documentId && meta.householdId != householdId) {
-        return true;
-      }
-    }
-    return false;
   }
 
   Future<bool> _tryClaimMeta(
