@@ -489,6 +489,15 @@ class HouseholdFileHandlers {
     if (await _isDeleted(session.householdId, prepared.id.value)) {
       return (status: 409, body: {'error': 'deleted'}, bytes: null);
     }
+    if (await _readMeta(session.householdId, prepared.id.value) == null) {
+      return _persistPrepared(
+        session: session,
+        petId: petId,
+        prepared: prepared,
+        tier: tier,
+        kind: kind,
+      );
+    }
     return _putClaimed(
       session: session,
       prepared: prepared,
@@ -525,7 +534,8 @@ class HouseholdFileHandlers {
         documentId: prepared.id,
       );
       await objects.put(objectKey, sealed);
-      if (await _readMeta(session.householdId, prepared.id.value) == null) {
+      if (await _readMeta(session.householdId, prepared.id.value) == null ||
+          await _isDeleted(session.householdId, prepared.id.value)) {
         await objects.delete(objectKey);
         return (status: 409, body: {'error': 'deleted'}, bytes: null);
       }
@@ -646,6 +656,7 @@ class HouseholdFileHandlers {
     if (petBlock != null) {
       return (status: 403, body: {'error': petBlock});
     }
+    await _markDeleted(session.householdId, documentKey);
     if (await _putInFlight(session.householdId, documentKey)) {
       await _awaitInFlightStore(session.householdId, documentKey);
     }

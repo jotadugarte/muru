@@ -96,6 +96,7 @@ class HouseholdWebFileClient {
       error = 'List requires internet';
       return;
     }
+    if (canRetry) await retry();
     try {
       final rows = await api.list();
       _listed.clear();
@@ -197,9 +198,10 @@ class HouseholdWebFileClient {
     required List<int> bytes,
   }) async {
     if (!_allowWrite(id, petId, mimeType, bytes, 'replace')) return;
+    await _uploadNow(id, petId, mimeType, bytes, LocalDocKind.petDocument);
+    if (error != null) return;
     await api.delete(oldId);
     _forget(oldId);
-    await _uploadNow(id, petId, mimeType, bytes, LocalDocKind.petDocument);
   }
 
   Future<void> delete(DocumentId id) async {
@@ -304,7 +306,7 @@ class HouseholdWebFileClient {
     } on UnsupportedDocumentTypeException {
       error = 'File type is not allowed';
     } on HeicConversionFailedException {
-      await _uploadHeicFallback(id, petId, mimeType, bytes, kind);
+      await _uploadHeicFallback(id, petId, mimeType, bytes, kind, retry: retry);
     } on HouseholdFileRejectedException catch (rejected) {
       error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
@@ -347,8 +349,9 @@ class HouseholdWebFileClient {
     PetId petId,
     MimeType mimeType,
     List<int> bytes,
-    LocalDocKind kind,
-  ) async {
+    LocalDocKind kind, {
+    bool retry = false,
+  }) async {
     try {
       await api.upload(
         id: id,
@@ -356,6 +359,7 @@ class HouseholdWebFileClient {
         mimeType: MimeType.heic,
         petId: petId,
         kind: kind,
+        retry: retry,
       );
       rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
       error = null;
