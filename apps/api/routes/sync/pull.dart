@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/household_auth.dart';
 import 'package:muru_api/src/sync_http.dart';
+import 'package:muru_api/src/sync_store.dart';
 
 /// REQ-SYNC-001 / REQ-AUTH-001 — authenticated, household-scoped sync pull
 Future<Response> onRequest(RequestContext context) async {
@@ -26,19 +27,28 @@ Future<Response> onRequest(RequestContext context) async {
   final store = await connectSyncStoreFromEnv();
   try {
     final result = await store.pull(afterRevision: after);
-    final filtered = [
-      for (final row in result.rows)
-        if (auth.rowAllowedForSession(
-          session,
-          payload: row.payload,
-          entityType: row.entityType,
-          entityId: row.entityId,
-        ))
-          row,
-    ];
+    final limit = result.rows.length < maxSyncBatchRows
+        ? result.rows.length
+        : maxSyncBatchRows;
+    final filtered = <SyncRow>[];
+    for (var i = 0; i < limit; i++) {
+      final row = result.rows[i];
+      if (auth.rowAllowedForSession(
+        session,
+        payload: row.payload,
+        entityType: row.entityType,
+        entityId: row.entityId,
+      )) {
+        filtered.add(row);
+      }
+    }
+    final jsonRows = <Map<String, Object?>>[];
+    for (var i = 0; i < filtered.length; i++) {
+      jsonRows.add(filtered[i].toJson());
+    }
     return Response.json(
       body: {
-        'rows': [for (final row in filtered) row.toJson()],
+        'rows': jsonRows,
         'serverRevision': result.serverRevision,
       },
     );

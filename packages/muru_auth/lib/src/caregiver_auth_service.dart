@@ -31,6 +31,11 @@ class CaregiverAuthService {
     required EmailAddress emailAddress,
     required String password,
   }) async {
+    assert(userId.value.isNotEmpty, 'pre: userId');
+    assert(
+      password.length >= CaregiverPasswordHasher.minPasswordLength,
+      'pre: password length',
+    );
     if (password.length < CaregiverPasswordHasher.minPasswordLength) {
       throw ArgumentError(
         'password must be at least ${CaregiverPasswordHasher.minPasswordLength} characters',
@@ -38,10 +43,13 @@ class CaregiverAuthService {
     }
     final hash = hasher.hash(password);
     await repo.setUserPassword(userId: userId, email: emailAddress, passwordHash: hash);
+    final stored = await repo.getUser(userId);
+    assert(stored?.passwordHash == hash, 'post: passwordHash stored');
     final session = sessions.startSession(userId, emailAddress);
     if (session.token.isEmpty || !session.token.startsWith('hh-')) {
       throw StateError('household session token required');
     }
+    assert(session.token.startsWith('hh-'), 'post: hh session');
     return session;
   }
 
@@ -86,6 +94,11 @@ class CaregiverAuthService {
     required PasswordResetToken token,
     required String newPassword,
   }) async {
+    assert(token.value.isNotEmpty, 'pre: reset token');
+    assert(
+      newPassword.length >= CaregiverPasswordHasher.minPasswordLength,
+      'pre: password length',
+    );
     if (newPassword.length < CaregiverPasswordHasher.minPasswordLength) {
       throw ArgumentError(
         'password must be at least ${CaregiverPasswordHasher.minPasswordLength} characters',
@@ -97,6 +110,9 @@ class CaregiverAuthService {
     await repo.updateUserPasswordHash(userId: row.userId, passwordHash: hash);
     final user = await repo.getUser(row.userId);
     if (user == null) return null;
-    return sessions.startSession(user.id, user.email);
+    assert(user.passwordHash == hash, 'post: passwordHash updated');
+    final session = sessions.startSession(user.id, user.email);
+    assert(session.token.startsWith('hh-'), 'post: hh session');
+    return session;
   }
 }

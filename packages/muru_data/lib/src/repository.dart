@@ -138,14 +138,16 @@ class CimientosRepository {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     assert(ownerUserId.value.isNotEmpty, 'pre: ownerUserId');
     final existing = await getHousehold(householdId);
-    if (existing != null) return;
-    await db.into(db.households).insert(
-          HouseholdsCompanion.insert(
-            id: householdId.value,
-            ownerUserId: ownerUserId.value,
-            writtenAt: DateTime.now().toUtc(),
-          ),
-        );
+    if (existing == null) {
+      await db.into(db.households).insert(
+            HouseholdsCompanion.insert(
+              id: householdId.value,
+              ownerUserId: ownerUserId.value,
+              writtenAt: DateTime.now().toUtc(),
+            ),
+          );
+    }
+    assert((await getHousehold(householdId)) != null, 'post: household shell');
   }
 
   Future<UserRecord?> getUser(UserId id) async {
@@ -205,12 +207,17 @@ class CimientosRepository {
             ),
           );
     }
+    assert(
+      (await getUser(userId))?.passwordHash == passwordHash,
+      'post: passwordHash stored',
+    );
   }
 
   Future<void> updateUserPasswordHash({
     required UserId userId,
     required PasswordHash passwordHash,
   }) async {
+    assert(userId.value.isNotEmpty, 'pre: userId');
     assert(passwordHash.value.isNotEmpty, 'pre: passwordHash');
     await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
           UsersCompanion(
@@ -218,6 +225,10 @@ class CimientosRepository {
             writtenAt: Value(DateTime.now().toUtc()),
           ),
         );
+    assert(
+      (await getUser(userId))?.passwordHash == passwordHash,
+      'post: passwordHash updated',
+    );
   }
 
   Future<void> savePasswordResetToken({
@@ -225,6 +236,8 @@ class CimientosRepository {
     required UserId userId,
     required DateTime expiresAt,
   }) async {
+    assert(token.value.isNotEmpty, 'pre: reset token');
+    assert(userId.value.isNotEmpty, 'pre: userId');
     final now = DateTime.now().toUtc();
     await db.into(db.passwordResetRows).insertOnConflictUpdate(
           PasswordResetRowsCompanion.insert(
@@ -234,12 +247,17 @@ class CimientosRepository {
             writtenAt: now,
           ),
         );
+    final saved = await (db.select(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .getSingleOrNull();
+    assert(saved != null, 'post: reset token saved');
   }
 
   /// Returns record and deletes token when valid; null if missing/expired. REQ-AUTH-003
   Future<PasswordResetRecord?> consumePasswordResetToken(
     PasswordResetToken token,
   ) async {
+    assert(token.value.isNotEmpty, 'pre: reset token');
     final row = await (db.select(db.passwordResetRows)
           ..where((t) => t.token.equals(token.value)))
         .getSingleOrNull();
@@ -247,6 +265,10 @@ class CimientosRepository {
     await (db.delete(db.passwordResetRows)
           ..where((t) => t.token.equals(token.value)))
         .go();
+    final gone = await (db.select(db.passwordResetRows)
+          ..where((t) => t.token.equals(token.value)))
+        .getSingleOrNull();
+    assert(gone == null, 'post: reset token consumed');
     if (row.expiresAt.isBefore(DateTime.now().toUtc())) return null;
     return PasswordResetRecord(
       userId: UserId(row.userId),

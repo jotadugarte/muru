@@ -75,9 +75,13 @@ class HttpSyncApi implements SyncApi {
     if (decoded is! Map) return const [];
     final rows = decoded['rows'];
     if (rows is! List) return const [];
-    return [
-      for (final row in rows) Map<String, Object?>.from(row as Map),
-    ];
+    const maxPullRows = 1000;
+    final limit = rows.length < maxPullRows ? rows.length : maxPullRows;
+    final out = <Map<String, Object?>>[];
+    for (var i = 0; i < limit; i++) {
+      out.add(Map<String, Object?>.from(rows[i] as Map));
+    }
+    return out;
   }
 
   @override
@@ -220,16 +224,19 @@ class SyncClient {
     HouseholdId householdId,
     List<Map<String, Object?>> rows,
   ) {
-    return [
-      for (final row in rows)
-        {
-          ...row,
-          'payload': {
-            ...Map<String, Object?>.from(row['payload']! as Map),
-            'householdId': householdId.value,
-          },
+    assert(rows.length <= 1000, 'pre: push batch bound');
+    final out = <Map<String, Object?>>[];
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      out.add({
+        ...row,
+        'payload': {
+          ...Map<String, Object?>.from(row['payload']! as Map),
+          'householdId': householdId.value,
         },
-    ];
+      });
+    }
+    return out;
   }
 
   Future<void> pushLocalHousehold(HouseholdId householdId) async {

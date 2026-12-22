@@ -23,6 +23,7 @@ class AuthSession {
 /// REQ-AUTH-001 — opaque `hh-…` tokens (24 secure bytes), never admin-shaped.
 class AuthSessionService {
   AuthSession startSession(UserId userId, EmailAddress email) {
+    assert(userId.value.isNotEmpty, 'pre: userId');
     if (userId.value.isEmpty) {
       throw ArgumentError('userId required');
     }
@@ -37,6 +38,8 @@ class AuthSessionService {
     if (!session.token.startsWith('hh-') || session.token.contains(userId.value)) {
       throw StateError('household session token must be opaque hh- prefix');
     }
+    assert(session.token.startsWith('hh-'), 'post: hh prefix');
+    assert(!session.token.contains(userId.value), 'post: opaque');
     return session;
   }
 }

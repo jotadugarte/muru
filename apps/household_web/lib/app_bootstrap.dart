@@ -86,86 +86,14 @@ class HouseholdWebBootstrap {
     required HouseholdWebBootstrap prior,
     required AuthSession session,
   }) async {
+    assert(session.userId.value.isNotEmpty, 'pre: userId');
     final participantId = ParticipantId('p-${session.userId.value}');
-    final membership = await prior.repo.householdForUser(session.userId);
-    // Prefer API householdId so invitees join the owner's household, not an orphan.
-    final HouseholdId householdId;
-    if (session.householdId != null) {
-      householdId = session.householdId!;
-      if (membership == null) {
-        final hash = (await prior.repo.getUser(session.userId))?.passwordHash;
-        if (hash == null) {
-          throw StateError(
-            'authenticated user is missing passwordHash — register/login first',
-          );
-        }
-        final isOwner = session.isOwner ?? true;
-        if (isOwner) {
-          final existingHh = await prior.repo.getHousehold(householdId);
-          if (existingHh == null) {
-            await prior.repo.createHouseholdWithOwner(
-              userId: session.userId,
-              email: session.email,
-              householdId: householdId,
-              participantId: participantId,
-              passwordHash: hash,
-            );
-          } else if (existingHh.ownerUserId != session.userId) {
-            await prior.repo.addMember(
-              participantId: participantId,
-              householdId: householdId,
-              userId: session.userId,
-              email: session.email,
-              role: MemberRole.member,
-            );
-          } else {
-            await prior.repo.addMember(
-              participantId: participantId,
-              householdId: householdId,
-              userId: session.userId,
-              email: session.email,
-              role: MemberRole.owner,
-            );
-          }
-        } else {
-          final ownerId = session.ownerUserId;
-          if (ownerId == null) {
-            throw StateError(
-              'member session missing ownerUserId — cannot join household',
-            );
-          }
-          await prior.repo.ensureHouseholdShell(
-            householdId: householdId,
-            ownerUserId: ownerId,
-          );
-          await prior.repo.addMember(
-            participantId: participantId,
-            householdId: householdId,
-            userId: session.userId,
-            email: session.email,
-            role: MemberRole.member,
-          );
-        }
-      }
-    } else if (membership != null) {
-      householdId = membership;
-    } else {
-      householdId = HouseholdId('h-${session.userId.value}');
-      final hash = (await prior.repo.getUser(session.userId))?.passwordHash;
-      if (hash == null) {
-        throw StateError(
-          'authenticated user is missing passwordHash — register/login first',
-        );
-      }
-      await prior.repo.createHouseholdWithOwner(
-        userId: session.userId,
-        email: session.email,
-        householdId: householdId,
-        participantId: participantId,
-        passwordHash: hash,
-      );
-    }
-
+    final householdId = await _resolveHouseholdId(
+      prior: prior,
+      session: session,
+      participantId: participantId,
+    );
+    assert(householdId.value.isNotEmpty, 'post: householdId');
     return HouseholdWebBootstrap(
       database: prior.db,
       apiBase: kMuruApiBase,
@@ -173,6 +101,140 @@ class HouseholdWebBootstrap {
       householdId: householdId,
       participantId: participantId,
     );
+  }
+
+  static Future<HouseholdId> _resolveHouseholdId({
+    required HouseholdWebBootstrap prior,
+    required AuthSession session,
+    required ParticipantId participantId,
+  }) async {
+    final membership = await prior.repo.householdForUser(session.userId);
+    if (session.householdId != null && membership == null) {
+      await _bindApiHousehold(
+        prior: prior,
+        session: session,
+        householdId: session.householdId!,
+        participantId: participantId,
+      );
+      return session.householdId!;
+    }
+    if (membership != null) return membership;
+    return _createLocalOwnerHousehold(
+      prior: prior,
+      session: session,
+      participantId: participantId,
+    );
+  }
+
+  static Future<void> _bindApiHousehold({
+    required HouseholdWebBootstrap prior,
+    required AuthSession session,
+    required HouseholdId householdId,
+    required ParticipantId participantId,
+  }) async {
+    final hash = await _requirePasswordHash(prior, session.userId);
+    final isOwner = session.isOwner ?? true;
+    if (isOwner) {
+      await _bindOwner(
+        prior: prior,
+        session: session,
+        householdId: householdId,
+        participantId: participantId,
+        hash: hash,
+      );
+      return;
+    }
+    await _bindMember(
+      prior: prior,
+      session: session,
+      householdId: householdId,
+      participantId: participantId,
+    );
+  }
+
+  static Future<void> _bindOwner({
+    required HouseholdWebBootstrap prior,
+    required AuthSession session,
+    required HouseholdId householdId,
+    required ParticipantId participantId,
+    required PasswordHash hash,
+  }) async {
+    final existingHh = await prior.repo.getHousehold(householdId);
+    if (existingHh == null) {
+      await prior.repo.createHouseholdWithOwner(
+        userId: session.userId,
+        email: session.email,
+        householdId: householdId,
+        participantId: participantId,
+        passwordHash: hash,
+      );
+      return;
+    }
+    final role = existingHh.ownerUserId == session.userId
+        ? MemberRole.owner
+        : MemberRole.member;
+    await prior.repo.addMember(
+      participantId: participantId,
+      householdId: householdId,
+      userId: session.userId,
+      email: session.email,
+      role: role,
+    );
+  }
+
+  static Future<void> _bindMember({
+    required HouseholdWebBootstrap prior,
+    required AuthSession session,
+    required HouseholdId householdId,
+    required ParticipantId participantId,
+  }) async {
+    final ownerId = session.ownerUserId;
+    if (ownerId == null) {
+      throw StateError(
+        'member session missing ownerUserId — cannot join household',
+      );
+    }
+    await prior.repo.ensureHouseholdShell(
+      householdId: householdId,
+      ownerUserId: ownerId,
+    );
+    await prior.repo.addMember(
+      participantId: participantId,
+      householdId: householdId,
+      userId: session.userId,
+      email: session.email,
+      role: MemberRole.member,
+    );
+  }
+
+  static Future<HouseholdId> _createLocalOwnerHousehold({
+    required HouseholdWebBootstrap prior,
+    required AuthSession session,
+    required ParticipantId participantId,
+  }) async {
+    final householdId = HouseholdId('h-${session.userId.value}');
+    final hash = await _requirePasswordHash(prior, session.userId);
+    await prior.repo.createHouseholdWithOwner(
+      userId: session.userId,
+      email: session.email,
+      householdId: householdId,
+      participantId: participantId,
+      passwordHash: hash,
+    );
+    return householdId;
+  }
+
+  static Future<PasswordHash> _requirePasswordHash(
+    HouseholdWebBootstrap prior,
+    UserId userId,
+  ) async {
+    final hash = (await prior.repo.getUser(userId))?.passwordHash;
+    if (hash == null) {
+      throw StateError(
+        'authenticated user is missing passwordHash — register/login first',
+      );
+    }
+    return hash;
   }
 
   final MuruDatabase db;

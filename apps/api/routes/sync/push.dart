@@ -24,9 +24,12 @@ Future<Response> onRequest(RequestContext context) async {
   if (rawRows is! List) {
     return Response.json(statusCode: 400, body: {'error': 'rows_required'});
   }
+  if (rawRows.length > maxSyncBatchRows) {
+    return Response.json(statusCode: 400, body: {'error': 'batch_too_large'});
+  }
   final rows = <SyncRow>[];
-  for (final raw in rawRows) {
-    final row = SyncRow.fromJson(Map<String, Object?>.from(raw as Map));
+  for (var i = 0; i < rawRows.length; i++) {
+    final row = SyncRow.fromJson(Map<String, Object?>.from(rawRows[i] as Map));
     if (!auth.rowAllowedForSession(
       session,
       payload: row.payload,

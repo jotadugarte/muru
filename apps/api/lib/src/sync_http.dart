@@ -5,6 +5,9 @@ import 'package:postgres/postgres.dart';
 import 'household_auth.dart';
 import 'sync_store.dart';
 
+/// Hard cap for sync push/pull batches. REQ-SYNC-001
+const int maxSyncBatchRows = 1000;
+
 /// Shared SyncStore connect from env. REQ-SYNC-001
 Future<SyncStore> connectSyncStoreFromEnv() {
   return SyncStore.connect(
