@@ -20,8 +20,12 @@ class HouseholdMobileZipExporter {
   Future<Uint8List?> exportScope(ExportScope scope) async {
     warning = null;
     if (files.online) {
-      await files.refreshListed();
-      await _downloadMissing();
+      try {
+        await files.refreshListed();
+        await _downloadMissing();
+      } catch (_) {
+        warning = 'Some household files are missing from this phone';
+      }
     }
     final pkg = ExportPackage.plan(
       store: files.store,

@@ -51,7 +51,7 @@ class FileObjectStore implements ObjectStorePort {
       if (await _completeFile(file)) return;
     }
     if (await file.exists()) await file.delete();
-    await putting.create(exclusive: false);
+    await putting.writeAsString('${ciphertext.length}', flush: true);
     try {
       await _writeThenPublish(file, ciphertext);
     } catch (_) {
@@ -86,7 +86,11 @@ class FileObjectStore implements ObjectStorePort {
 
   Future<bool> _completeFile(File file) async {
     if (!await _destFinished(file)) return false;
-    return !await File('${file.path}.putting').exists();
+    final putting = File('${file.path}.putting');
+    if (!await putting.exists()) return true;
+    final expected = int.tryParse((await putting.readAsString()).trim());
+    if (expected == null) return false;
+    return await file.length() == expected;
   }
 
   Future<void> _awaitComplete(File file) async {
@@ -525,12 +529,17 @@ class HouseholdFileHandlers {
     if (sealed == null) {
       return (status: 404, body: {'error': 'not_found'}, bytes: null);
     }
-    final plain = await HouseholdFileAccess(cipher: cipher).decryptForMember(
-      key: await _keyFor(session.householdId),
-      ciphertext: sealed,
-      memberHouseholdId: session.householdId,
-      signedIn: true,
-    );
+    late final List<int> plain;
+    try {
+      plain = await HouseholdFileAccess(cipher: cipher).decryptForMember(
+        key: await _keyFor(session.householdId),
+        ciphertext: sealed,
+        memberHouseholdId: session.householdId,
+        signedIn: true,
+      );
+    } on HouseholdFileDecryptException {
+      return (status: 404, body: {'error': 'not_found'}, bytes: null);
+    }
     return (
       status: 200,
       body: {'mimeType': meta.mimeType.name},

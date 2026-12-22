@@ -50,6 +50,15 @@ Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.post) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
   }
+  final session = token == null || token.isEmpty
+      ? null
+      : await auth.sessionForToken(token);
+  if (session == null || !auth.isActiveMember(session)) {
+    return Response.json(
+      statusCode: HttpStatus.unauthorized,
+      body: {'error': 'unauthorized'},
+    );
+  }
   final parsed = parseHouseholdFileUploadBody(await context.request.body());
   if (parsed.status != 200) {
     return Response.json(statusCode: parsed.status, body: parsed.body);

@@ -103,6 +103,24 @@ class HouseholdAuthMemory {
     _loadInvites(raw['invites']);
     _loadResets(raw['resets']);
     _loadPlanTiers(raw['planTiers']);
+    _loadSessions(raw['sessions']);
+  }
+
+  void _loadSessions(Object? sessions) {
+    if (sessions is! List) return;
+    final limit = _bound(sessions.length, maxAuthRows);
+    for (var i = 0; i < limit; i++) {
+      final map = Map<String, Object?>.from(sessions[i] as Map);
+      final token = '${map['token'] ?? ''}'.trim();
+      if (token.isEmpty) continue;
+      _sessions[token] = HouseholdSession(
+        token: token,
+        userId: UserId('${map['userId'] ?? ''}'),
+        email: EmailAddress('${map['email'] ?? ''}'),
+        householdId: HouseholdId('${map['householdId'] ?? ''}'),
+        isOwner: map['isOwner'] == true,
+      );
+    }
   }
 
   void _loadPlanTiers(Object? raw) {
@@ -173,10 +191,28 @@ class HouseholdAuthMemory {
       'planTiers': {
         for (final e in _householdPlanTiers.entries) e.key: e.value.name,
       },
+      'sessions': _sessionPayloads(),
     };
     final file = File(path);
     await file.parent.create(recursive: true);
     await file.writeAsString(jsonEncode(payload));
+  }
+
+  List<Map<String, Object?>> _sessionPayloads() {
+    final sessions = _sessions.values.toList();
+    final limit = _bound(sessions.length, maxAuthRows);
+    final out = <Map<String, Object?>>[];
+    for (var i = 0; i < limit; i++) {
+      final session = sessions[i];
+      out.add({
+        'token': session.token,
+        'userId': session.userId.value,
+        'email': session.email.value,
+        'householdId': session.householdId.value,
+        'isOwner': session.isOwner,
+      });
+    }
+    return out;
   }
 
   List<Map<String, Object?>> _userPayloads() {
@@ -536,6 +572,7 @@ class HouseholdAuthMemory {
       isOwner: row?.isOwner ?? false,
     );
     _sessions[token] = session;
+    await _persist();
     return session;
   }
 

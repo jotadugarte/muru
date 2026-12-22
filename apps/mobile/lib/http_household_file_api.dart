@@ -98,8 +98,15 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
   @override
   Future<bool> exists(DocumentId id) async {
     try {
-      await download(id);
-      return true;
+      final rows = await list();
+      const max = 100000;
+      var n = 0;
+      for (final row in rows) {
+        if (n >= max) break;
+        n++;
+        if (row.id == id) return true;
+      }
+      return false;
     } catch (_) {
       return false;
     }

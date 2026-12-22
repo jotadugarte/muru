@@ -149,7 +149,7 @@ void main() {
     expect(client.warning, isNotNull);
   });
 
-  test('failed online delete keeps the local copy', () async {
+  test('failed online delete queues a pending delete', () async {
     await client.add(
       id: DocumentId('d-keep'),
       petId: PetId('luna'),
@@ -159,8 +159,8 @@ void main() {
     );
     api.failNextDelete = true;
     await client.delete(DocumentId('d-keep'));
-    expect(client.localBytes(DocumentId('d-keep')), isNotNull);
-    expect(client.store.documentsFor(PetId('luna')), isNotEmpty);
+    expect(client.localBytes(DocumentId('d-keep')), isNull);
+    expect(client.pendingDeletes, contains('d-keep'));
     expect(client.warning, isNotNull);
   });
 

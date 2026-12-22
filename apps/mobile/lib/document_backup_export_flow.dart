@@ -181,6 +181,7 @@ class _DocumentsBackupHomeState extends State<DocumentsBackupHome> {
   }
 
   Future<void> _refreshListed() async {
+    await widget.controller.householdZip?.files.flushPending();
     await widget.controller.householdFiles?.refreshListed();
     if (!mounted) return;
     setState(() {});

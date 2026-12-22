@@ -253,12 +253,16 @@ class HouseholdFileMobileClient {
       _local.remove(id.value);
       warning = null;
     } catch (_) {
-      warning = 'Delete failed; local copy kept';
+      store.delete(id);
+      _local.remove(id.value);
+      pendingDeletes.add(id.value);
+      warning = 'Delete pending; will retry';
     }
   }
 
   Future<void> refreshListed() async {
     if (!online) return;
+    await flushPending();
     final rows = await api.list();
     final listed = <String>{};
     const max = 100000;
