@@ -26,6 +26,8 @@ abstract class HouseholdScreenFiles {
   Future<String?> deleteDocument(DocumentId id);
 
   Future<void> refreshListed();
+
+  List<DocumentId> takeFinishedDeletes();
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
@@ -86,4 +88,7 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
 
   @override
   Future<void> refreshListed() => client.refreshListed();
+
+  @override
+  List<DocumentId> takeFinishedDeletes() => client.takeFinishedDeletes();
 }

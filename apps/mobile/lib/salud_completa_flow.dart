@@ -290,8 +290,10 @@ class SaludCompletaController {
       }
     }
     documentStore.delete(id);
-    await repo.deleteLocalDocumentMeta(id);
-    labs.markAttachmentMissing(id);
+    if (err == null || !householdFileWritePending(err)) {
+      await repo.deleteLocalDocumentMeta(id);
+      labs.markAttachmentMissing(id);
+    }
     final missing = labs.forPet(petId).any((lab) => lab.attachmentMissing);
     status = missing
         ? 'health-doc-deleted; attachment missing'
@@ -406,7 +408,18 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
   }
 
   Future<void> _refreshListed() async {
-    await widget.controller.householdFiles?.refreshListed();
+    final files = widget.controller.householdFiles;
+    await files?.refreshListed();
+    if (files != null) {
+      const max = 10000;
+      var n = 0;
+      for (final id in files.takeFinishedDeletes()) {
+        if (n >= max) break;
+        n++;
+        await widget.controller.repo.deleteLocalDocumentMeta(id);
+        widget.controller.labs.markAttachmentMissing(id);
+      }
+    }
     if (!mounted) return;
     setState(() {});
   }

@@ -183,6 +183,9 @@ class HouseholdFileMobileClient {
   final Map<String, List<int>> _local = {};
   final List<_PendingUpload> _pendingUploads = [];
   final List<String> pendingDeletes = [];
+  final List<String> finishedDeletes = [];
+  final Map<String, LocalDocument> _heldDeletes = {};
+  final Map<String, List<int>> _heldDeleteBytes = {};
   final Set<String> _knownRemote = {};
   static const int _maxPending = 10000;
 
@@ -281,6 +284,10 @@ class HouseholdFileMobileClient {
         kind: kind,
       ),
     );
+    if (pendingUploads.contains(id.value)) {
+      warning ??= 'Upload pending; will retry';
+      return;
+    }
     if (warning != null) return;
     try {
       final jpeg = await api.download(id);
@@ -302,29 +309,70 @@ class HouseholdFileMobileClient {
 
   Future<void> delete(DocumentId id) async {
     if (!online) {
-      store.delete(id);
-      _local.remove(id.value);
-      pendingDeletes.add(id.value);
+      _holdLocalDelete(id);
+      warning = 'Delete pending; will retry';
       return;
     }
     try {
       await api.delete(id);
       store.delete(id);
       _local.remove(id.value);
+      _heldDeletes.remove(id.value);
+      _heldDeleteBytes.remove(id.value);
+      finishedDeletes.add(id.value);
       warning = null;
     } on HouseholdFileRejectedException {
       warning = 'Delete rejected';
     } catch (_) {
-      store.delete(id);
-      _local.remove(id.value);
-      pendingDeletes.add(id.value);
+      _holdLocalDelete(id);
       warning = 'Delete pending; will retry';
     }
+  }
+
+  void _holdLocalDelete(DocumentId id) {
+    final held = _storedDoc(id);
+    if (held != null) _heldDeletes[id.value] = held;
+    final bytes = _local[id.value];
+    if (bytes != null) _heldDeleteBytes[id.value] = List<int>.from(bytes);
+    store.delete(id);
+    _local.remove(id.value);
+    if (!pendingDeletes.contains(id.value)) pendingDeletes.add(id.value);
+  }
+
+  LocalDocument? _storedDoc(DocumentId id) {
+    const max = 100000;
+    var n = 0;
+    for (final doc in store.allLocalDocuments()) {
+      if (n >= max) break;
+      n++;
+      if (doc.id == id) return doc;
+    }
+    return null;
+  }
+
+  Future<void> _restoreHeldDelete(DocumentId id) async {
+    final held = _heldDeletes.remove(id.value);
+    var bytes = _heldDeleteBytes.remove(id.value);
+    if (bytes == null) {
+      try {
+        bytes = await api.download(id);
+      } catch (_) {}
+    }
+    if (held == null || bytes == null) return;
+    rememberLocalBytes(id, bytes);
+    store.rememberStored(held);
+  }
+
+  List<DocumentId> takeFinishedDeletes() {
+    final out = [for (final id in finishedDeletes) DocumentId(id)];
+    finishedDeletes.clear();
+    return out;
   }
 
   Future<void> refreshListed() async {
     if (!online) return;
     await flushPending();
+    await uploadLeftovers();
     late final List<HouseholdFileListing> rows;
     try {
       rows = await api.list();
@@ -407,6 +455,7 @@ class HouseholdFileMobileClient {
       if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
+      if (_knownRemote.contains(doc.id.value)) continue;
       if (await api.exists(doc.id)) continue;
       final bytes = _local[doc.id.value];
       if (bytes == null) continue;
@@ -418,6 +467,7 @@ class HouseholdFileMobileClient {
           petId: doc.petId,
           kind: doc.kind,
         );
+        _knownRemote.add(doc.id.value);
       } on HouseholdFileRejectedException catch (rejected) {
         warning = householdUploadRejectNotice(
           rejected,
@@ -492,7 +542,11 @@ class HouseholdFileMobileClient {
       n++;
       try {
         await api.delete(DocumentId(id));
+        finishedDeletes.add(id);
+        _heldDeletes.remove(id);
+        _heldDeleteBytes.remove(id);
       } on HouseholdFileRejectedException {
+        await _restoreHeldDelete(DocumentId(id));
         warning = 'Delete rejected';
       } catch (_) {
         pendingDeletes.add(id);

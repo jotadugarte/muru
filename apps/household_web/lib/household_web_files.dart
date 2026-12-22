@@ -219,6 +219,9 @@ class HouseholdWebFileClient {
       await api.delete(id);
       _forget(id);
       assert(!await api.exists(id), 'post: deleted');
+    } on HouseholdFileRejectedException {
+      error = 'Delete rejected';
+      _retry = null;
     } catch (_) {
       error = 'Delete failed; retry';
       _retry = _Retryable(kind: 'delete', id: id);

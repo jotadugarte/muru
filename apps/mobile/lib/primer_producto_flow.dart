@@ -237,10 +237,36 @@ class PrimerProductoController {
       }
     }
     documentStore.delete(id);
-    await repo.deleteLocalDocumentMeta(id);
+    if (err == null || !householdFileWritePending(err)) {
+      await repo.deleteLocalDocumentMeta(id);
+    }
     lastDocId = null;
     status = err ?? 'doc-deleted';
     assert(lastDocId == null, 'post: deleted');
+  }
+
+  Future<void> restoreListedDocumentMeta() async {
+    const max = 100000;
+    var n = 0;
+    for (final doc in documentStore.allLocalDocuments()) {
+      if (n >= max) break;
+      n++;
+      final existing = await repo.documentsFor(doc.petId);
+      var found = false;
+      const innerMax = 100000;
+      var i = 0;
+      for (final row in existing) {
+        if (i >= innerMax) break;
+        i++;
+        if (row.id == doc.id) found = true;
+      }
+      if (found) continue;
+      await repo.saveLocalDocumentMeta(
+        doc,
+        writtenAt: DateTime.now().toUtc().add(const Duration(milliseconds: 1)),
+      );
+      lastDocId ??= doc.id;
+    }
   }
 
   Future<void> archiveExcessKeeping(
@@ -307,6 +333,29 @@ class PrimerProductoHome extends StatefulWidget {
 
 class _PrimerProductoHomeState extends State<PrimerProductoHome> {
   final _name = TextEditingController(text: 'Michi');
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshListed();
+  }
+
+  Future<void> _refreshListed() async {
+    final files = widget.controller.householdFiles;
+    await files?.refreshListed();
+    if (files != null) {
+      const max = 10000;
+      var n = 0;
+      for (final id in files.takeFinishedDeletes()) {
+        if (n >= max) break;
+        n++;
+        await widget.controller.repo.deleteLocalDocumentMeta(id);
+      }
+    }
+    await widget.controller.restoreListedDocumentMeta();
+    if (!mounted) return;
+    setState(() {});
+  }
 
   @override
   void dispose() {

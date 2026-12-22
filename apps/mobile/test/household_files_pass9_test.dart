@@ -89,7 +89,7 @@ void main() {
     expect(docs.any((d) => d.id == primer.lastDocId), isTrue);
   });
 
-  test('pending delete still removes document metadata', () async {
+  test('pending delete keeps document metadata until the server accepts', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -118,7 +118,7 @@ void main() {
     api.failNextDelete = true;
     await primer.deleteHouseholdFile();
     final docs = await repo.documentsFor(PetId('pet-pp'));
-    expect(docs.any((d) => d.id == id), isFalse);
+    expect(docs.any((d) => d.id == id), isTrue);
   });
 
   test('archived Primer pet rejects a new household file', () async {

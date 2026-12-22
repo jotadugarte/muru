@@ -234,7 +234,9 @@ class IncidentsController {
         return;
       }
     }
-    await repo.deleteLocalDocumentMeta(id);
+    if (err == null || !householdFileWritePending(err)) {
+      await repo.deleteLocalDocumentMeta(id);
+    }
     photoDocumentId = null;
     status = err ?? 'photo-deleted';
     assert(photoDocumentId == null, 'post: photo gone');
@@ -323,6 +325,28 @@ class IncidentsHome extends StatefulWidget {
 }
 
 class _IncidentsHomeState extends State<IncidentsHome> {
+  @override
+  void initState() {
+    super.initState();
+    _refreshListed();
+  }
+
+  Future<void> _refreshListed() async {
+    final files = widget.controller.householdFiles;
+    await files?.refreshListed();
+    if (files != null) {
+      const max = 10000;
+      var n = 0;
+      for (final id in files.takeFinishedDeletes()) {
+        if (n >= max) break;
+        n++;
+        await widget.controller.repo.deleteLocalDocumentMeta(id);
+      }
+    }
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     await action();
     setState(() {});

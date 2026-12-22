@@ -60,4 +60,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
 
   @override
   Future<void> refreshListed() => client.refreshListed();
+
+  @override
+  List<DocumentId> takeFinishedDeletes() => const [];
 }

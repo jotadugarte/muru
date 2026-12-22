@@ -161,7 +161,9 @@ class DocumentBackupExportController {
     }
     documentStore.delete(id);
     final meta = repo;
-    if (meta != null) await meta.deleteLocalDocumentMeta(id);
+    if (meta != null && (err == null || !householdFileWritePending(err))) {
+      await meta.deleteLocalDocumentMeta(id);
+    }
     status = err ?? 'doc-deleted';
     assert(
       documentStore.allLocalDocuments().every((d) => d.id != id),
@@ -188,7 +190,18 @@ class _DocumentsBackupHomeState extends State<DocumentsBackupHome> {
 
   Future<void> _refreshListed() async {
     await widget.controller.householdZip?.files.flushPending();
-    await widget.controller.householdFiles?.refreshListed();
+    final files = widget.controller.householdFiles;
+    await files?.refreshListed();
+    final repo = widget.controller.repo;
+    if (files != null && repo != null) {
+      const max = 10000;
+      var n = 0;
+      for (final id in files.takeFinishedDeletes()) {
+        if (n >= max) break;
+        n++;
+        await repo.deleteLocalDocumentMeta(id);
+      }
+    }
     if (!mounted) return;
     setState(() {});
   }
