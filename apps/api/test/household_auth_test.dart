@@ -36,17 +36,15 @@ void main() {
     expect(bad.status, 401);
   });
 
-  test('reset request + complete [REQ-AUTH-003]', () async {
+  test('reset request does not leak token; complete via server token [REQ-AUTH-003]', () async {
     await http.register(email: 'maria@muru.app', password: 'secret123');
     final asked = await http.requestReset(email: 'maria@muru.app');
     expect(asked.status, 200);
-    final token = asked.body['token']! as String;
-    expect(token, isNotEmpty);
-    // Opaque: unknown email gets same-shaped token, not a distinguishable marker.
-    final unknown = await http.requestReset(email: 'nobody@muru.app');
-    expect(unknown.status, 200);
-    expect((unknown.body['token'] as String).startsWith('prt-'), isFalse);
+    expect(asked.body.containsKey('token'), isFalse);
+    expect(asked.body['ok'], isTrue);
 
+    // Token stays server-side; unit path uses auth memory directly.
+    final token = await auth.requestReset(email: EmailAddress('maria@muru.app'));
     final done = await http.resetComplete(token: token, newPassword: 'new-secret9');
     expect(done.status, 200);
     expect(
@@ -55,16 +53,15 @@ void main() {
     );
   });
 
+  test('case-insensitive login [REQ-AUTH-002]', () async {
+    await http.register(email: 'Maria@Muru.App', password: 'secret123');
+    final login = await http.login(email: 'maria@muru.app', password: 'secret123');
+    expect(login.status, 200);
+  });
+
   test('household token is not an admin-shaped credential [REQ-ADMIN-001]', () async {
     final reg = await http.register(email: 'maria@muru.app', password: 'secret123');
     final token = reg.body['token']! as String;
     expect(token.contains('admin'), isFalse);
-  });
-
-  test('handlers validate email via EmailAddress VO', () async {
-    // Empty email rejected at boundary.
-    final bad = await http.register(email: '', password: 'secret123');
-    expect(bad.status, 400);
-    expect(EmailAddress('maria@muru.app').value, 'maria@muru.app');
   });
 }

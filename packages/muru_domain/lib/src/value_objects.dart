@@ -28,10 +28,13 @@ class UserId {
 }
 
 class EmailAddress {
-  EmailAddress(this.value) {
-    if (value.trim().isEmpty) throw ArgumentError('EmailAddress must be non-empty');
+  EmailAddress(String raw) : value = raw.trim() {
+    if (value.isEmpty) throw ArgumentError('EmailAddress must be non-empty');
   }
   final String value;
+
+  /// Canonical form for lookups and persistence. REQ-AUTH-002
+  String get normalized => value.toLowerCase();
 }
 
 class ParticipantId {

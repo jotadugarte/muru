@@ -19,7 +19,6 @@ import 'household_shell.dart';
   if (path.contains('invite')) {
     return (inviteToken: token, resetToken: null);
   }
-  // Bare ?token= treated as invite when path is root.
   return (inviteToken: token, resetToken: null);
 }
 
@@ -54,31 +53,49 @@ class HouseholdWebApp extends StatefulWidget {
 
 class _HouseholdWebAppState extends State<HouseholdWebApp> {
   AuthSession? _session;
+  late HouseholdWebBootstrap _boot = widget.boot;
+  bool _binding = false;
+
+  Future<void> _onAuthenticated(AuthSession session) async {
+    setState(() => _binding = true);
+    final rebound = await HouseholdWebBootstrap.forSession(
+      prior: _boot,
+      session: session,
+    );
+    if (!mounted) return;
+    setState(() {
+      _boot = rebound;
+      _session = session;
+      _binding = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: _session == null
-          ? AuthGate(
-              auth: widget.boot.auth,
-              invites: widget.boot.invites,
-              initialInviteToken: widget.inviteToken,
-              initialResetToken: widget.resetToken,
-              onAuthenticated: (s) => setState(() => _session = s),
-            )
-          : HouseholdShell(
-              cimientos: widget.boot.cimientos,
-              primer: widget.boot.primer,
-              salud: widget.boot.salud,
-              incidents: widget.boot.incidents,
-              careTasks: widget.boot.careTasks,
-              history: widget.boot.history,
-              expenses: widget.boot.expenses,
-              services: widget.boot.services,
-              softGate: widget.boot.softGate,
-            ),
+      home: _binding
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : _session == null
+              ? AuthGate(
+                  auth: _boot.auth,
+                  invites: _boot.invites,
+                  initialInviteToken: widget.inviteToken,
+                  initialResetToken: widget.resetToken,
+                  onAuthenticated: _onAuthenticated,
+                )
+              : HouseholdShell(
+                  cimientos: _boot.cimientos,
+                  primer: _boot.primer,
+                  salud: _boot.salud,
+                  incidents: _boot.incidents,
+                  careTasks: _boot.careTasks,
+                  history: _boot.history,
+                  expenses: _boot.expenses,
+                  services: _boot.services,
+                  softGate: _boot.softGate,
+                ),
     );
   }
 }

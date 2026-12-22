@@ -47,6 +47,10 @@ void main() {
     expect(issued.magicLinkToken.value, isNotEmpty);
     expect(email.sent, isNotEmpty);
     expect(sms.sent, isNotEmpty);
+    expect(
+      InviteService.codeFromLaunchToken(issued.magicLinkToken.value).value,
+      issued.code.value,
+    );
   });
 
   test('member cannot invite [REQ-PAR-001]', () async {

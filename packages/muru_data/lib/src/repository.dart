@@ -73,16 +73,31 @@ class CimientosRepository {
     if (already != null) {
       throw AlreadyInHouseholdException();
     }
+    final emailTaken = await findUserByEmail(email);
+    if (emailTaken != null && emailTaken.id != userId) {
+      throw StateError('email already registered');
+    }
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
-      await db.into(db.users).insert(
-            UsersCompanion.insert(
-              id: userId.value,
-              email: email.value,
-              passwordHash: Value(passwordHash.value),
-              writtenAt: now,
-            ),
-          );
+      final existingUser = await getUser(userId);
+      if (existingUser == null) {
+        await db.into(db.users).insert(
+              UsersCompanion.insert(
+                id: userId.value,
+                email: email.normalized,
+                passwordHash: Value(passwordHash.value),
+                writtenAt: now,
+              ),
+            );
+      } else {
+        await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
+              UsersCompanion(
+                email: Value(email.normalized),
+                passwordHash: Value(passwordHash.value),
+                writtenAt: Value(now),
+              ),
+            );
+      }
       await db.into(db.households).insert(
             HouseholdsCompanion.insert(
               id: householdId.value,
@@ -135,7 +150,7 @@ class CimientosRepository {
 
   Future<UserRecord?> findUserByEmail(EmailAddress email) async {
     final row = await (db.select(db.users)
-          ..where((t) => t.email.equals(email.value)))
+          ..where((t) => t.email.equals(email.normalized)))
         .getSingleOrNull();
     if (row == null) return null;
     return _userFromRow(row);
@@ -149,12 +164,16 @@ class CimientosRepository {
   }) async {
     assert(passwordHash.value.isNotEmpty, 'pre: passwordHash');
     final now = DateTime.now().toUtc();
+    final byEmail = await findUserByEmail(email);
+    if (byEmail != null && byEmail.id != userId) {
+      throw StateError('email already registered');
+    }
     final existing = await getUser(userId);
     if (existing == null) {
       await db.into(db.users).insert(
             UsersCompanion.insert(
               id: userId.value,
-              email: email.value,
+              email: email.normalized,
               passwordHash: Value(passwordHash.value),
               writtenAt: now,
             ),
@@ -162,7 +181,7 @@ class CimientosRepository {
     } else {
       await (db.update(db.users)..where((t) => t.id.equals(userId.value))).write(
             UsersCompanion(
-              email: Value(email.value),
+              email: Value(email.normalized),
               passwordHash: Value(passwordHash.value),
               writtenAt: Value(now),
             ),
@@ -792,13 +811,17 @@ class CimientosRepository {
     if (already != null) {
       throw AlreadyInHouseholdException();
     }
+    final emailTaken = await findUserByEmail(email);
+    if (emailTaken != null && emailTaken.id != userId) {
+      throw StateError('email already registered');
+    }
     final now = DateTime.now().toUtc();
     final existingUser = await getUser(userId);
     if (existingUser == null) {
       await db.into(db.users).insert(
             UsersCompanion.insert(
               id: userId.value,
-              email: email.value,
+              email: email.normalized,
               writtenAt: now,
             ),
           );

@@ -21,23 +21,35 @@ class CimientosFlowController {
     required this.invites,
     required this.sync,
     required this.deepLinks,
-  });
+    HouseholdId? householdId,
+    UserId? ownerUserId,
+    ParticipantId? ownerParticipantId,
+    EmailAddress? ownerEmail,
+  })  : householdId = householdId ?? HouseholdId('h-flow'),
+        ownerUserId = ownerUserId ?? UserId('u-owner'),
+        ownerParticipantId = ownerParticipantId ?? ParticipantId('p-owner'),
+        ownerEmail = ownerEmail ?? EmailAddress('owner@muru.app');
 
   final CimientosRepository repo;
   final InviteService invites;
   final SyncClient sync;
   final MagicLinkDeepLinkStub deepLinks;
+  final HouseholdId householdId;
+  final UserId ownerUserId;
+  final ParticipantId ownerParticipantId;
+  final EmailAddress ownerEmail;
 
   String? inviteCode;
   String? status;
 
-  Future<void> createHousehold() async {
+  Future<void> createHousehold({String password = 'demo-password'}) async {
+    final hash = CaregiverPasswordHasher().hash(password);
     await repo.createHouseholdWithOwner(
-      userId: UserId('u-owner'),
-      email: EmailAddress('owner@muru.app'),
-      householdId: HouseholdId('h-flow'),
-      participantId: ParticipantId('p-owner'),
-      passwordHash: PasswordHash('fixture\$test'),
+      userId: ownerUserId,
+      email: ownerEmail,
+      householdId: householdId,
+      participantId: ownerParticipantId,
+      passwordHash: hash,
     );
     status = 'household-ready';
   }
@@ -50,8 +62,8 @@ class CimientosFlowController {
       CachedPlanTier(tier: PlanTier.familyPlus, maxSeats: 6),
     ]);
     final issued = await invites.issue(
-      householdId: HouseholdId('h-flow'),
-      actor: UserId('u-owner'),
+      householdId: householdId,
+      actor: ownerUserId,
       inviteeContact: 'join@muru.app',
       inviteePhone: '+5067000',
     );
@@ -73,7 +85,7 @@ class CimientosFlowController {
   }
 
   Future<void> triggerSync() async {
-    await sync.pushLocalHousehold(HouseholdId('h-flow'));
+    await sync.pushLocalHousehold(householdId);
     await sync.pullRemote();
     status = 'synced';
   }

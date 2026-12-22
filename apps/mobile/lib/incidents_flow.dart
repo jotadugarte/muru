@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
+import 'package:muru_auth/muru_auth.dart';
 
 /// Non-layout Incidents controller. REQ-INC-001…005
 class IncidentsController {
@@ -58,7 +59,7 @@ class IncidentsController {
           email: EmailAddress('inc@muru.app'),
           householdId: HouseholdId('h-inc'),
           participantId: ParticipantId('p-inc'),
-      passwordHash: PasswordHash('fixture\$test'),
+      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
     );
       }
       final pet = PetProfile(

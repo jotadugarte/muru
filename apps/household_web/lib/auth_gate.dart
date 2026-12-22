@@ -32,17 +32,20 @@ class _AuthGateState extends State<AuthGate> {
   final _resetToken = TextEditingController();
   String _status = '';
   bool _busy = false;
+  bool _resetFromEmailLink = false;
 
   @override
   void initState() {
     super.initState();
     final invite = widget.initialInviteToken;
     if (invite != null && invite.isNotEmpty) {
-      _inviteCode.text = invite;
+      // Map ml-CODE launch token → invite code field. D3-8=A
+      _inviteCode.text = InviteService.codeFromLaunchToken(invite).value;
     }
     final reset = widget.initialResetToken;
     if (reset != null && reset.isNotEmpty) {
       _resetToken.text = reset;
+      _resetFromEmailLink = true;
       _status = 'Reset link opened — set a new password';
     }
   }
@@ -100,8 +103,9 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _acceptInvite() async {
     final userId = _newUserId();
+    final code = InviteService.codeFromLaunchToken(_inviteCode.text);
     await widget.invites.accept(
-      code: InviteCode(_inviteCode.text),
+      code: code,
       userId: userId,
       email: EmailAddress(_email.text),
       participantId: ParticipantId('p-${userId.value}'),
@@ -119,14 +123,18 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _requestReset() async {
-    final token = await widget.auth.requestPasswordReset(
+    await widget.auth.requestPasswordReset(
       emailAddress: EmailAddress(_email.text),
     );
-    _resetToken.text = token.value;
-    setState(() => _status = 'Reset link sent (open in browser)');
+    // Never surface the live token in the UI — email carries the link.
+    setState(() => _status = 'If that account exists, a reset link was emailed');
   }
 
   Future<void> _completeReset() async {
+    if (!_resetFromEmailLink || _resetToken.text.isEmpty) {
+      setState(() => _status = 'Open the reset link from your email');
+      return;
+    }
     final session = await widget.auth.completePasswordReset(
       token: PasswordResetToken(_resetToken.text),
       newPassword: _password.text,
@@ -141,7 +149,7 @@ class _AuthGateState extends State<AuthGate> {
   List<Widget> _formFields() => [
         if (widget.initialInviteToken != null)
           Text(
-            'Invite link: ${widget.initialInviteToken}',
+            'Invite link ready — enter email + password, then Accept invite',
             key: const Key('invite-link-banner'),
           ),
         TextField(
@@ -160,11 +168,13 @@ class _AuthGateState extends State<AuthGate> {
           decoration: const InputDecoration(labelText: 'Invite code'),
           key: const Key('auth-invite-code'),
         ),
-        TextField(
-          controller: _resetToken,
-          decoration: const InputDecoration(labelText: 'Reset token'),
-          key: const Key('auth-reset-token'),
-        ),
+        if (_resetFromEmailLink)
+          TextField(
+            controller: _resetToken,
+            readOnly: true,
+            decoration: const InputDecoration(labelText: 'Reset token (from email)'),
+            key: const Key('auth-reset-token'),
+          ),
       ];
 
   List<Widget> _actionButtons() => [
@@ -188,11 +198,12 @@ class _AuthGateState extends State<AuthGate> {
           onPressed: _busy ? null : () => _run(_requestReset),
           child: const Text('Forgot password'),
         ),
-        FilledButton(
-          key: const Key('auth-complete-reset'),
-          onPressed: _busy ? null : () => _run(_completeReset),
-          child: const Text('Set new password'),
-        ),
+        if (_resetFromEmailLink)
+          FilledButton(
+            key: const Key('auth-complete-reset'),
+            onPressed: _busy ? null : () => _run(_completeReset),
+            child: const Text('Set new password'),
+          ),
       ];
 
   @override

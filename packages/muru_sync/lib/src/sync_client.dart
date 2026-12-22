@@ -24,14 +24,16 @@ abstract class SyncApi {
   Future<List<CachedPlanTier>> fetchCatalog();
 }
 
-/// HTTP SyncApi against Dart Frog when `MURU_API_BASE` is set. REQ-SYNC-001
+/// HTTP SyncApi against Dart Frog when `MURU_API_BASE` is set. REQ-SYNC-001 / REQ-AUTH-001
 class HttpSyncApi implements SyncApi {
   HttpSyncApi({
     required this.baseUrl,
+    this.authToken,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   final String baseUrl;
+  final String? authToken;
   final http.Client _client;
 
   Uri _uri(String path) {
@@ -39,11 +41,20 @@ class HttpSyncApi implements SyncApi {
     return Uri.parse('$root$path');
   }
 
+  Map<String, String> get _headers {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    final token = authToken;
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
   @override
   Future<void> push(List<Map<String, Object?>> rows) async {
     final response = await _client.post(
       _uri('/sync/push'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headers,
       body: jsonEncode({'rows': rows}),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -55,6 +66,7 @@ class HttpSyncApi implements SyncApi {
   Future<List<Map<String, Object?>>> pull({required int afterRevision}) async {
     final response = await _client.get(
       _uri('/sync/pull?afterRevision=$afterRevision'),
+      headers: _headers,
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('sync pull failed: ${response.statusCode}');
@@ -70,7 +82,7 @@ class HttpSyncApi implements SyncApi {
 
   @override
   Future<List<CachedPlanTier>> fetchCatalog() async {
-    final response = await _client.get(_uri('/plan/catalog'));
+    final response = await _client.get(_uri('/plan/catalog'), headers: _headers);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('catalog failed: ${response.statusCode}');
     }

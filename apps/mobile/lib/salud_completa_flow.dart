@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
+import 'package:muru_auth/muru_auth.dart';
 
 /// Non-layout Salud completa controller. REQ-SAL-002…008
 class SaludCompletaController {
@@ -39,7 +40,7 @@ class SaludCompletaController {
           email: EmailAddress('sc@muru.app'),
           householdId: HouseholdId('h-sc'),
           participantId: ParticipantId('p-sc'),
-      passwordHash: PasswordHash('fixture\$test'),
+      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
     );
       }
       final pet = PetProfile(

@@ -12,10 +12,10 @@ Future<Response> onRequest(RequestContext context) async {
   final auth = context.read<HouseholdAuthMemory>();
   final handlers = HouseholdHttpHandlers(auth);
 
-  // Complete when token+password present; otherwise request-reset by email.
-  if (body.containsKey('token') || body.containsKey('password')) {
+  final token = body['token'] as String?;
+  if (token != null && token.isNotEmpty) {
     final result = await handlers.resetComplete(
-      token: body['token'] as String?,
+      token: token,
       newPassword: body['password'] as String?,
     );
     return Response.json(statusCode: result.status, body: result.body);

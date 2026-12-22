@@ -205,8 +205,9 @@ class HouseholdHttpHandlers {
     }
     try {
       final mail = EmailAddress(email);
-      final token = await auth.requestReset(email: mail);
-      return (status: 200, body: {'token': token});
+      // Mint/store server-side; never return the live token in the HTTP body.
+      await auth.requestReset(email: mail);
+      return (status: 200, body: {'ok': true});
     } on ArgumentError {
       return (status: 400, body: {'error': 'invalid_email'});
     }

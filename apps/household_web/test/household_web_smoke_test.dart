@@ -57,9 +57,9 @@ void main() {
 
   test('launch URI maps invite and reset tokens [REQ-AUTH-003][REQ-WEB-001]', () {
     final invite = parseHouseholdWebLaunchUri(
-      Uri.parse('https://household.muru.app/invite?token=abc'),
+      Uri.parse('https://household.muru.app/invite?token=ml-ABCDEF'),
     );
-    expect(invite.inviteToken, 'abc');
+    expect(invite.inviteToken, 'ml-ABCDEF');
     expect(invite.resetToken, isNull);
 
     final reset = parseHouseholdWebLaunchUri(
@@ -67,5 +67,18 @@ void main() {
     );
     expect(reset.resetToken, 'rst');
     expect(reset.inviteToken, isNull);
+  });
+
+  testWidgets('register binds session household into shell [REQ-AUTH-001]', (tester) async {
+    final boot = HouseholdWebBootstrap();
+    addTearDown(boot.db.close);
+
+    await tester.pumpWidget(HouseholdWebApp(boot: boot));
+    await tester.enterText(find.byKey(const Key('auth-email')), 'maria@muru.app');
+    await tester.enterText(find.byKey(const Key('auth-password')), 'secret123');
+    await tester.tap(find.byKey(const Key('auth-register')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('shell-title')), findsOneWidget);
   });
 }

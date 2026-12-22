@@ -76,6 +76,15 @@ class InviteService {
     return IssuedInvite(invite: invite, magicLinkToken: token, code: code);
   }
 
+  /// Maps launch URL token (`ml-CODE` or bare code) to [InviteCode]. REQ-INV-001 / D3-8=A
+  static InviteCode codeFromLaunchToken(String token) {
+    final trimmed = token.trim();
+    if (trimmed.startsWith('ml-')) {
+      return InviteCode(trimmed.substring(3));
+    }
+    return InviteCode(trimmed);
+  }
+
   /// Accept invite; [password] required for caregiver account (REQ-AUTH-002).
   Future<void> accept({
     required InviteCode code,

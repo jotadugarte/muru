@@ -18,31 +18,47 @@ import 'web_calendar_bridge.dart';
 /// Compile-time API origin from `--dart-define=MURU_API_BASE=...`.
 const String kMuruApiBase = String.fromEnvironment('MURU_API_BASE');
 
-/// Wires household web dependencies. REQ-WEB-001
+/// Wires household web dependencies. REQ-WEB-001 / REQ-AUTH-001
 class HouseholdWebBootstrap {
   HouseholdWebBootstrap({
     MuruDatabase? database,
     SyncApi? syncApi,
     String? apiBase,
-  }) : db = database ?? MuruDatabase.memory() {
+    AuthSession? session,
+    HouseholdId? householdId,
+    ParticipantId? participantId,
+  })  : db = database ?? MuruDatabase.memory(),
+        session = session {
     repo = CimientosRepository(db);
     email = FakeEmailDelivery();
     sms = FakeSmsDelivery();
     invites = InviteService(repo: repo, email: email, sms: sms);
     auth = CaregiverAuthService(repo: repo, email: email);
     final base = (apiBase ?? kMuruApiBase).trim();
+    final token = session?.token;
     final api = syncApi ??
-        (base.isEmpty ? FakeSyncApi() : HttpSyncApi(baseUrl: base));
+        (base.isEmpty
+            ? FakeSyncApi()
+            : HttpSyncApi(baseUrl: base, authToken: token));
     sync = SyncClient(repo: repo, api: api);
     docs = BrowserLocalDocumentStore(limit: StorageBytes(5 * 1024 * 1024));
     calendarPush = WebNoExternalPushService();
-    final roster = PetRoster(householdId: HouseholdId('h-web'), maxActivePets: 4);
-    final actor = ParticipantId('p-web');
+
+    final hid = householdId ?? HouseholdId('h-web');
+    final actor = participantId ?? ParticipantId('p-web');
+    final owner = session?.userId ?? UserId('u-owner');
+    final ownerEmail = session?.email ?? EmailAddress('owner@muru.app');
+    final roster = PetRoster(householdId: hid, maxActivePets: 4);
+
     cimientos = CimientosFlowController(
       repo: repo,
       invites: invites,
       sync: sync,
       deepLinks: MagicLinkDeepLinkStub(),
+      householdId: hid,
+      ownerUserId: owner,
+      ownerParticipantId: actor,
+      ownerEmail: ownerEmail,
     );
     primer = PrimerProductoController(
       repo: repo,
@@ -63,7 +79,38 @@ class HouseholdWebBootstrap {
     softGate = FeatureSoftGateController(repo: repo, sync: sync);
   }
 
+  /// After auth: ensure household for the session user, bind IDs + bearer. REQ-AUTH-001
+  static Future<HouseholdWebBootstrap> forSession({
+    required HouseholdWebBootstrap prior,
+    required AuthSession session,
+  }) async {
+    var householdId = await prior.repo.householdForUser(session.userId);
+    final participantId = ParticipantId('p-${session.userId.value}');
+    if (householdId == null) {
+      householdId = HouseholdId('h-${session.userId.value}');
+      final existing = await prior.repo.getUser(session.userId);
+      final hash = existing?.passwordHash ??
+          CaregiverPasswordHasher().hash('session-bound');
+      await prior.repo.createHouseholdWithOwner(
+        userId: session.userId,
+        email: session.email,
+        householdId: householdId,
+        participantId: participantId,
+        passwordHash: hash,
+      );
+    }
+
+    return HouseholdWebBootstrap(
+      database: prior.db,
+      apiBase: kMuruApiBase,
+      session: session,
+      householdId: householdId,
+      participantId: participantId,
+    );
+  }
+
   final MuruDatabase db;
+  final AuthSession? session;
   late final CimientosRepository repo;
   late final FakeEmailDelivery email;
   late final FakeSmsDelivery sms;
