@@ -513,6 +513,9 @@ class HouseholdFileHandlers {
         documentId: prepared.id,
       );
       await objects.put(objectKey, sealed);
+      if (await _readMeta(session.householdId, prepared.id.value) == null) {
+        await objects.delete(objectKey);
+      }
     } catch (_) {
       await _deleteMeta(session.householdId, prepared.id.value);
       rethrow;
@@ -629,6 +632,9 @@ class HouseholdFileHandlers {
     final petBlock = await _petWriteBlock(petId, session.householdId);
     if (petBlock != null) {
       return (status: 403, body: {'error': petBlock});
+    }
+    if (await _putInFlight(session.householdId, documentKey)) {
+      await _awaitInFlightStore(session.householdId, documentKey);
     }
     await objects.delete(
       ObjectKey.forDocument(

@@ -97,7 +97,7 @@ Future<HouseholdId?> _resolveSessionHousehold(
       return session.householdId;
     }
   } catch (_) {}
-  throw StateError('session lookup failed');
+  return fromEnv.isEmpty ? null : HouseholdId(fromEnv);
 }
 
 Future<void> _pushSessionPets(SyncClient sync, HouseholdId? sessionHousehold) async {
