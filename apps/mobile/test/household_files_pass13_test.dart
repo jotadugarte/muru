@@ -17,6 +17,7 @@ class _PaceThenOkApi extends FakeHouseholdFileApi {
     required MimeType mimeType,
     PetId? petId,
     LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
   }) async {
     if (rejectPace) {
       rejectPace = false;

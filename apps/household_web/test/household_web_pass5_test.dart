@@ -19,6 +19,7 @@ class _PaceApi extends FakeHouseholdFileApi {
     required MimeType mimeType,
     PetId? petId,
     LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
   }) {
     throw HouseholdFileRejectedException('upload_pace');
   }

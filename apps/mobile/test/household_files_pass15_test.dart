@@ -11,6 +11,7 @@ class _StoreThenFailApi extends FakeHouseholdFileApi {
     required MimeType mimeType,
     PetId? petId,
     LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
   }) async {
     await super.upload(
       id: id,
@@ -18,6 +19,7 @@ class _StoreThenFailApi extends FakeHouseholdFileApi {
       mimeType: mimeType,
       petId: petId,
       kind: kind,
+      retry: retry,
     );
     throw StateError('upload_failed');
   }

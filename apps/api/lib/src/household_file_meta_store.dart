@@ -80,6 +80,13 @@ CREATE TABLE IF NOT EXISTS household_file_puts (
   PRIMARY KEY (household_id, document_id)
 )
 ''');
+    await _conn.execute('''
+CREATE TABLE IF NOT EXISTS household_file_deletes (
+  household_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  PRIMARY KEY (household_id, document_id)
+)
+''');
   }
 
   Future<void> _scopeMetaPrimaryKey() async {
@@ -108,6 +115,7 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
     await _conn.execute('TRUNCATE household_file_keys');
     await _conn.execute('TRUNCATE household_upload_pace');
     await _conn.execute('TRUNCATE household_file_puts');
+    await _conn.execute('TRUNCATE household_file_deletes');
   }
 
   Future<int> paceHitsSince({
@@ -346,6 +354,43 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
     final rows = await _conn.execute(
       Sql.named(
         'SELECT 1 FROM household_file_puts '
+        'WHERE household_id = @hh AND document_id = @id',
+      ),
+      parameters: {'hh': householdId.value, 'id': documentId.value},
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<void> markDeleted(HouseholdId householdId, DocumentId documentId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
+    await _conn.execute(
+      Sql.named(
+        'INSERT INTO household_file_deletes (household_id, document_id) '
+        'VALUES (@hh, @id) ON CONFLICT DO NOTHING',
+      ),
+      parameters: {'hh': householdId.value, 'id': documentId.value},
+    );
+  }
+
+  Future<void> clearDeleted(HouseholdId householdId, DocumentId documentId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
+    await _conn.execute(
+      Sql.named(
+        'DELETE FROM household_file_deletes '
+        'WHERE household_id = @hh AND document_id = @id',
+      ),
+      parameters: {'hh': householdId.value, 'id': documentId.value},
+    );
+  }
+
+  Future<bool> isDeleted(HouseholdId householdId, DocumentId documentId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
+    final rows = await _conn.execute(
+      Sql.named(
+        'SELECT 1 FROM household_file_deletes '
         'WHERE household_id = @hh AND document_id = @id',
       ),
       parameters: {'hh': householdId.value, 'id': documentId.value},

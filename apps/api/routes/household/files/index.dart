@@ -82,6 +82,7 @@ Future<Response> onRequest(RequestContext context) async {
     bytes: bytes,
     archived: body['archived'] == true,
     kind: '${body['kind'] ?? 'petDocument'}',
+    retry: body['retry'] == true,
   );
   return Response.json(statusCode: result.status, body: result.body);
 }

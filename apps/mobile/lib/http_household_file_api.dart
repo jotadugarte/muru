@@ -39,6 +39,7 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
     required MimeType mimeType,
     PetId? petId,
     LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
   }) async {
     assert(bytes.isNotEmpty, 'pre: bytes');
     final pet = petId?.value.trim() ?? '';
@@ -53,6 +54,7 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
         'petId': pet,
         'mimeType': mimeType.name,
         'kind': kind.name,
+        'retry': retry,
         'bytesBase64': base64Encode(bytes),
       }),
     );
@@ -69,9 +71,10 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
     if (response.statusCode == 422) {
       throw HouseholdFileRejectedException('heic_conversion_failed');
     }
-    if (response.statusCode == 401 ||
-        response.statusCode == 403 ||
-        response.statusCode == 409) {
+    if (response.statusCode == 409) {
+      throw HouseholdFileRejectedException('deleted');
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
       throw HouseholdFileRejectedException('upload_rejected');
     }
     throw StateError('upload_failed');
@@ -118,7 +121,7 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
       }
       return false;
     } catch (_) {
-      return false;
+      rethrow;
     }
   }
 

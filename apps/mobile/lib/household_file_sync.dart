@@ -55,6 +55,7 @@ abstract class HouseholdFileApi {
     required MimeType mimeType,
     PetId? petId,
     LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
   });
   Future<List<int>> download(DocumentId id);
   Future<void> delete(DocumentId id);
@@ -81,7 +82,11 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
     required MimeType mimeType,
     PetId? petId,
     LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
   }) async {
+    if (retry && deleted.contains(id.value) && !remote.containsKey(id.value)) {
+      throw HouseholdFileRejectedException('deleted');
+    }
     if (rejectNextUpload) {
       rejectNextUpload = false;
       throw HouseholdFileRejectedException('rejected');
@@ -94,6 +99,7 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
       throw ArgumentError('petId required');
     }
     if (remote.containsKey(id.value)) return;
+    deleted.remove(id.value);
     remote[id.value] = List<int>.from(bytes);
     remotePets[id.value] = petId;
     remoteMimes[id.value] = mimeType;
@@ -258,6 +264,7 @@ class HouseholdFileMobileClient {
           bytes: prepared.bytes,
           kind: kind,
         ),
+        retry: false,
       );
     } on FileTooLargeException {
       warning = _oversizeNotice(upload.maxFileSizeBytes);
@@ -283,6 +290,7 @@ class HouseholdFileMobileClient {
         bytes: bytes,
         kind: kind,
       ),
+      retry: false,
     );
     if (pendingUploads.contains(id.value)) {
       warning ??= 'Upload pending; will retry';
@@ -308,6 +316,7 @@ class HouseholdFileMobileClient {
   }
 
   Future<void> delete(DocumentId id) async {
+    _dropPendingUpload(id);
     if (!online) {
       _holdLocalDelete(id);
       warning = 'Delete pending; will retry';
@@ -327,6 +336,10 @@ class HouseholdFileMobileClient {
       _holdLocalDelete(id);
       warning = 'Delete pending; will retry';
     }
+  }
+
+  void _dropPendingUpload(DocumentId id) {
+    _pendingUploads.removeWhere((pending) => pending.id == id);
   }
 
   void _holdLocalDelete(DocumentId id) {
@@ -456,7 +469,8 @@ class HouseholdFileMobileClient {
       assert(n < max, 'pre: bounded');
       n++;
       if (_knownRemote.contains(doc.id.value)) continue;
-      if (await api.exists(doc.id)) continue;
+      final present = await _uploadLanded(doc.id);
+      if (present != false) continue;
       final bytes = _local[doc.id.value];
       if (bytes == null) continue;
       try {
@@ -466,6 +480,7 @@ class HouseholdFileMobileClient {
           mimeType: doc.mimeType,
           petId: doc.petId,
           kind: doc.kind,
+          retry: true,
         );
         _knownRemote.add(doc.id.value);
       } on HouseholdFileRejectedException catch (rejected) {
@@ -473,8 +488,9 @@ class HouseholdFileMobileClient {
           rejected,
           upload.maxFileSizeBytes,
         );
+        if (rejected.error == 'deleted') _dropLocal(doc.id);
       } catch (_) {
-        if (await _uploadLanded(doc.id)) {
+        if (await _uploadLanded(doc.id) == true) {
           _knownRemote.add(doc.id.value);
           continue;
         }
@@ -492,7 +508,10 @@ class HouseholdFileMobileClient {
     }
   }
 
-  Future<void> _uploadOrQueue(_PendingUpload pending) async {
+  Future<void> _uploadOrQueue(
+    _PendingUpload pending, {
+    required bool retry,
+  }) async {
     if (!online) {
       _queue(pending);
       return;
@@ -504,6 +523,7 @@ class HouseholdFileMobileClient {
         mimeType: pending.mimeType,
         petId: pending.petId,
         kind: pending.kind,
+        retry: retry,
       );
       _knownRemote.add(pending.id.value);
     } on HouseholdFileRejectedException catch (rejected) {
@@ -511,8 +531,9 @@ class HouseholdFileMobileClient {
         rejected,
         upload.maxFileSizeBytes,
       );
+      if (rejected.error == 'deleted') _dropLocal(pending.id);
     } catch (_) {
-      if (await _uploadLanded(pending.id)) {
+      if (await _uploadLanded(pending.id) == true) {
         _knownRemote.add(pending.id.value);
         return;
       }
@@ -521,12 +542,18 @@ class HouseholdFileMobileClient {
     }
   }
 
-  Future<bool> _uploadLanded(DocumentId id) async {
+  Future<bool?> _uploadLanded(DocumentId id) async {
     try {
       return await api.exists(id);
     } catch (_) {
-      return false;
+      return null;
     }
+  }
+
+  void _dropLocal(DocumentId id) {
+    store.delete(id);
+    _local.remove(id.value);
+    _dropPendingUpload(id);
   }
 
   void _queue(_PendingUpload pending) {
@@ -543,12 +570,17 @@ class HouseholdFileMobileClient {
       if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
-      if (await _uploadLanded(pending.id)) {
+      final landed = await _uploadLanded(pending.id);
+      if (landed == true) {
         _knownRemote.add(pending.id.value);
         continue;
       }
+      if (landed == null) {
+        _queue(pending);
+        continue;
+      }
       if (_knownRemote.contains(pending.id.value)) continue;
-      await _uploadOrQueue(pending);
+      await _uploadOrQueue(pending, retry: true);
     }
   }
 

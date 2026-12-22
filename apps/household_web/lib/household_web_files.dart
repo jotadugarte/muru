@@ -186,7 +186,7 @@ class HouseholdWebFileClient {
     LocalDocKind kind = LocalDocKind.petDocument,
   }) async {
     if (!_allowWrite(id, petId, mimeType, bytes, 'add', docKind: kind)) return;
-    await _uploadNow(id, petId, mimeType, bytes, kind);
+    await _uploadNow(id, petId, mimeType, bytes, kind, retry: false);
   }
 
   Future<void> replace({
@@ -235,12 +235,23 @@ class HouseholdWebFileClient {
       await delete(pending.id!);
       return;
     }
-    await add(
-      id: pending.id!,
-      petId: pending.petId!,
-      mimeType: pending.mimeType!,
-      bytes: pending.bytes!,
-      kind: pending.docKind,
+    if (!_allowWrite(
+      pending.id!,
+      pending.petId!,
+      pending.mimeType!,
+      pending.bytes!,
+      'add',
+      docKind: pending.docKind,
+    )) {
+      return;
+    }
+    await _uploadNow(
+      pending.id!,
+      pending.petId!,
+      pending.mimeType!,
+      pending.bytes!,
+      pending.docKind,
+      retry: true,
     );
   }
 
@@ -276,8 +287,9 @@ class HouseholdWebFileClient {
     PetId petId,
     MimeType mimeType,
     List<int> bytes,
-    LocalDocKind kind,
-  ) async {
+    LocalDocKind kind, {
+    bool retry = false,
+  }) async {
     try {
       final prepared = await upload.prepare(
         id: id,
@@ -286,7 +298,7 @@ class HouseholdWebFileClient {
         bytes: bytes,
         kind: kind,
       );
-      await _putPrepared(id, petId, prepared, kind);
+      await _putPrepared(id, petId, prepared, kind, retry: retry);
     } on FileTooLargeException {
       error = _oversizeNotice(upload.maxFileSizeBytes);
     } on UnsupportedDocumentTypeException {
@@ -297,12 +309,14 @@ class HouseholdWebFileClient {
       error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
-      if (await api.exists(id)) {
-        rememberListed(id, petId, mimeType: mimeType, kind: kind);
-        error = null;
-        _retry = null;
-        return;
-      }
+      try {
+        if (await api.exists(id)) {
+          rememberListed(id, petId, mimeType: mimeType, kind: kind);
+          error = null;
+          _retry = null;
+          return;
+        }
+      } catch (_) {}
       _queueUploadRetry(id, petId, mimeType, bytes, kind);
     }
   }
@@ -311,14 +325,16 @@ class HouseholdWebFileClient {
     DocumentId id,
     PetId petId,
     PreparedHouseholdFile prepared,
-    LocalDocKind kind,
-  ) async {
+    LocalDocKind kind, {
+    bool retry = false,
+  }) async {
     await api.upload(
       id: id,
       bytes: prepared.bytes,
       mimeType: prepared.mimeType,
       petId: petId,
       kind: kind,
+      retry: retry,
     );
     rememberListed(id, petId, mimeType: prepared.mimeType, kind: kind);
     error = null;
@@ -348,12 +364,14 @@ class HouseholdWebFileClient {
       error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
-      if (await api.exists(id)) {
-        rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
-        error = null;
-        _retry = null;
-        return;
-      }
+      try {
+        if (await api.exists(id)) {
+          rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
+          error = null;
+          _retry = null;
+          return;
+        }
+      } catch (_) {}
       _queueUploadRetry(id, petId, mimeType, bytes, kind);
     }
   }

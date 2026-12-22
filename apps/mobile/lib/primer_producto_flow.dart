@@ -160,7 +160,9 @@ class PrimerProductoController {
       status = 'archived';
       return;
     }
-    final id = DocumentId('doc-$sizeBytes');
+    final id = DocumentId(
+      'doc-$sizeBytes-${DateTime.now().microsecondsSinceEpoch}',
+    );
     final bytes = List<int>.filled(sizeBytes < 4 ? 4 : sizeBytes, 1);
     bytes[0] = 0x25;
     bytes[1] = 0x50;

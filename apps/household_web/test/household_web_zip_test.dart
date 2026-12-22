@@ -17,6 +17,7 @@ class _ListMissingApi implements HouseholdFileApi {
     required MimeType mimeType,
     PetId? petId,
     LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
   }) {
     return inner.upload(
       id: id,

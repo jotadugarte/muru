@@ -235,6 +235,7 @@ String householdFileKindFromWire(String raw) {
         'mimeType': '${body['mimeType'] ?? ''}',
         'kind': householdFileKindFromWire('${body['kind'] ?? 'petDocument'}'),
         'archived': body['archived'] == true,
+        'retry': body['retry'] == true,
         'bytes': bytes,
       },
     );
@@ -268,6 +269,7 @@ class HouseholdFileHandlers {
   final Map<String, _FileMeta> _meta = {};
   final Map<String, UploadPaceBook> _pace = {};
   final Set<String> _putting = {};
+  final Set<String> _deleted = {};
   static const int _maxMeta = 100000;
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> upload({
@@ -278,6 +280,7 @@ class HouseholdFileHandlers {
     required List<int> bytes,
     required bool archived,
     String kind = 'petDocument',
+    bool retry = false,
   }) async {
     // Client archived is ignored; synced pet row is the source of truth.
     final _ = archived;
@@ -298,6 +301,9 @@ class HouseholdFileHandlers {
     if (petBlock != null) {
       return (status: 403, body: {'error': petBlock}, bytes: null);
     }
+    if (retry && await _isDeleted(session.householdId, documentKey)) {
+      return (status: 409, body: {'error': 'deleted'}, bytes: null);
+    }
     final existing = await _readMeta(session.householdId, documentKey);
     if (existing != null) {
       if (await _objectPresent(session.householdId, documentKey)) {
@@ -307,7 +313,7 @@ class HouseholdFileHandlers {
       if (settled) {
         return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
       }
-      if (await _readMeta(session.householdId, documentKey) == null) {
+      if (await _isDeleted(session.householdId, documentKey)) {
         return (status: 409, body: {'error': 'deleted'}, bytes: null);
       }
     }
@@ -480,7 +486,7 @@ class HouseholdFileHandlers {
     if (settled) {
       return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
     }
-    if (await _readMeta(session.householdId, prepared.id.value) == null) {
+    if (await _isDeleted(session.householdId, prepared.id.value)) {
       return (status: 409, body: {'error': 'deleted'}, bytes: null);
     }
     return _putClaimed(
@@ -521,6 +527,7 @@ class HouseholdFileHandlers {
       await objects.put(objectKey, sealed);
       if (await _readMeta(session.householdId, prepared.id.value) == null) {
         await objects.delete(objectKey);
+        return (status: 409, body: {'error': 'deleted'}, bytes: null);
       }
     } catch (_) {
       await _deleteMeta(session.householdId, prepared.id.value);
@@ -649,6 +656,7 @@ class HouseholdFileHandlers {
       ),
     );
     await _deleteMeta(session.householdId, documentKey);
+    await _markDeleted(session.householdId, documentKey);
     return (status: 200, body: {'ok': true});
   }
 
@@ -798,17 +806,35 @@ class HouseholdFileHandlers {
       );
       if (!inserted) return false;
       _meta[_metaKey(householdId, documentId)] = meta;
+      await _clearDeleted(householdId, documentId);
       return true;
     }
     final key = _metaKey(householdId, documentId);
     if (_meta.containsKey(key)) return false;
     _meta[key] = meta;
+    await _clearDeleted(householdId, documentId);
     return true;
   }
 
   Future<void> _deleteMeta(HouseholdId householdId, String documentId) async {
     _meta.remove(_metaKey(householdId, documentId));
     await metaStore?.deleteMeta(householdId, DocumentId(documentId));
+  }
+
+  Future<bool> _isDeleted(HouseholdId householdId, String documentId) async {
+    if (_deleted.contains(_metaKey(householdId, documentId))) return true;
+    return await metaStore?.isDeleted(householdId, DocumentId(documentId)) ??
+        false;
+  }
+
+  Future<void> _markDeleted(HouseholdId householdId, String documentId) async {
+    _deleted.add(_metaKey(householdId, documentId));
+    await metaStore?.markDeleted(householdId, DocumentId(documentId));
+  }
+
+  Future<void> _clearDeleted(HouseholdId householdId, String documentId) async {
+    _deleted.remove(_metaKey(householdId, documentId));
+    await metaStore?.clearDeleted(householdId, DocumentId(documentId));
   }
 
   Future<PlanTierConfig> _tierFor(HouseholdId householdId) async {

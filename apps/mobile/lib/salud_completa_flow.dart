@@ -232,11 +232,12 @@ class SaludCompletaController {
       return;
     }
     final bytes = <int>[0x25, 0x50, 0x44, 0x46, ...List<int>.filled(16, 1)];
+    final id = DocumentId('health-${DateTime.now().microsecondsSinceEpoch}');
     final files = householdFiles;
     String? err;
     if (files != null) {
       err = await files.addDocument(
-        id: DocumentId('health-1'),
+        id: id,
         petId: petId,
         mimeType: MimeType.pdf,
         bytes: bytes,
@@ -248,10 +249,10 @@ class SaludCompletaController {
       }
     }
     final doc = LocalDocument(
-      id: DocumentId('health-1'),
+      id: id,
       petId: petId,
       mimeType: MimeType.pdf,
-      path: FilePath('/docs/health-1.pdf'),
+      path: FilePath('/docs/${id.value}.pdf'),
       size: StorageBytes(20),
       kind: LocalDocKind.health,
     );
