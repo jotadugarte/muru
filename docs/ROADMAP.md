@@ -17,9 +17,10 @@ Things done and things left to do. Update this when finishing branches; use `roa
 - [x] **Hogar product flows** — CareTasks & cleaning, History attribution, shared expenses without double-counting, external service contacts (no in-app booking); Drift schema v7 + LWW (`REQ-CARE` / `REQ-HIST` / `REQ-EXP` / `REQ-SVC` / `REQ-SYNC-005`) — 2026-12-11 — Branch: cursor/hogar-product-flows-c345 — Depends on: Plan catalog admin / paywall — PR #11
 - [x] **Design handoff PNG screens** — Complete mobile caregiver UI (all Done flow Homes) + admin web; happy/empty/error layout placeholders; PDF catalog with Spanish Ñata blurbs; ScreenCatalog + BM-060…065 — 2026-12-12 — Branch: cursor/design-handoff-png-71b5 — Depends on: Hogar product flows — PR #13
 - [x] **Backup / export of local documents** — OS backup guidance + in-app ZIP export (household/per-pet), share sheet, Documents + Settings, root shell; REQ-DOC-003/004; BM-066…072 — 2026-12-21 — Branch: cursor/backup-export-4d94 — Depends on: Design handoff PNG screens — PR #14
+- [x] **D3 — Household caregiver Web UI** — `apps/household_web`; caregiver password auth; same LWW sync API; browser-local docs; REQ-AUTH-002/003, REQ-WEB-001; BM-073…078 — 2026-12-21 — Branch: cursor/d3-household-web-d7c1 — Depends on: Design handoff PNG screens; Backup/export — PR #15
 
 ## In Progress
-- [ ] **D3 — Household caregiver Web UI** — Branch: `cursor/d3-household-web-d7c1` — explore `task_d3-household-web` SPEC LOCKED; start-task hands-off
+- *(none)*
 
 ## Pending (by priority)
 
@@ -37,7 +38,8 @@ Things done and things left to do. Update this when finishing branches; use `roa
    - Related outs stay Backlog: in-app booking / marketplace, AI advice product, D1/D2/D4/D5
 7. *(done — Backup / export of local documents; see Done)*
    - Promoted from Backlog D7 on explore framing lock (2026-12-21); delivered as Pending #7 — PR #14
-8. [ ] **D3 — Household caregiver Web UI** (`apps/household_web`; Flutter Web; same sync API) — explore session `task_d3-household-web` SPEC LOCKED — **not** admin web — Depends on: Design handoff (Done); Backup/export (Done) — Branch: cursor/d3-household-web-d7c1
+8. *(done — D3 household caregiver Web UI; see Done)*
+   - Promoted from Backlog D3 on explore lock (2026-12-21); delivered as Pending #8 — PR #15
    - Owner order 2026-12-21: finish D3 before object storage / admin follow-up / D6
 9. [ ] **Object storage for documents** (MUR-22) — explore-task + ADR later; cross-device photos/labs — Depends on: D3 household web (Pending #8) preferred before this explore — **out of D3 build** (D3-4=A keeps FC-2=B local bytes)
 10. [ ] **Admin web follow-ups** (beyond catalog MVP: audit UI / admin RBAC / shared web infra polish, etc.) — ops `apps/admin` already ships; out of D3 explore — Depends on: after object-storage explore per owner order (or parallel only if owner reorders)

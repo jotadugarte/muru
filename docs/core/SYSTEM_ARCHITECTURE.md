@@ -6,7 +6,7 @@
 * **Language/Runtime:** Dart 3.x (client + API)
 * **Core Framework:** Flutter (Android + iOS; Flutter Web ops admin at `apps/admin`; household caregiver Web at `apps/household_web` — Pending #8 / D3)
 * **API Framework:** Dart Frog (Shelf-based) in `apps/api`
-* **Primary Database (device):** SQLite via Drift
+* **Primary Database (device / browser):** SQLite via Drift (mobile/native; household web persists in that browser)
 * **Primary Database (server):** PostgreSQL (managed)
 * **Monorepo layout:** `apps/mobile`, `apps/api`, `apps/admin` (ops Flutter Web catalog editor), `apps/household_web` (caregiver Flutter Web), `packages/` (domain, sync contracts, shared data)
 * **Styling/UI Engine:** Flutter widgets / Material or Cupertino as needed for product smoke screens and the ops admin catalog editor
@@ -41,8 +41,10 @@
 * 🚫 **Side effects after a rejected LWW upsert:** Do not run secondary merges or denormalized updates for a row whose compare-and-set write lost. Re-read the stored `writtenAt` (or equivalent) and only proceed when the upsert actually applied.
 * 🚫 **Advancing LWW `writtenAt` on link-only / secondary-index updates:** Updating denormalized link collections (e.g. plan↔event ids) must not rewrite the primary entity’s LWW clock with a related row’s timestamp. Prefer links-only updates that preserve the primary `writtenAt`, or an ADR’d alternative.
 * 🚫 **Independent sync types for embedded child rows:** When a parent entity owns LWW and an invariant over children (e.g. shares that must sum to a principal), embed children in the parent wire payload. Do not register a separate pullable/pushable child type that can orphan or rewrite children after a rejected parent LWW.
+* 🚫 **Secrets in API bodies or on-screen UI:** Single-use reset or invite secrets must not appear in API response bodies or on-screen UI except on the delivery channel meant to carry them.
+* 🚫 **Allowing household-scoped work without proven membership:** Household-scoped API and sync handlers must deny when the session cannot prove the row belongs to that household; a missing household identifier is a deny, not an allow.
 
 ## 4. Environment & Infrastructure
-* **Deployment Target:** iOS/Android app stores for mobile; API on PaaS/container + managed PostgreSQL (vendor brand deferred C-D3)
+* **Deployment Target:** iOS/Android app stores for mobile; API on PaaS/container + managed PostgreSQL (vendor brand deferred C-D3); household caregiver web as generic HTTPS static/PaaS (vendor brand deferred D3-7=A; see `docs/ops/household-web-deploy.md`)
 * **Secrets Management:** Platform secrets / env for API; delivery provider credentials deferred (C-D2)
-* **ADR:** `docs/core/ADRs/0001-cimientos-stack.md`
+* **ADR:** `docs/core/ADRs/0001-cimientos-stack.md`; caregiver password auth `docs/core/ADRs/0002-caregiver-password-auth.md`
