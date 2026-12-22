@@ -1,0 +1,2 @@
+# API tests share one local Postgres database and reset it in setUp.
+concurrency: 1
