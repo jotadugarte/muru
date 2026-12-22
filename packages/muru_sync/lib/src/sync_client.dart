@@ -329,15 +329,24 @@ class SyncClient {
     assert(remoteHouseholdId.value.isNotEmpty, 'pre: remote household');
     final rows = <Map<String, Object?>>[];
     const maxHouseholds = 16;
+    const maxPets = 1000;
     var n = 0;
+    var p = 0;
     for (final localId in localHouseholdIds) {
       if (n >= maxHouseholds) break;
       n++;
       for (final skeleton in await repo.petsFor(localId)) {
+        if (p >= maxPets) break;
+        p++;
         rows.addAll(await _pushRowsForPet(skeleton.id));
+        if (rows.length > 1000) {
+          throw StateError('push batch bound');
+        }
       }
     }
-    assert(rows.length <= 1000, 'pre: push batch bound');
+    if (rows.length > 1000) {
+      throw StateError('push batch bound');
+    }
     if (rows.isNotEmpty) {
       await api.push(_scopedPushRows(remoteHouseholdId, rows));
     }

@@ -53,29 +53,40 @@ class FileObjectStore implements ObjectStorePort {
     if (await file.exists()) await file.delete();
     await putting.create(exclusive: false);
     try {
-      await file.create(exclusive: true);
+      await _writeThenPublish(file, ciphertext);
     } catch (_) {
       if (await putting.exists()) await putting.delete();
       if (await _completeFile(file)) return;
       rethrow;
     }
-    try {
-      await file.writeAsBytes(ciphertext, flush: true);
-    } catch (_) {
-      if (await file.exists()) await file.delete();
-      rethrow;
-    } finally {
-      if (await putting.exists()) await putting.delete();
-    }
+    if (await putting.exists()) await putting.delete();
     if (!await _completeFile(file)) {
       throw StateError('object put incomplete');
     }
     _count += 1;
   }
 
-  Future<bool> _completeFile(File file) async {
+  Future<void> _writeThenPublish(File file, List<int> ciphertext) async {
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsBytes(ciphertext, flush: true);
+    try {
+      await file.create(exclusive: true);
+    } catch (_) {
+      if (await tmp.exists()) await tmp.delete();
+      if (await _destFinished(file)) return;
+      rethrow;
+    }
+    await tmp.rename(file.path);
+  }
+
+  Future<bool> _destFinished(File file) async {
     if (!await file.exists()) return false;
     return await file.length() > 0;
+  }
+
+  Future<bool> _completeFile(File file) async {
+    if (!await _destFinished(file)) return false;
+    return !await File('${file.path}.putting').exists();
   }
 
   Future<void> _awaitComplete(File file) async {
@@ -99,6 +110,10 @@ class FileObjectStore implements ObjectStorePort {
   Future<void> delete(ObjectKey key) async {
     final file = _file(key);
     if (await file.exists()) await file.delete();
+    final putting = File('${file.path}.putting');
+    if (await putting.exists()) await putting.delete();
+    final tmp = File('${file.path}.tmp');
+    if (await tmp.exists()) await tmp.delete();
   }
 }
 

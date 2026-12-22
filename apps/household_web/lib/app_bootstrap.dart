@@ -169,6 +169,14 @@ class HouseholdWebBootstrap {
   Future<void> pushSessionPets() async {
     final hid = cimientos.householdId;
     try {
+      await sync.pushLocalPetsToRemote(
+        localHouseholdIds: [
+          HouseholdId('h-pp'),
+          HouseholdId('h-sc'),
+          HouseholdId('h-inc'),
+        ],
+        remoteHouseholdId: hid,
+      );
       await sync.pushPrimerProducto(hid);
       await sync.pushSaludCompleta(hid);
       await sync.pushIncidents(hid);

@@ -97,13 +97,17 @@ Future<HouseholdId?> _resolveSessionHousehold(
       return session.householdId;
     }
   } catch (_) {}
-  return fromEnv.isEmpty ? null : HouseholdId(fromEnv);
+  throw StateError('session lookup failed');
 }
 
 Future<void> _pushSessionPets(SyncClient sync, HouseholdId? sessionHousehold) async {
   try {
     if (sessionHousehold == null) {
-      await sync.pushPrimerProducto(HouseholdId('h-pp'));
+      if (kMuruApiToken.trim().isNotEmpty) {
+        throw StateError('session lookup failed');
+      }
+      final smokeHousehold = HouseholdId('h-pp');
+      await sync.pushPrimerProducto(smokeHousehold);
       return;
     }
     await sync.pushLocalPetsToRemote(
@@ -114,7 +118,11 @@ Future<void> _pushSessionPets(SyncClient sync, HouseholdId? sessionHousehold) as
       ],
       remoteHouseholdId: sessionHousehold,
     );
-  } catch (_) {}
+  } catch (error) {
+    if (error is StateError && error.message == 'session lookup failed') {
+      rethrow;
+    }
+  }
 }
 
 Future<HouseholdFileMobileClient> _wireHouseholdFiles({
