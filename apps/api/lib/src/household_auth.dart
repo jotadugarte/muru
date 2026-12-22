@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -44,49 +45,111 @@ class HouseholdSession {
     required this.token,
     required this.userId,
     required this.email,
+    required this.householdId,
   });
   final String token;
   final UserId userId;
   final EmailAddress email;
+  final HouseholdId householdId;
 }
 
-/// Shared in-memory household auth for API (middleware-scoped). REQ-AUTH-002 / REQ-AUTH-003
+/// Durable-capable household auth for API. REQ-AUTH-002 / REQ-AUTH-003 / REQ-INV-001
 class HouseholdAuthMemory {
   HouseholdAuthMemory({
     HouseholdPasswordHasher? hasher,
     this.householdWebBaseUrl = 'https://household.muru.app',
     this.onSendResetEmail,
+    this.persistPath,
   }) : _hasher = hasher ?? HouseholdPasswordHasher();
 
   final HouseholdPasswordHasher _hasher;
   final String householdWebBaseUrl;
-
-  /// Optional email port for reset links (REQ-AUTH-003).
   final Future<void> Function(String to, String resetLink)? onSendResetEmail;
+  final String? persistPath;
 
-  /// Links that would have been emailed (tests / local ops).
   final List<String> resetLinksSent = [];
+  final List<String> inviteLinksSent = [];
 
   final Map<String, _UserRow> _byEmail = {};
   final Map<String, HouseholdSession> _sessions = {};
   final Map<String, _ResetRow> _resets = {};
+  final Map<String, _InviteRow> _invites = {};
+
+  /// Load users/invites/resets from JSON file when [persistPath] is set.
+  Future<void> loadPersisted() async {
+    final path = persistPath;
+    if (path == null || path.isEmpty) return;
+    final file = File(path);
+    if (!await file.exists()) return;
+    final raw = jsonDecode(await file.readAsString());
+    if (raw is! Map) return;
+    final users = raw['users'];
+    if (users is List) {
+      for (final u in users) {
+        final map = Map<String, Object?>.from(u as Map);
+        final email = EmailAddress(map['email']! as String);
+        _byEmail[email.normalized] = _UserRow(
+          id: UserId(map['id']! as String),
+          email: email,
+          hash: map['hash']! as String,
+          householdId: HouseholdId(map['householdId']! as String),
+        );
+      }
+    }
+    final invites = raw['invites'];
+    if (invites is List) {
+      for (final i in invites) {
+        final map = Map<String, Object?>.from(i as Map);
+        _invites[map['code']! as String] = _InviteRow(
+          code: map['code']! as String,
+          householdId: HouseholdId(map['householdId']! as String),
+        );
+      }
+    }
+  }
+
+  Future<void> _persist() async {
+    final path = persistPath;
+    if (path == null || path.isEmpty) return;
+    final payload = {
+      'users': [
+        for (final u in _byEmail.values)
+          {
+            'id': u.id.value,
+            'email': u.email.value,
+            'hash': u.hash,
+            'householdId': u.householdId.value,
+          },
+      ],
+      'invites': [
+        for (final i in _invites.values)
+          {'code': i.code, 'householdId': i.householdId.value},
+      ],
+    };
+    final file = File(path);
+    await file.parent.create(recursive: true);
+    await file.writeAsString(jsonEncode(payload));
+  }
 
   Future<HouseholdSession?> register({
     required EmailAddress email,
     required String password,
     String? userId,
+    String? householdId,
   }) async {
     if (password.length < 8) {
       throw ArgumentError('password must be at least 8 characters');
     }
     final key = email.normalized;
     if (_byEmail.containsKey(key)) {
-      return null; // duplicate — caller maps to 409
+      return null;
     }
-    final id = UserId(userId ?? 'u-${_byEmail.length + 1}');
+    final id = UserId(userId ?? 'u-${_opaqueId()}');
+    final hid = HouseholdId(householdId ?? 'h-${id.value}');
     final hash = _hasher.hash(password);
-    _byEmail[key] = _UserRow(id: id, email: email, hash: hash);
-    return _mintSession(id, email);
+    _byEmail[key] = _UserRow(id: id, email: email, hash: hash, householdId: hid);
+    await _persist();
+    return _mintSession(id, email, hid);
   }
 
   Future<HouseholdSession?> login({
@@ -96,14 +159,9 @@ class HouseholdAuthMemory {
     final row = _byEmail[email.normalized];
     if (row == null) return null;
     if (!_hasher.verify(password, row.hash)) return null;
-    final session = await _mintSession(row.id, row.email);
-    if (session.token.startsWith('admin-')) {
-      throw StateError('household session must not look like admin');
-    }
-    return session;
+    return _mintSession(row.id, row.email, row.householdId);
   }
 
-  /// Always returns an opaque token; persists + emails only when the account exists.
   Future<String> requestReset({required EmailAddress email}) async {
     final token = _opaqueToken();
     final row = _byEmail[email.normalized];
@@ -118,6 +176,7 @@ class HouseholdAuthMemory {
       if (send != null) {
         await send(row.email.value, link);
       }
+      await _persist();
     }
     return token;
   }
@@ -138,21 +197,85 @@ class HouseholdAuthMemory {
     }
     if (emailEntry == null) return null;
     final hash = _hasher.hash(newPassword);
-    _byEmail[emailEntry.key] = _UserRow(
+    final updated = _UserRow(
       id: emailEntry.value.id,
       email: emailEntry.value.email,
       hash: hash,
+      householdId: emailEntry.value.householdId,
     );
-    return _mintSession(emailEntry.value.id, emailEntry.value.email);
+    _byEmail[emailEntry.key] = updated;
+    await _persist();
+    return _mintSession(updated.id, updated.email, updated.householdId);
+  }
+
+  Future<({String code, String magicToken, String webLink})?> issueInvite({
+    required HouseholdSession actor,
+    required String inviteeContact,
+  }) async {
+    final code = _inviteCode();
+    _invites[code] = _InviteRow(code: code, householdId: actor.householdId);
+    final magic = 'ml-$code';
+    final webLink = '$householdWebBaseUrl/invite?token=$magic';
+    inviteLinksSent.add(webLink);
+    final send = onSendResetEmail;
+    if (send != null) {
+      await send(inviteeContact, 'Open in browser: $webLink');
+    }
+    await _persist();
+    return (code: code, magicToken: magic, webLink: webLink);
+  }
+
+  Future<HouseholdSession?> acceptInvite({
+    required String codeOrMagic,
+    required EmailAddress email,
+    required String password,
+  }) async {
+    final code = codeOrMagic.startsWith('ml-')
+        ? codeOrMagic.substring(3)
+        : codeOrMagic;
+    final invite = _invites.remove(code);
+    if (invite == null) return null;
+    if (password.length < 8) {
+      throw ArgumentError('password must be at least 8 characters');
+    }
+    final key = email.normalized;
+    if (_byEmail.containsKey(key)) {
+      return null;
+    }
+    final id = UserId('u-${_opaqueId()}');
+    final hash = _hasher.hash(password);
+    _byEmail[key] = _UserRow(
+      id: id,
+      email: email,
+      hash: hash,
+      householdId: invite.householdId,
+    );
+    await _persist();
+    return _mintSession(id, email, invite.householdId);
   }
 
   Future<HouseholdSession?> sessionForToken(String token) async {
     return _sessions[token];
   }
 
-  Future<HouseholdSession> _mintSession(UserId id, EmailAddress email) async {
-    final token = 'hh-${id.value}-${Random.secure().nextInt(1 << 32)}';
-    final session = HouseholdSession(token: token, userId: id, email: email);
+  bool rowAllowedForSession(HouseholdSession session, Map<String, Object?> payload) {
+    final hid = payload['householdId'];
+    if (hid == null) return true; // catalog-like rows without household
+    return hid == session.householdId.value;
+  }
+
+  Future<HouseholdSession> _mintSession(
+    UserId id,
+    EmailAddress email,
+    HouseholdId householdId,
+  ) async {
+    final token = 'hh-${_opaqueToken()}';
+    final session = HouseholdSession(
+      token: token,
+      userId: id,
+      email: email,
+      householdId: householdId,
+    );
     _sessions[token] = session;
     return session;
   }
@@ -162,19 +285,47 @@ class HouseholdAuthMemory {
     final bytes = List<int>.generate(24, (_) => rng.nextInt(256));
     return base64UrlEncode(bytes);
   }
+
+  String _opaqueId() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(12, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  String _inviteCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final rand = Random.secure();
+    final buf = StringBuffer();
+    for (var i = 0; i < 6; i++) {
+      buf.write(alphabet[rand.nextInt(alphabet.length)]);
+    }
+    return buf.toString();
+  }
 }
 
 class _UserRow {
-  _UserRow({required this.id, required this.email, required this.hash});
+  _UserRow({
+    required this.id,
+    required this.email,
+    required this.hash,
+    required this.householdId,
+  });
   final UserId id;
   final EmailAddress email;
   final String hash;
+  final HouseholdId householdId;
 }
 
 class _ResetRow {
   _ResetRow({required this.userId, required this.expiresAt});
   final UserId userId;
   final DateTime expiresAt;
+}
+
+class _InviteRow {
+  _InviteRow({required this.code, required this.householdId});
+  final String code;
+  final HouseholdId householdId;
 }
 
 class HouseholdHttpHandlers {
@@ -199,7 +350,11 @@ class HouseholdHttpHandlers {
       }
       return (
         status: 200,
-        body: {'token': session.token, 'userId': session.userId.value},
+        body: {
+          'token': session.token,
+          'userId': session.userId.value,
+          'householdId': session.householdId.value,
+        },
       );
     } on ArgumentError {
       return (status: 400, body: {'error': 'email_and_password_required'});
@@ -223,7 +378,11 @@ class HouseholdHttpHandlers {
     }
     return (
       status: 200,
-      body: {'token': session.token, 'userId': session.userId.value},
+      body: {
+        'token': session.token,
+        'userId': session.userId.value,
+        'householdId': session.householdId.value,
+      },
     );
   }
 
@@ -235,7 +394,6 @@ class HouseholdHttpHandlers {
     }
     try {
       final mail = EmailAddress(email);
-      // Mint/store server-side; never return the live token in the HTTP body.
       await auth.requestReset(email: mail);
       return (status: 200, body: {'ok': true});
     } on ArgumentError {
@@ -259,8 +417,80 @@ class HouseholdHttpHandlers {
     }
     return (
       status: 200,
-      body: {'token': session.token, 'userId': session.userId.value},
+      body: {
+        'token': session.token,
+        'userId': session.userId.value,
+        'householdId': session.householdId.value,
+      },
     );
+  }
+
+  Future<({int status, Map<String, Object?> body})> issueInvite({
+    required String? authorization,
+    required String? inviteeContact,
+  }) async {
+    if (inviteeContact == null || inviteeContact.isEmpty) {
+      return (status: 400, body: {'error': 'invitee_required'});
+    }
+    final session = await _sessionFromAuth(authorization);
+    if (session == null) {
+      return (status: 401, body: {'error': 'unauthorized'});
+    }
+    final issued = await auth.issueInvite(
+      actor: session,
+      inviteeContact: inviteeContact,
+    );
+    if (issued == null) {
+      return (status: 500, body: {'error': 'invite_failed'});
+    }
+    return (
+      status: 200,
+      body: {
+        'code': issued.code,
+        'magicToken': issued.magicToken,
+        'webLink': issued.webLink,
+      },
+    );
+  }
+
+  Future<({int status, Map<String, Object?> body})> acceptInvite({
+    required String? code,
+    required String? email,
+    required String? password,
+  }) async {
+    final parsed = _parseEmailPassword(email, password);
+    if (parsed == null || code == null || code.isEmpty) {
+      return (status: 400, body: {'error': 'code_email_password_required'});
+    }
+    try {
+      final session = await auth.acceptInvite(
+        codeOrMagic: code,
+        email: parsed.email,
+        password: parsed.password,
+      );
+      if (session == null) {
+        return (status: 404, body: {'error': 'invite_not_found'});
+      }
+      return (
+        status: 200,
+        body: {
+          'token': session.token,
+          'userId': session.userId.value,
+          'householdId': session.householdId.value,
+        },
+      );
+    } on ArgumentError {
+      return (status: 400, body: {'error': 'code_email_password_required'});
+    }
+  }
+
+  Future<HouseholdSession?> _sessionFromAuth(String? authorization) async {
+    if (authorization == null || !authorization.startsWith('Bearer ')) {
+      return null;
+    }
+    final token = authorization.substring('Bearer '.length).trim();
+    if (!token.startsWith('hh-')) return null;
+    return auth.sessionForToken(token);
   }
 
   ({EmailAddress email, String password})? _parseEmailPassword(

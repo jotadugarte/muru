@@ -4,7 +4,7 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/household_auth.dart';
 import 'package:muru_api/src/sync_http.dart';
 
-/// REQ-SYNC-001 / REQ-AUTH-001 — authenticated household sync pull
+/// REQ-SYNC-001 / REQ-AUTH-001 — authenticated, household-scoped sync pull
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.get) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
@@ -26,9 +26,13 @@ Future<Response> onRequest(RequestContext context) async {
   final store = await connectSyncStoreFromEnv();
   try {
     final result = await store.pull(afterRevision: after);
+    final filtered = [
+      for (final row in result.rows)
+        if (auth.rowAllowedForSession(session, row.payload)) row,
+    ];
     return Response.json(
       body: {
-        'rows': [for (final row in result.rows) row.toJson()],
+        'rows': [for (final row in filtered) row.toJson()],
         'serverRevision': result.serverRevision,
       },
     );

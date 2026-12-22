@@ -39,12 +39,13 @@ class _AuthGateState extends State<AuthGate> {
   bool _busy = false;
   bool _resetFromEmailLink = false;
 
+  bool get _useApi => widget.apiBase.trim().isNotEmpty;
+
   @override
   void initState() {
     super.initState();
     final invite = widget.initialInviteToken;
     if (invite != null && invite.isNotEmpty) {
-      // Map ml-CODE launch token → invite code field. D3-8=A
       _inviteCode.text = InviteService.codeFromLaunchToken(invite).value;
     }
     final reset = widget.initialResetToken;
@@ -85,17 +86,15 @@ class _AuthGateState extends State<AuthGate> {
     }
   }
 
-  Future<AuthSession> _withApiBearer(AuthSession local, {required bool register}) async {
-    final base = widget.apiBase.trim();
-    if (base.isEmpty) return local;
-    final client = ApiAuthClient(baseUrl: base);
-    final token = register
-        ? await client.register(email: _email.text, password: _password.text)
-        : await client.login(email: _email.text, password: _password.text);
-    if (token == null || !token.startsWith('hh-')) {
-      throw StateError('API household session required when MURU_API_BASE is set');
-    }
-    return AuthSession(userId: local.userId, email: local.email, token: token);
+  Future<void> _mirrorLocal({
+    required UserId userId,
+    required String password,
+  }) async {
+    await widget.auth.registerWithPassword(
+      userId: userId,
+      emailAddress: EmailAddress(_email.text),
+      password: password,
+    );
   }
 
   Future<void> _login() async {
@@ -103,6 +102,37 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Password must be at least 8 characters');
       return;
     }
+    if (_useApi) {
+      final remote = await ApiAuthClient(baseUrl: widget.apiBase).login(
+        email: _email.text,
+        password: _password.text,
+      );
+      if (remote == null) {
+        setState(() => _status = 'Login failed');
+        return;
+      }
+      try {
+        await _mirrorLocal(
+          userId: UserId(remote.userId),
+          password: _password.text,
+        );
+      } catch (_) {
+        // Local may already have the user from a prior session on this browser.
+        await widget.auth.login(
+          emailAddress: EmailAddress(_email.text),
+          password: _password.text,
+        );
+      }
+      widget.onAuthenticated(
+        AuthSession(
+          userId: UserId(remote.userId),
+          email: EmailAddress(_email.text),
+          token: remote.token,
+        ),
+      );
+      return;
+    }
+
     final session = await widget.auth.login(
       emailAddress: EmailAddress(_email.text),
       password: _password.text,
@@ -111,7 +141,7 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Login failed');
       return;
     }
-    widget.onAuthenticated(await _withApiBearer(session, register: false));
+    widget.onAuthenticated(session);
   }
 
   Future<void> _register() async {
@@ -119,12 +149,35 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Password must be at least 8 characters');
       return;
     }
+    if (_useApi) {
+      final remote = await ApiAuthClient(baseUrl: widget.apiBase).register(
+        email: _email.text,
+        password: _password.text,
+      );
+      if (remote == null) {
+        setState(() => _status = 'Register failed');
+        return;
+      }
+      await _mirrorLocal(
+        userId: UserId(remote.userId),
+        password: _password.text,
+      );
+      widget.onAuthenticated(
+        AuthSession(
+          userId: UserId(remote.userId),
+          email: EmailAddress(_email.text),
+          token: remote.token,
+        ),
+      );
+      return;
+    }
+
     final session = await widget.auth.registerWithPassword(
       userId: _newUserId(),
       emailAddress: EmailAddress(_email.text),
       password: _password.text,
     );
-    widget.onAuthenticated(await _withApiBearer(session, register: true));
+    widget.onAuthenticated(session);
   }
 
   Future<void> _acceptInvite() async {
@@ -132,10 +185,34 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Password must be at least 8 characters');
       return;
     }
+    final code = InviteService.codeFromLaunchToken(_inviteCode.text).value;
+    if (_useApi) {
+      final remote = await ApiAuthClient(baseUrl: widget.apiBase).acceptInvite(
+        code: code,
+        email: _email.text,
+        password: _password.text,
+      );
+      if (remote == null) {
+        setState(() => _status = 'Invite not found or already used');
+        return;
+      }
+      await _mirrorLocal(
+        userId: UserId(remote.userId),
+        password: _password.text,
+      );
+      widget.onAuthenticated(
+        AuthSession(
+          userId: UserId(remote.userId),
+          email: EmailAddress(_email.text),
+          token: remote.token,
+        ),
+      );
+      return;
+    }
+
     final userId = _newUserId();
-    final code = InviteService.codeFromLaunchToken(_inviteCode.text);
     await widget.invites.accept(
-      code: code,
+      code: InviteCode(code),
       userId: userId,
       email: EmailAddress(_email.text),
       participantId: ParticipantId('p-${userId.value}'),
@@ -149,14 +226,19 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Invite accepted but login failed');
       return;
     }
-    widget.onAuthenticated(await _withApiBearer(session, register: true));
+    widget.onAuthenticated(session);
   }
 
   Future<void> _requestReset() async {
-    await widget.auth.requestPasswordReset(
-      emailAddress: EmailAddress(_email.text),
-    );
-    // Never surface the live token in the UI — email carries the link.
+    if (_useApi) {
+      await ApiAuthClient(baseUrl: widget.apiBase).requestReset(
+        email: _email.text,
+      );
+    } else {
+      await widget.auth.requestPasswordReset(
+        emailAddress: EmailAddress(_email.text),
+      );
+    }
     setState(() => _status = 'If that account exists, a reset link was emailed');
   }
 
@@ -165,6 +247,40 @@ class _AuthGateState extends State<AuthGate> {
       setState(() => _status = 'Open the reset link from your email');
       return;
     }
+    if (_password.text.length < CaregiverPasswordHasher.minPasswordLength) {
+      setState(() => _status = 'Password must be at least 8 characters');
+      return;
+    }
+    if (_useApi) {
+      final remote = await ApiAuthClient(baseUrl: widget.apiBase).completeReset(
+        token: _resetToken.text,
+        newPassword: _password.text,
+      );
+      if (remote == null) {
+        setState(() => _status = 'Reset failed');
+        return;
+      }
+      try {
+        await _mirrorLocal(
+          userId: UserId(remote.userId),
+          password: _password.text,
+        );
+      } catch (_) {
+        await widget.auth.completePasswordReset(
+          token: PasswordResetToken(_resetToken.text),
+          newPassword: _password.text,
+        );
+      }
+      widget.onAuthenticated(
+        AuthSession(
+          userId: UserId(remote.userId),
+          email: EmailAddress(_email.text),
+          token: remote.token,
+        ),
+      );
+      return;
+    }
+
     final session = await widget.auth.completePasswordReset(
       token: PasswordResetToken(_resetToken.text),
       newPassword: _password.text,

@@ -5,7 +5,7 @@ import 'package:muru_api/src/household_auth.dart';
 import 'package:muru_api/src/sync_http.dart';
 import 'package:muru_api/src/sync_store.dart';
 
-/// REQ-SYNC-001 / REQ-AUTH-001 — authenticated household sync push
+/// REQ-SYNC-001 / REQ-AUTH-001 — authenticated, household-scoped sync push
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.post) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
@@ -24,10 +24,17 @@ Future<Response> onRequest(RequestContext context) async {
   if (rawRows is! List) {
     return Response.json(statusCode: 400, body: {'error': 'rows_required'});
   }
-  final rows = <SyncRow>[
-    for (final raw in rawRows)
-      SyncRow.fromJson(Map<String, Object?>.from(raw as Map)),
-  ];
+  final rows = <SyncRow>[];
+  for (final raw in rawRows) {
+    final row = SyncRow.fromJson(Map<String, Object?>.from(raw as Map));
+    if (!auth.rowAllowedForSession(session, row.payload)) {
+      return Response.json(
+        statusCode: 403,
+        body: {'error': 'household_mismatch'},
+      );
+    }
+    rows.add(row);
+  }
 
   final store = await connectSyncStoreFromEnv();
   try {

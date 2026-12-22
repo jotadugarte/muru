@@ -3,8 +3,28 @@ import 'dart:io';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/household_auth.dart';
 
-/// Process-wide caregiver auth store (shared across /auth/*). REQ-AUTH-002
-final HouseholdAuthMemory householdAuthStore = HouseholdAuthMemory();
+HouseholdAuthMemory? _householdAuthStore;
+
+/// Process-wide caregiver auth (file-backed when MURU_HOUSEHOLD_AUTH_FILE set).
+HouseholdAuthMemory get householdAuthStore {
+  final existing = _householdAuthStore;
+  if (existing != null) return existing;
+  final webBase = Platform.environment['MURU_HOUSEHOLD_WEB_BASE'] ??
+      'https://household.muru.app';
+  final persist = Platform.environment['MURU_HOUSEHOLD_AUTH_FILE'];
+  final store = HouseholdAuthMemory(
+    householdWebBaseUrl: webBase,
+    persistPath: persist,
+    onSendResetEmail: (to, link) async {
+      // Ops sink: durable logs until a real email provider is wired.
+      stderr.writeln('MURU_HOUSEHOLD_MAIL to=$to link=$link');
+    },
+  );
+  // Best-effort sync load; async load also kicked below.
+  _householdAuthStore = store;
+  store.loadPersisted().then((_) {});
+  return store;
+}
 
 /// Default allowlist for household web + local ops. Override with MURU_CORS_ORIGINS.
 const _defaultCorsOrigins = <String>[

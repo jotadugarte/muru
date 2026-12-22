@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:muru_domain/muru_domain.dart';
@@ -9,21 +10,22 @@ class AuthSession {
   final String token;
 }
 
-/// REQ-AUTH-001 — tokens match API household shape (`hh-…`), never admin.
+/// REQ-AUTH-001 — opaque `hh-…` tokens (24 secure bytes), never admin-shaped.
 class AuthSessionService {
   AuthSession startSession(UserId userId, EmailAddress email) {
     if (userId.value.isEmpty) {
       throw ArgumentError('userId required');
     }
-    final token =
-        'hh-${userId.value}-${Random.secure().nextInt(1 << 32)}';
+    final rng = Random.secure();
+    final bytes = List<int>.generate(24, (_) => rng.nextInt(256));
+    final token = 'hh-${base64UrlEncode(bytes)}';
     final session = AuthSession(
       userId: userId,
       email: email,
       token: token,
     );
-    if (!session.token.startsWith('hh-')) {
-      throw StateError('household session token must use hh- prefix');
+    if (!session.token.startsWith('hh-') || session.token.contains(userId.value)) {
+      throw StateError('household session token must be opaque hh- prefix');
     }
     return session;
   }

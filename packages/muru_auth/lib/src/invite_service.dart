@@ -133,7 +133,7 @@ class InviteService {
 
   String _code() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final rand = Random();
+    final rand = Random.secure();
     final buf = StringBuffer();
     for (var i = 0; i < 6; i++) {
       buf.write(alphabet[rand.nextInt(alphabet.length)]);

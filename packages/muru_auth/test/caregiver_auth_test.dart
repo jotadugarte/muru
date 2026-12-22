@@ -28,13 +28,14 @@ void main() {
     expect(() => hasher.hash('short'), throwsArgumentError);
   });
 
-  test('session tokens use hh- prefix [REQ-AUTH-001]', () async {
+  test('session tokens use opaque hh- prefix [REQ-AUTH-001]', () async {
     final session = await auth.registerWithPassword(
       userId: UserId('u1'),
       emailAddress: EmailAddress('maria@muru.app'),
       password: 'secret123',
     );
     expect(session.token.startsWith('hh-'), isTrue);
+    expect(session.token.contains('u1'), isFalse);
   });
 
   test('register and login with password [REQ-AUTH-002]', () async {

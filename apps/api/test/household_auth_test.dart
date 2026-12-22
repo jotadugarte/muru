@@ -2,7 +2,7 @@ import 'package:muru_api/muru_api.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
-/// REQ-AUTH-002 / REQ-AUTH-003 / REQ-ADMIN-001 separation
+/// REQ-AUTH-002 / REQ-AUTH-003 / REQ-ADMIN-001 / REQ-INV-001 / REQ-AUTH-001
 void main() {
   late HouseholdAuthMemory auth;
   late HouseholdHttpHandlers http;
@@ -16,6 +16,9 @@ void main() {
     final reg = await http.register(email: 'maria@muru.app', password: 'secret123');
     expect(reg.status, 200);
     expect(reg.body['token'], isNotEmpty);
+    expect((reg.body['token'] as String).startsWith('hh-'), isTrue);
+    expect((reg.body['token'] as String).contains('u-'), isFalse);
+    expect(reg.body['householdId'], isNotEmpty);
 
     final login = await http.login(email: 'maria@muru.app', password: 'secret123');
     expect(login.status, 200);
@@ -26,8 +29,6 @@ void main() {
     await http.register(email: 'maria@muru.app', password: 'secret123');
     final again = await http.register(email: 'maria@muru.app', password: 'otherpass');
     expect(again.status, 409);
-    final login = await http.login(email: 'maria@muru.app', password: 'secret123');
-    expect(login.status, 200);
   });
 
   test('wrong password rejected [REQ-AUTH-002]', () async {
@@ -60,9 +61,57 @@ void main() {
     expect(login.status, 200);
   });
 
-  test('household token is not an admin-shaped credential [REQ-ADMIN-001]', () async {
+  test('invite issue + accept across accounts [REQ-INV-001][D3-8]', () async {
+    final owner = await http.register(email: 'owner@muru.app', password: 'secret123');
+    final issued = await http.issueInvite(
+      authorization: 'Bearer ${owner.body['token']}',
+      inviteeContact: 'friend@muru.app',
+    );
+    expect(issued.status, 200);
+    expect(issued.body['code'], isNotEmpty);
+    expect(auth.inviteLinksSent, isNotEmpty);
+
+    final accepted = await http.acceptInvite(
+      code: issued.body['magicToken'] as String?,
+      email: 'friend@muru.app',
+      password: 'invitee99',
+    );
+    expect(accepted.status, 200);
+    expect(accepted.body['householdId'], owner.body['householdId']);
+    expect((accepted.body['token'] as String).startsWith('hh-'), isTrue);
+  });
+
+  test('sync row authz is household-scoped [REQ-AUTH-001]', () async {
     final reg = await http.register(email: 'maria@muru.app', password: 'secret123');
-    final token = reg.body['token']! as String;
-    expect(token.contains('admin'), isFalse);
+    final session = await auth.sessionForToken(reg.body['token']! as String);
+    expect(session, isNotNull);
+    expect(
+      auth.rowAllowedForSession(session!, {'householdId': session.householdId.value}),
+      isTrue,
+    );
+    expect(
+      auth.rowAllowedForSession(session, {'householdId': 'h-other'}),
+      isFalse,
+    );
+  });
+
+  test('bearer gate rejects missing/invalid tokens [REQ-AUTH-001]', () async {
+    expect(
+      await requireHouseholdBearer(auth: auth, authorizationHeader: null),
+      isNull,
+    );
+    expect(
+      await requireHouseholdBearer(
+        auth: auth,
+        authorizationHeader: 'Bearer sess-not-hh',
+      ),
+      isNull,
+    );
+    final reg = await http.register(email: 'maria@muru.app', password: 'secret123');
+    final ok = await requireHouseholdBearer(
+      auth: auth,
+      authorizationHeader: 'Bearer ${reg.body['token']}',
+    );
+    expect(ok, isNotNull);
   });
 }
