@@ -17,22 +17,52 @@ bool isProductionPgEnv(Map<String, String> env) {
   return true;
 }
 
-/// Postgres host. Production must set MURU_PG_HOST. REQ-ARCH-001
+/// Postgres host. Production must set MURU_PG_HOST. REQ-ARCH-001 / REQ-ARCH-002
 String postgresHostFromEnv(
   Map<String, String> env, {
   required bool isProduction,
 }) {
-  final host = (env['MURU_PG_HOST'] ?? '').trim();
-  if (host.isNotEmpty) {
-    return host;
-  }
-  if (isProduction) {
-    throw StateError('MURU_PG_HOST required');
-  }
-  return 'localhost';
+  return postgresSettingFromEnv(
+    env,
+    key: 'MURU_PG_HOST',
+    isProduction: isProduction,
+    practiceDefault: 'localhost',
+  );
 }
 
-/// Shared SyncStore connect from env. REQ-SYNC-001 / REQ-ARCH-001
+/// Reads one Postgres env value. Production refuses missing or blank.
+/// REQ-ARCH-002
+String postgresSettingFromEnv(
+  Map<String, String> env, {
+  required String key,
+  required bool isProduction,
+  required String practiceDefault,
+}) {
+  assert(key.isNotEmpty, 'Postgres env key must be named');
+  assert(practiceDefault.isNotEmpty, 'Practice default must be named');
+  final value = (env[key] ?? '').trim();
+  if (value.isNotEmpty) {
+    return value;
+  }
+  if (isProduction) {
+    throw StateError('$key required');
+  }
+  assert(practiceDefault.isNotEmpty, 'Practice default must be named');
+  return practiceDefault;
+}
+
+/// Postgres port. Missing or blank defaults to 5432. REQ-ARCH-002
+int postgresPortFromEnv(Map<String, String> env) {
+  final raw = (env['MURU_PG_PORT'] ?? '').trim();
+  if (raw.isEmpty) {
+    return 5432;
+  }
+  final port = int.parse(raw);
+  assert(port > 0, 'Postgres port must be positive');
+  return port;
+}
+
+/// Shared SyncStore connect from env. REQ-SYNC-001 / REQ-ARCH-002
 Future<SyncStore> connectSyncStoreFromEnv({
   Map<String, String>? environment,
   bool? isProduction,
@@ -42,14 +72,30 @@ Future<SyncStore> connectSyncStoreFromEnv({
   final sslMode = env['MURU_PG_SSL'] == 'disable'
       ? SslMode.disable
       : SslMode.require;
-  return SyncStore.connect(
+  final store = SyncStore.connect(
     endpoint: postgresHostFromEnv(env, isProduction: production),
-    port: int.parse(env['MURU_PG_PORT'] ?? '5432'),
-    database: env['MURU_PG_DB'] ?? 'muru',
-    username: env['MURU_PG_USER'] ?? 'muru',
-    password: env['MURU_PG_PASSWORD'] ?? 'muru',
+    port: postgresPortFromEnv(env),
+    database: postgresSettingFromEnv(
+      env,
+      key: 'MURU_PG_DB',
+      isProduction: production,
+      practiceDefault: 'muru',
+    ),
+    username: postgresSettingFromEnv(
+      env,
+      key: 'MURU_PG_USER',
+      isProduction: production,
+      practiceDefault: 'muru',
+    ),
+    password: postgresSettingFromEnv(
+      env,
+      key: 'MURU_PG_PASSWORD',
+      isProduction: production,
+      practiceDefault: 'muru',
+    ),
     sslMode: sslMode,
   );
+  return store;
 }
 
 /// Requires Bearer household session (hh-…). REQ-AUTH-001

@@ -100,6 +100,203 @@ void main() {
   );
 
   test(
+    '[REQ-ARCH-002] production connect refuses missing MURU_PG_DB',
+    () {
+      expect(
+        () => connectSyncStoreFromEnv(
+          environment: const {
+            'MURU_ENV': 'production',
+            'MURU_PG_HOST': 'db.internal',
+            'MURU_PG_USER': 'prod_user',
+            'MURU_PG_PASSWORD': 'prod_pass',
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_DB'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] production connect refuses blank MURU_PG_DB',
+    () {
+      expect(
+        () => connectSyncStoreFromEnv(
+          environment: const {
+            'MURU_ENV': 'production',
+            'MURU_PG_HOST': 'db.internal',
+            'MURU_PG_DB': '   ',
+            'MURU_PG_USER': 'prod_user',
+            'MURU_PG_PASSWORD': 'prod_pass',
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_DB'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] production connect refuses missing MURU_PG_USER',
+    () {
+      expect(
+        () => connectSyncStoreFromEnv(
+          environment: const {
+            'MURU_ENV': 'production',
+            'MURU_PG_HOST': 'db.internal',
+            'MURU_PG_DB': 'prod_db',
+            'MURU_PG_PASSWORD': 'prod_pass',
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_USER'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] production connect refuses blank MURU_PG_USER',
+    () {
+      expect(
+        () => connectSyncStoreFromEnv(
+          environment: const {
+            'MURU_ENV': 'production',
+            'MURU_PG_HOST': 'db.internal',
+            'MURU_PG_DB': 'prod_db',
+            'MURU_PG_USER': '   ',
+            'MURU_PG_PASSWORD': 'prod_pass',
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_USER'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] production connect refuses missing MURU_PG_PASSWORD',
+    () {
+      expect(
+        () => connectSyncStoreFromEnv(
+          environment: const {
+            'MURU_ENV': 'production',
+            'MURU_PG_HOST': 'db.internal',
+            'MURU_PG_DB': 'prod_db',
+            'MURU_PG_USER': 'prod_user',
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_PASSWORD'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] production connect refuses blank MURU_PG_PASSWORD',
+    () {
+      expect(
+        () => connectSyncStoreFromEnv(
+          environment: const {
+            'MURU_ENV': 'production',
+            'MURU_PG_HOST': 'db.internal',
+            'MURU_PG_DB': 'prod_db',
+            'MURU_PG_USER': 'prod_user',
+            'MURU_PG_PASSWORD': '   ',
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_PASSWORD'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] production connect still refuses missing MURU_PG_HOST',
+    () {
+      expect(
+        () => connectSyncStoreFromEnv(
+          environment: const {
+            'MURU_ENV': 'production',
+            'MURU_PG_DB': 'prod_db',
+            'MURU_PG_USER': 'prod_user',
+            'MURU_PG_PASSWORD': 'prod_pass',
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_HOST'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] local or test may keep practice database user and password',
+    () async {
+      final store = await connectSyncStoreFromEnv(
+        environment: const {
+          'MURU_ENV': 'test',
+          'MURU_PG_HOST': 'localhost',
+          'MURU_PG_SSL': 'disable',
+        },
+      );
+      addTearDown(store.close);
+      expect(store.health(), 'ok');
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] port may default to 5432',
+    () async {
+      final store = await connectSyncStoreFromEnv(
+        environment: const {
+          'MURU_ENV': 'test',
+          'MURU_PG_HOST': 'localhost',
+          'MURU_PG_DB': 'muru_test',
+          'MURU_PG_USER': 'muru',
+          'MURU_PG_PASSWORD': 'muru',
+          'MURU_PG_SSL': 'disable',
+        },
+      );
+      addTearDown(store.close);
+      expect(store.health(), 'ok');
+    },
+  );
+
+  test(
     '[REQ-ARCH-001] API product sources do not silently default host',
     () {
       final roots = <Directory>[
