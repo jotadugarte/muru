@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  full-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: muru
+          POSTGRES_PASSWORD: muru
+          POSTGRES_DB: muru_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U muru -d muru_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # household_web lockfile requires Dart >=3.14; Flutter 3.50.4 ships Dart 3.14.4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+
+      - name: Install dependencies
+        run: |
+          dart pub get --directory packages/muru_domain
+          dart pub get --directory packages/muru_data
+          dart pub get --directory packages/muru_sync
+          dart pub get --directory packages/muru_auth
+          dart pub get --directory apps/api
+          flutter pub get --directory apps/mobile
+          flutter pub get --directory apps/household_web
+          flutter pub get --directory apps/admin
+
+      - name: Architecture
+        run: dart run tool/check_architecture.dart
+
+      - name: Domain tests
+        working-directory: packages/muru_domain
+        run: dart test
+
+      - name: Data tests
+        working-directory: packages/muru_data
+        run: dart test
+
+      - name: Sync tests
+        working-directory: packages/muru_sync
+        run: dart test
+
+      - name: Auth tests
+        working-directory: packages/muru_auth
+        run: dart test
+
+      - name: API tests
+        working-directory: apps/api
+        run: dart test
+
+      - name: Mobile tests
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Household web tests
+        working-directory: apps/household_web
+        run: flutter test
+
+      - name: Admin tests
+        working-directory: apps/admin
+        run: flutter test
