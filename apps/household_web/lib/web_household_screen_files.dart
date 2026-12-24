@@ -28,7 +28,11 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     required List<int> bytes,
     required LocalDocKind kind,
   }) async {
-    await beforeWrite?.call();
+    try {
+      await beforeWrite?.call();
+    } catch (_) {
+      return 'Could not confirm household session; retry';
+    }
     await _syncArchived(petId);
     await client.add(
       id: id,

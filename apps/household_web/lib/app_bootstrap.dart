@@ -163,26 +163,26 @@ class HouseholdWebBootstrap {
     final bytes = await repo.localDocumentByteLimit();
     docs.applyLimit(StorageBytes(bytes));
     webFiles.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
-    await pushSessionPets();
+    try {
+      await pushSessionPets();
+    } catch (_) {}
     await webFiles.refreshListed();
     assert(docs.limit.value == bytes, 'post: catalog limit');
   }
 
   Future<void> pushSessionPets() async {
     final hid = cimientos.householdId;
-    try {
-      await sync.pushLocalPetsToRemote(
-        localHouseholdIds: [
-          HouseholdId('h-pp'),
-          HouseholdId('h-sc'),
-          HouseholdId('h-inc'),
-        ],
-        remoteHouseholdId: hid,
-      );
-      await sync.pushPrimerProducto(hid);
-      await sync.pushSaludCompleta(hid);
-      await sync.pushIncidents(hid);
-    } catch (_) {}
+    await sync.pushLocalPetsToRemote(
+      localHouseholdIds: [
+        HouseholdId('h-pp'),
+        HouseholdId('h-sc'),
+        HouseholdId('h-inc'),
+      ],
+      remoteHouseholdId: hid,
+    );
+    await sync.pushPrimerProducto(hid);
+    await sync.pushSaludCompleta(hid);
+    await sync.pushIncidents(hid);
   }
 
   static Future<HouseholdId> _resolveHouseholdId({

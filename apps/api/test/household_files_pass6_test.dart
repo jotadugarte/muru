@@ -156,6 +156,7 @@ void main() {
     final src = File('../../docs/core/SCHEMA_REFERENCE.md').readAsStringSync();
     expect(src, contains('PRIMARY KEY `(household_id, document_id)`'));
     expect(src, contains('household_file_puts'));
+    expect(src, contains('household_file_deletes'));
     expect(src, isNot(contains('household_file_meta(document_id PK')));
   });
 }

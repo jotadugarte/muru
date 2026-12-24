@@ -128,6 +128,7 @@ Pet-scoped incident observations with kind wire `vomit`|`diarrhea`|`did_not_eat`
 - `household_file_keys(household_id PK, secret_bytes BYTEA)` — automatic household encryption key; included in DB backup (REQ-DOC-008, OS-FC-9=A)
 - `household_file_meta(household_id, document_id, mime_type, size_bytes, pet_id, kind)` PRIMARY KEY `(household_id, document_id)` — stored-file metadata after a successful upload; first DocumentId wins inside one household. `kind` is `petDocument`, `health`, or `profilePhoto`; missing legacy rows default to `petDocument`. No file-byte column. Members list household files with `GET /household/files`.
 - `household_file_puts(household_id, document_id)` PRIMARY KEY `(household_id, document_id)` — in-flight object puts so another API instance waits instead of replacing the first store.
+- `household_file_deletes(household_id, document_id)` PRIMARY KEY `(household_id, document_id)` — confirmed-delete tombstone so a retry cannot restore the same DocumentId. A later new upload (`retry: false`) may store that id and clear the tombstone.
 - Private object/file store beside the API holds encrypted bytes keyed by `householdId/documentId`. No public URL. Delete removes the object (ADR-0003).
 - `admin_users(id, email UNIQUE, password_hash, created_at)` — ops operators; passwords salted SHA-256 iterated hashes (REQ-ADMIN-001)
 - `admin_sessions(token, admin_user_id FK, created_at)` — bearer tokens for admin write routes

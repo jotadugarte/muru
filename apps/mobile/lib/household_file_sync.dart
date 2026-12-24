@@ -349,7 +349,10 @@ class HouseholdFileMobileClient {
     if (bytes != null) _heldDeleteBytes[id.value] = List<int>.from(bytes);
     store.delete(id);
     _local.remove(id.value);
-    if (!pendingDeletes.contains(id.value)) pendingDeletes.add(id.value);
+    if (!pendingDeletes.contains(id.value) &&
+        pendingDeletes.length < _maxPending) {
+      pendingDeletes.add(id.value);
+    }
   }
 
   LocalDocument? _storedDoc(DocumentId id) {
@@ -557,6 +560,7 @@ class HouseholdFileMobileClient {
   }
 
   void _queue(_PendingUpload pending) {
+    if (_pendingUploads.length >= _maxPending) return;
     assert(_pendingUploads.length < _maxPending, 'pre: pending bounded');
     _pendingUploads.add(pending);
   }

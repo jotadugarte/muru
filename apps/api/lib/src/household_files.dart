@@ -306,16 +306,8 @@ class HouseholdFileHandlers {
     }
     final existing = await _readMeta(session.householdId, documentKey);
     if (existing != null) {
-      if (await _objectPresent(session.householdId, documentKey)) {
-        return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
-      }
-      final settled = await _awaitInFlightStore(session.householdId, documentKey);
-      if (settled) {
-        return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
-      }
-      if (await _isDeleted(session.householdId, documentKey)) {
-        return (status: 409, body: {'error': 'deleted'}, bytes: null);
-      }
+      final resumed = await _resumeExisting(session.householdId, documentKey);
+      if (resumed != null) return resumed;
     }
     return _storeNew(
       session: session,
@@ -476,19 +468,11 @@ class HouseholdFileHandlers {
     required String kind,
   }) async {
     final existing = await _readMeta(session.householdId, prepared.id.value);
-    if (await _objectPresent(session.householdId, prepared.id.value)) {
-      return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
-    }
-    final settled = await _awaitInFlightStore(
+    final resumed = await _resumeExisting(
       session.householdId,
       prepared.id.value,
     );
-    if (settled) {
-      return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
-    }
-    if (await _isDeleted(session.householdId, prepared.id.value)) {
-      return (status: 409, body: {'error': 'deleted'}, bytes: null);
-    }
+    if (resumed != null) return resumed;
     if (await _readMeta(session.householdId, prepared.id.value) == null) {
       return _persistPrepared(
         session: session,
@@ -522,6 +506,16 @@ class HouseholdFileHandlers {
     }
     if (await _objectPresent(session.householdId, prepared.id.value)) {
       return null;
+    }
+    if (await _putInFlight(session.householdId, prepared.id.value)) {
+      final settled = await _awaitInFlightStore(
+        session.householdId,
+        prepared.id.value,
+      );
+      if (await _isDeleted(session.householdId, prepared.id.value)) {
+        return (status: 409, body: {'error': 'deleted'}, bytes: null);
+      }
+      if (settled) return null;
     }
     final puttingKey = _metaKey(session.householdId, prepared.id.value);
     _putting.add(puttingKey);
@@ -560,6 +554,18 @@ class HouseholdFileHandlers {
     return sealed != null;
   }
 
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
+      _resumeExisting(HouseholdId householdId, String documentId) async {
+    final settled = await _awaitInFlightStore(householdId, documentId);
+    if (await _isDeleted(householdId, documentId)) {
+      return (status: 409, body: {'error': 'deleted'}, bytes: null);
+    }
+    if (settled) {
+      return (status: 200, body: {'ok': true, 'duplicate': true}, bytes: null);
+    }
+    return null;
+  }
+
   Future<bool> _awaitInFlightStore(
     HouseholdId householdId,
     String documentId,
@@ -567,13 +573,19 @@ class HouseholdFileHandlers {
     const max = 250;
     var n = 0;
     while (n < max) {
+      if (await _putInFlight(householdId, documentId)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        n++;
+        continue;
+      }
+      if (await _isDeleted(householdId, documentId)) return false;
       if (await _objectPresent(householdId, documentId)) return true;
       final meta = await _readMeta(householdId, documentId);
       if (meta == null) return false;
-      if (!await _putInFlight(householdId, documentId)) return false;
       await Future<void>.delayed(const Duration(milliseconds: 20));
       n++;
     }
+    if (await _putInFlight(householdId, documentId)) return false;
     return _objectPresent(householdId, documentId);
   }
 
