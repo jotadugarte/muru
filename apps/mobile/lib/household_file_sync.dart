@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:muru_domain/muru_domain.dart';
 
 class HouseholdFileRejectedException implements Exception {
@@ -196,6 +198,8 @@ class HouseholdFileMobileClient {
   final Map<String, LocalDocument> _heldDeletes = {};
   final Map<String, List<int>> _heldDeleteBytes = {};
   final Set<String> _knownRemote = {};
+  final Map<String, Completer<void>> _inflightUploads = {};
+  final Set<String> _deleting = {};
   static const int _maxPending = 10000;
 
   List<String> get pendingUploads =>
@@ -238,6 +242,7 @@ class HouseholdFileMobileClient {
     required LocalDocKind kind,
   }) async {
     warning = null;
+    _deleting.remove(id.value);
     late final MimeType mime;
     try {
       mime = mimeType ?? MimeType.fromWire(mimeTypeWire ?? '');
@@ -338,6 +343,8 @@ class HouseholdFileMobileClient {
 
   Future<void> delete(DocumentId id) async {
     _dropPendingUpload(id);
+    _deleting.add(id.value);
+    await _waitInflightUpload(id);
     if (!online) {
       _holdLocalDelete(id);
       warning = 'Delete pending; will retry';
@@ -503,6 +510,7 @@ class HouseholdFileMobileClient {
   }
 
   Future<void> _uploadLeftoverDoc(LocalDocument doc) async {
+    if (_deleting.contains(doc.id.value)) return;
     if (_knownRemote.contains(doc.id.value)) return;
     final present = await _uploadLanded(doc.id);
     if (present != false) return;
@@ -558,10 +566,12 @@ class HouseholdFileMobileClient {
     _PendingUpload pending, {
     required bool retry,
   }) async {
+    if (_deleting.contains(pending.id.value)) return;
     if (!online) {
       _queue(pending);
       return;
     }
+    _beginInflightUpload(pending.id);
     try {
       await api.upload(
         id: pending.id,
@@ -571,27 +581,60 @@ class HouseholdFileMobileClient {
         kind: pending.kind,
         retry: retry,
       );
-      _knownRemote.add(pending.id.value);
-      if (pending.mimeType == MimeType.heic) {
-        await _hydrateHeicJpeg(pending.id, pending.petId, pending.kind);
-      }
+      await _settleStoredUpload(pending);
     } on HouseholdFileRejectedException catch (rejected) {
-      warning = householdUploadRejectNotice(
-        rejected,
-        upload.maxFileSizeBytes,
-      );
-      if (_dropRejectedUpload(rejected.error)) _dropLocal(pending.id);
+      _rejectUpload(pending, rejected);
     } catch (_) {
-      if (await _uploadLanded(pending.id) == true) {
-        _knownRemote.add(pending.id.value);
-        if (pending.mimeType == MimeType.heic) {
-          await _hydrateHeicJpeg(pending.id, pending.petId, pending.kind);
-        }
-        return;
-      }
-      _queue(pending);
-      warning = 'Upload pending; will retry';
+      await _recoverFailedUpload(pending);
+    } finally {
+      _endInflightUpload(pending.id);
     }
+  }
+
+  Future<void> _settleStoredUpload(_PendingUpload pending) async {
+    if (_deleting.contains(pending.id.value)) return;
+    _knownRemote.add(pending.id.value);
+    if (pending.mimeType == MimeType.heic) {
+      await _hydrateHeicJpeg(pending.id, pending.petId, pending.kind);
+    }
+  }
+
+  void _rejectUpload(
+    _PendingUpload pending,
+    HouseholdFileRejectedException rejected,
+  ) {
+    warning = householdUploadRejectNotice(
+      rejected,
+      upload.maxFileSizeBytes,
+    );
+    if (_dropRejectedUpload(rejected.error)) _dropLocal(pending.id);
+  }
+
+  Future<void> _recoverFailedUpload(_PendingUpload pending) async {
+    if (_deleting.contains(pending.id.value)) return;
+    if (await _uploadLanded(pending.id) == true) {
+      await _settleStoredUpload(pending);
+      return;
+    }
+    _queue(pending);
+    warning = 'Upload pending; will retry';
+  }
+
+  void _beginInflightUpload(DocumentId id) {
+    assert(id.value.isNotEmpty, 'pre: id');
+    _inflightUploads[id.value] = Completer<void>();
+  }
+
+  void _endInflightUpload(DocumentId id) {
+    final pending = _inflightUploads.remove(id.value);
+    if (pending == null || pending.isCompleted) return;
+    pending.complete();
+  }
+
+  Future<void> _waitInflightUpload(DocumentId id) async {
+    final pending = _inflightUploads[id.value];
+    if (pending == null) return;
+    await pending.future;
   }
 
   Future<bool?> _uploadLanded(DocumentId id) async {
@@ -624,6 +667,7 @@ class HouseholdFileMobileClient {
   }
 
   void _queue(_PendingUpload pending) {
+    if (_deleting.contains(pending.id.value)) return;
     if (_pendingUploads.length >= _maxPending) return;
     assert(_pendingUploads.length < _maxPending, 'pre: pending bounded');
     _pendingUploads.add(pending);
@@ -638,6 +682,7 @@ class HouseholdFileMobileClient {
       if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
+      if (_deleting.contains(pending.id.value)) continue;
       final landed = await _uploadLanded(pending.id);
       if (landed == true) {
         _knownRemote.add(pending.id.value);

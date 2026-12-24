@@ -1,0 +1,60 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:muru_domain/muru_domain.dart';
+import 'package:muru_household_web/household_web_files.dart';
+import 'package:muru_mobile/household_file_sync.dart';
+
+class _HoldFirstUploadApi extends FakeHouseholdFileApi {
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<void> upload({
+    required DocumentId id,
+    required List<int> bytes,
+    required MimeType mimeType,
+    PetId? petId,
+    LocalDocKind kind = LocalDocKind.petDocument,
+    bool retry = false,
+  }) async {
+    if (!started.isCompleted) started.complete();
+    await release.future;
+    await super.upload(
+      id: id,
+      bytes: bytes,
+      mimeType: mimeType,
+      petId: petId,
+      kind: kind,
+      retry: retry,
+    );
+  }
+}
+
+void main() {
+  test('web confirmed delete is not undone by the first in-flight upload',
+      () async {
+    final api = _HoldFirstUploadApi();
+    final client = HouseholdWebFileClient(
+      api: api,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: FakeHeicConverter(jpegBytes: const [1, 2, 3]),
+      ),
+    );
+    final add = client.add(
+      id: DocumentId('web-race-del'),
+      petId: PetId('luna'),
+      mimeType: MimeType.pdf,
+      bytes: const [1, 2, 3, 4],
+      kind: LocalDocKind.petDocument,
+    );
+    await api.started.future;
+    final deleted = client.delete(DocumentId('web-race-del'));
+    api.release.complete();
+    await add;
+    await deleted;
+    expect(api.remote.containsKey('web-race-del'), isFalse);
+    expect(client.listedIds, isEmpty);
+  });
+}

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
@@ -50,6 +52,8 @@ class HouseholdWebFileClient {
   DocumentId? get retryAddId => canRetryAdd ? _retry?.id : null;
   final List<_ListedFile> _listed = [];
   _Retryable? _retry;
+  final Map<String, Completer<void>> _inflightUploads = {};
+  final Set<String> _deleting = {};
   static const int _maxListed = 100000;
 
   void rememberListed(
@@ -208,6 +212,7 @@ class HouseholdWebFileClient {
       await retry();
       return;
     }
+    _deleting.remove(id.value);
     if (!_allowWrite(id, petId, mimeType, bytes, 'add', docKind: kind)) return;
     await _uploadNow(id, petId, mimeType, bytes, kind, retry: false);
   }
@@ -239,6 +244,8 @@ class HouseholdWebFileClient {
     }
     error = null;
     _retry = null;
+    _deleting.add(id.value);
+    await _waitInflightUpload(id);
     try {
       await api.delete(id);
       _forget(id);
@@ -314,6 +321,23 @@ class HouseholdWebFileClient {
     LocalDocKind kind, {
     bool retry = false,
   }) async {
+    if (_deleting.contains(id.value)) return;
+    _beginInflightUpload(id);
+    try {
+      await _uploadPreparedNow(id, petId, mimeType, bytes, kind, retry: retry);
+    } finally {
+      _endInflightUpload(id);
+    }
+  }
+
+  Future<void> _uploadPreparedNow(
+    DocumentId id,
+    PetId petId,
+    MimeType mimeType,
+    List<int> bytes,
+    LocalDocKind kind, {
+    required bool retry,
+  }) async {
     try {
       final prepared = await upload.prepare(
         id: id,
@@ -333,6 +357,7 @@ class HouseholdWebFileClient {
       error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
+      if (_deleting.contains(id.value)) return;
       try {
         if (await api.exists(id)) {
           rememberListed(
@@ -366,6 +391,7 @@ class HouseholdWebFileClient {
       kind: kind,
       retry: retry,
     );
+    if (_deleting.contains(id.value)) return;
     rememberListed(
       id,
       petId,
@@ -395,6 +421,7 @@ class HouseholdWebFileClient {
         kind: kind,
         retry: retry,
       );
+      if (_deleting.contains(id.value)) return;
       rememberListed(
         id,
         petId,
@@ -408,6 +435,7 @@ class HouseholdWebFileClient {
       error = householdUploadRejectNotice(rejected, upload.maxFileSizeBytes);
       _retry = null;
     } catch (_) {
+      if (_deleting.contains(id.value)) return;
       try {
         if (await api.exists(id)) {
           rememberListed(
@@ -433,6 +461,7 @@ class HouseholdWebFileClient {
     List<int> bytes,
     LocalDocKind kind,
   ) {
+    if (_deleting.contains(id.value)) return;
     error = 'Upload failed; retry';
     _retry = _Retryable(
       kind: 'add',
@@ -469,5 +498,22 @@ class HouseholdWebFileClient {
   void _forget(DocumentId id) {
     _listed.removeWhere((row) => row.id == id);
     documentStore?.delete(id);
+  }
+
+  void _beginInflightUpload(DocumentId id) {
+    assert(id.value.isNotEmpty, 'pre: id');
+    _inflightUploads[id.value] = Completer<void>();
+  }
+
+  void _endInflightUpload(DocumentId id) {
+    final pending = _inflightUploads.remove(id.value);
+    if (pending == null || pending.isCompleted) return;
+    pending.complete();
+  }
+
+  Future<void> _waitInflightUpload(DocumentId id) async {
+    final pending = _inflightUploads[id.value];
+    if (pending == null) return;
+    await pending.future;
   }
 }
