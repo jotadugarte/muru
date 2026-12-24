@@ -356,6 +356,10 @@ class PrimerProductoController {
       if (err != null && !householdFileWritePending(err)) {
         return false;
       }
+      if (err != null && householdFileWritePending(err)) {
+        documentStore.delete(previous);
+        return false;
+      }
     }
     documentStore.delete(previous);
     await repo.deleteLocalDocumentMeta(previous);

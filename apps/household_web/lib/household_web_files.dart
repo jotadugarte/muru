@@ -47,12 +47,14 @@ class HouseholdWebFileClient {
   bool online = true;
   bool archived = false;
   String? error;
-  bool get canRetry => _retry != null;
+  bool get canRetry => _retry != null || _pendingDeletes.isNotEmpty;
   bool _shouldRetryWrites(bool flushWrites) => flushWrites && canRetry;
   bool get canRetryAdd => _retry?.kind == 'add';
   DocumentId? get retryAddId => canRetryAdd ? _retry?.id : null;
   final List<_ListedFile> _listed = [];
   _Retryable? _retry;
+  final List<String> _pendingDeletes = [];
+  static const int _maxPendingDeletes = 10000;
   final Map<String, Completer<void>> _inflightUploads = {};
   final Set<String> _deleting = {};
   static const int _maxListed = 100000;
@@ -241,35 +243,53 @@ class HouseholdWebFileClient {
     }
     if (!online) {
       error = 'Delete requires internet';
-      _retry = _Retryable(kind: 'delete', id: id);
+      _queuePendingDelete(id);
       return;
     }
     error = null;
-    _retry = null;
+    if (_retry?.id == id) _retry = null;
     _deleting.add(id.value);
     await _waitInflightUpload(id);
     try {
       await api.delete(id);
       _forget(id);
+      _pendingDeletes.remove(id.value);
       assert(!await api.exists(id), 'post: deleted');
     } on HouseholdFileRejectedException {
       _deleting.remove(id.value);
       error = 'Delete rejected';
-      _retry = null;
+      _pendingDeletes.remove(id.value);
     } catch (_) {
       _deleting.remove(id.value);
       error = 'Delete failed; retry';
-      _retry = _Retryable(kind: 'delete', id: id);
+      _queuePendingDelete(id);
+    }
+  }
+
+  void _queuePendingDelete(DocumentId id) {
+    if (_pendingDeletes.contains(id.value)) return;
+    if (_pendingDeletes.length >= _maxPendingDeletes) return;
+    _pendingDeletes.add(id.value);
+  }
+
+  Future<void> _flushPendingDeletes() async {
+    final copy = List<String>.from(_pendingDeletes);
+    const max = 10000;
+    var n = 0;
+    for (final id in copy) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      await delete(DocumentId(id));
     }
   }
 
   Future<void> retry() async {
+    if (_pendingDeletes.isNotEmpty) {
+      await _flushPendingDeletes();
+    }
     final pending = _retry;
     if (pending == null) return;
-    if (pending.kind == 'delete' && pending.id != null) {
-      await delete(pending.id!);
-      return;
-    }
     if (!_allowWrite(
       pending.id!,
       pending.petId!,
