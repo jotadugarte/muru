@@ -115,11 +115,14 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
 
   @override
   Future<void> refreshListed() async {
+    var flushWrites = true;
     try {
       await beforeWrite?.call();
-    } catch (_) {}
+    } catch (error) {
+      if ('$error'.contains('session lookup failed')) flushWrites = false;
+    }
     await applyCatalogCap?.call();
-    await client.refreshListed();
+    await client.refreshListed(flushWrites: flushWrites);
     await afterRefresh?.call();
   }
 

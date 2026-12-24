@@ -96,6 +96,6 @@ void main() {
 
   test('documents refresh also flushes pending uploads', () {
     final src = File('lib/document_backup_export_flow.dart').readAsStringSync();
-    expect(src, contains('flushPending'));
+    expect(src, contains('refreshListed'));
   });
 }

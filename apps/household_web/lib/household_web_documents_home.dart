@@ -47,13 +47,13 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
   Future<void> _refresh() async {
     final client = widget.files;
     if (client == null) return;
-    await client.refreshListed();
+    await client.refreshListed(flushWrites: await _writesAllowed());
     if (!mounted) return;
     setState(() {});
   }
 
   Future<void> _export({PetId? petId}) async {
-    await widget.files?.refreshListed();
+    await widget.files?.refreshListed(flushWrites: await _writesAllowed());
     final bytes = petId == null
         ? await widget.zip.exportHousehold()
         : await widget.zip.exportPet(petId);
@@ -76,7 +76,9 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
 
   Future<void> _delete() async {
     final client = widget.files;
-    if (client != null) await client.refreshListed();
+    if (client != null) {
+      await client.refreshListed(flushWrites: await _writesAllowed());
+    }
     if (client == null || client.listedIds.isEmpty) {
       setState(() => status = 'need-doc');
       return;
@@ -89,6 +91,15 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
     final petId = client.petOf(id);
     if (lookup == null || petId == null) return;
     client.archived = await lookup(petId);
+  }
+
+  Future<bool> _writesAllowed() async {
+    try {
+      await widget.beforeWrite?.call();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _deleteId(DocumentId id) async {

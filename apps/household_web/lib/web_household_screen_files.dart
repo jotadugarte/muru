@@ -85,7 +85,13 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
 
   @override
   Future<void> refreshListed() async {
-    await client.refreshListed();
+    var flushWrites = true;
+    try {
+      await beforeWrite?.call();
+    } catch (_) {
+      flushWrites = false;
+    }
+    await client.refreshListed(flushWrites: flushWrites);
     await afterRefresh?.call();
   }
 

@@ -48,6 +48,7 @@ class HouseholdWebFileClient {
   bool archived = false;
   String? error;
   bool get canRetry => _retry != null;
+  bool _shouldRetryWrites(bool flushWrites) => flushWrites && canRetry;
   bool get canRetryAdd => _retry?.kind == 'add';
   DocumentId? get retryAddId => canRetryAdd ? _retry?.id : null;
   final List<_ListedFile> _listed = [];
@@ -100,12 +101,12 @@ class HouseholdWebFileClient {
 
   List<DocumentId> get listedIds => [for (final row in _listed) row.id];
 
-  Future<void> refreshListed() async {
+  Future<void> refreshListed({bool flushWrites = true}) async {
     if (!online) {
       error = 'List requires internet';
       return;
     }
-    if (canRetry) await retry();
+    if (_shouldRetryWrites(flushWrites)) await retry();
     try {
       final rows = await api.list();
       _listed.clear();

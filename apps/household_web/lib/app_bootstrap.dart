@@ -81,7 +81,11 @@ class HouseholdWebBootstrap {
       petArchived: (petId) async =>
           (await repo.getPetProfile(petId))?.archived ?? false,
     );
-    zip = HouseholdWebZipExporter(files: webFiles, api: filesApi);
+    zip = HouseholdWebZipExporter(
+      files: webFiles,
+      api: filesApi,
+      beforeWrite: pushSessionPets,
+    );
     calendarPush = WebNoExternalPushService();
   }
 
@@ -175,10 +179,13 @@ class HouseholdWebBootstrap {
   /// Catalog file cap for browser store and upload. REQ-DOC-007
   Future<void> applyCatalogLimits() async {
     await applyCatalogCap();
+    var flushWrites = true;
     try {
       await pushSessionPets();
-    } catch (_) {}
-    await webFiles.refreshListed();
+    } catch (_) {
+      flushWrites = false;
+    }
+    await webFiles.refreshListed(flushWrites: flushWrites);
   }
 
   Future<void> pushSessionPets() async {

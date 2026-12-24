@@ -6,9 +6,10 @@ import 'household_file_sync.dart';
 
 /// Phone ZIP of household files. REQ-DOC-003
 class HouseholdMobileZipExporter {
-  HouseholdMobileZipExporter({required this.files});
+  HouseholdMobileZipExporter({required this.files, this.beforeWrite});
 
   final HouseholdFileMobileClient files;
+  final Future<void> Function()? beforeWrite;
   String? warning;
   static const int _maxDocs = 100000;
 
@@ -21,7 +22,7 @@ class HouseholdMobileZipExporter {
     warning = null;
     if (files.online) {
       try {
-        await files.refreshListed();
+        await files.refreshListed(flushWrites: await _writesAllowed());
         if (files.warning != null) {
           warning = 'Some household files are missing from this phone';
         }
@@ -45,6 +46,15 @@ class HouseholdMobileZipExporter {
     );
     assert(zip.isNotEmpty, 'post: zip bytes');
     return zip;
+  }
+
+  Future<bool> _writesAllowed() async {
+    try {
+      await beforeWrite?.call();
+      return true;
+    } catch (error) {
+      return !'$error'.contains('session lookup failed');
+    }
   }
 
   Future<void> _downloadMissing() async {

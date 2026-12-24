@@ -425,10 +425,12 @@ class HouseholdFileMobileClient {
     return out;
   }
 
-  Future<void> refreshListed() async {
+  Future<void> refreshListed({bool flushWrites = true}) async {
     if (!online) return;
-    await flushPending();
-    await uploadLeftovers();
+    if (flushWrites) {
+      await flushPending();
+      await uploadLeftovers();
+    }
     late final List<HouseholdFileListing> rows;
     try {
       rows = await api.list();

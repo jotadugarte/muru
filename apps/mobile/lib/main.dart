@@ -80,7 +80,10 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
     fileExists: (_) => false,
     bytesForPath: (_) => const [],
     share: (bytes, name) async => ShareOutcome.shared,
-    householdZip: HouseholdMobileZipExporter(files: fileClient),
+    householdZip: HouseholdMobileZipExporter(
+      files: fileClient,
+      beforeWrite: () => _pushSessionPets(sync, sessionHousehold),
+    ),
     householdFiles: householdFiles,
     repo: repo,
   );
@@ -146,14 +149,19 @@ Future<HouseholdFileMobileClient> _wireHouseholdFiles({
       heicConverter: ProductionHeicConverter(),
     ),
   );
+  var flushWrites = true;
   try {
     await _pushSessionPets(sync, sessionHousehold);
     await fileClient.refreshListed();
-  } catch (_) {}
-  try {
-    await fileClient.flushPending();
-    await fileClient.uploadLeftovers();
-  } catch (_) {}
+  } catch (error) {
+    if ('$error'.contains('session lookup failed')) flushWrites = false;
+  }
+  if (flushWrites) {
+    try {
+      await fileClient.flushPending();
+      await fileClient.uploadLeftovers();
+    } catch (_) {}
+  }
   return fileClient;
 }
 

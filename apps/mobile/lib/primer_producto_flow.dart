@@ -243,7 +243,8 @@ class PrimerProductoController {
       _pendingReplaceNext = null;
       return;
     }
-    await _deleteReplacedProfilePhoto(previous);
+    final deleted = await _deleteReplacedProfilePhoto(previous);
+    if (!deleted) return;
     _pendingReplacePrevious = null;
     _pendingReplaceNext = null;
   }
@@ -258,10 +259,11 @@ class PrimerProductoController {
       return;
     }
     if (status == 'photo-saved') {
-      await _deleteReplacedProfilePhoto(previous);
+      final deleted = await _deleteReplacedProfilePhoto(previous);
+      if (deleted) return;
+    } else if (!_photoReplaceDeferred(status)) {
       return;
     }
-    if (!_photoReplaceDeferred(status)) return;
     _pendingReplacePrevious = previous;
     _pendingReplaceNext = next;
   }
@@ -347,16 +349,17 @@ class PrimerProductoController {
     return previous;
   }
 
-  Future<void> _deleteReplacedProfilePhoto(DocumentId previous) async {
+  Future<bool> _deleteReplacedProfilePhoto(DocumentId previous) async {
     final files = householdFiles;
     if (files != null) {
       final err = await files.deleteDocument(previous);
       if (err != null && !householdFileWritePending(err)) {
-        return;
+        return false;
       }
     }
     documentStore.delete(previous);
     await repo.deleteLocalDocumentMeta(previous);
+    return true;
   }
 
   Future<void> openHouseholdFile() async {

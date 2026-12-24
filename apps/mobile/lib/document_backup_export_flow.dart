@@ -237,7 +237,6 @@ class _DocumentsBackupHomeState extends State<DocumentsBackupHome> {
   }
 
   Future<void> _refreshListed() async {
-    await widget.controller.householdZip?.files.flushPending();
     await widget.controller.loadExportPets();
     final files = widget.controller.householdFiles;
     await files?.refreshListed();

@@ -7,10 +7,15 @@ import 'household_web_files.dart';
 
 /// Household web ZIP. Needs internet; no durable copy. REQ-DOC-003 / REQ-WEB-001
 class HouseholdWebZipExporter {
-  HouseholdWebZipExporter({required this.files, required this.api});
+  HouseholdWebZipExporter({
+    required this.files,
+    required this.api,
+    this.beforeWrite,
+  });
 
   final HouseholdWebFileClient files;
   final HouseholdFileApi api;
+  final Future<void> Function()? beforeWrite;
   String? error;
   static const int _maxDocs = 100000;
 
@@ -20,7 +25,7 @@ class HouseholdWebZipExporter {
       error = 'ZIP requires internet';
       return null;
     }
-    await files.refreshListed();
+    await files.refreshListed(flushWrites: await _writesAllowed());
     if (files.error != null) {
       error = files.error;
       return null;
@@ -35,13 +40,22 @@ class HouseholdWebZipExporter {
       error = 'ZIP requires internet';
       return null;
     }
-    await files.refreshListed();
+    await files.refreshListed(flushWrites: await _writesAllowed());
     if (files.error != null) {
       error = files.error;
       return null;
     }
     final downloaded = await _downloadListed(petId: petId);
     return _pack(downloaded, PetExportScope(petId));
+  }
+
+  Future<bool> _writesAllowed() async {
+    try {
+      await beforeWrite?.call();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<List<({DocumentId id, List<int> bytes, PetId petId})>>
