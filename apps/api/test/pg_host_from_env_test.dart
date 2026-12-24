@@ -264,12 +264,27 @@ void main() {
   );
 
   test(
+    '[REQ-ARCH-002] local or test practice defaults stay named muru',
+    () {
+      final src = File('lib/src/sync_http.dart').readAsStringSync();
+      expect(src.contains("key: 'MURU_PG_DB'"), isTrue);
+      expect(src.contains("key: 'MURU_PG_USER'"), isTrue);
+      expect(src.contains("key: 'MURU_PG_PASSWORD'"), isTrue);
+      expect(
+        RegExp(r"practiceDefault: 'muru'").allMatches(src).length,
+        3,
+      );
+    },
+  );
+
+  test(
     '[REQ-ARCH-002] local or test may keep practice database user and password',
     () async {
       final store = await connectSyncStoreFromEnv(
         environment: const {
           'MURU_ENV': 'test',
           'MURU_PG_HOST': 'localhost',
+          'MURU_PG_DB': 'muru_test',
           'MURU_PG_SSL': 'disable',
         },
       );
