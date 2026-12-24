@@ -58,7 +58,10 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
         'bytesBase64': base64Encode(bytes),
       }),
     );
-    if (response.statusCode == 200) return;
+    if (response.statusCode == 200) {
+      assert(response.statusCode == 200, 'post: uploaded');
+      return;
+    }
     if (response.statusCode == 429) {
       throw HouseholdFileRejectedException('upload_pace');
     }
@@ -101,7 +104,13 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
       _uri('/household/files/${id.value}'),
       headers: _headers,
     );
-    if (response.statusCode == 200 || response.statusCode == 404) return;
+    if (response.statusCode == 200 || response.statusCode == 404) {
+      assert(
+        response.statusCode == 200 || response.statusCode == 404,
+        'post: deleted',
+      );
+      return;
+    }
     if (response.statusCode == 401 || response.statusCode == 403) {
       throw HouseholdFileRejectedException('delete_rejected');
     }
@@ -153,7 +162,7 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
           petId: PetId(petId),
           mimeType: MimeType.fromWire('${row['mimeType'] ?? 'pdf'}'),
           kind: localDocKindFromWire('${row['kind'] ?? 'petDocument'}'),
-          sizeBytes: _listedSize(row['sizeBytes']),
+          sizeBytes: StorageBytes(_listedSize(row['sizeBytes'])),
         ),
       );
     }

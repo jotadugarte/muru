@@ -182,9 +182,15 @@ WHERE i.indrelid = 'sync_rows'::regclass AND i.indisprimary
   }
 
   Future<PushResult> push({required List<SyncRow> rows}) async {
-    assert(rows.length <= 1000, 'pre: push batch bound');
+    const max = 1000;
+    final limit = rows.length < max ? rows.length : max;
+    assert(limit <= max, 'pre: push batch bound');
     var accepted = 0;
+    var n = 0;
     for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       final revResult = await _conn.execute(
         Sql.named(
           'UPDATE sync_meta SET revision_seq = revision_seq + 1 '

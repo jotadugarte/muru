@@ -188,14 +188,23 @@ class HouseholdAuthMemory {
       'users': _userPayloads(),
       'invites': _invitePayloads(),
       'resets': _resetPayloads(),
-      'planTiers': {
-        for (final e in _householdPlanTiers.entries) e.key: e.value.name,
-      },
+      'planTiers': _planTierPayloads(),
       'sessions': _sessionPayloads(),
     };
     final file = File(path);
     await file.parent.create(recursive: true);
     await file.writeAsString(jsonEncode(payload));
+  }
+
+  Map<String, String> _planTierPayloads() {
+    final entries = _householdPlanTiers.entries.toList();
+    final limit = _bound(entries.length, maxAuthRows);
+    final out = <String, String>{};
+    for (var i = 0; i < limit; i++) {
+      final entry = entries[i];
+      out[entry.key] = entry.value.name;
+    }
+    return out;
   }
 
   List<Map<String, Object?>> _sessionPayloads() {

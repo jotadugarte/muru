@@ -223,8 +223,8 @@ void main() {
       meta: HouseholdFileMeta(
         householdId: HouseholdId(a['householdId'] as String),
         mimeType: MimeType.pdf,
-        sizeBytes: 8,
-        petId: 'luna',
+        sizeBytes: StorageBytes(8),
+        petId: PetId('luna'),
         kind: 'petDocument',
       ),
     );

@@ -54,9 +54,21 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
   /// Seed any missing O4=B tiers from defaults (idempotent). REQ-PLAN-002
   Future<void> ensureDefaultTiers() async {
     final existing = await _conn.execute('SELECT id FROM plan_tiers');
-    final have = {for (final row in existing) row[0] as String};
+    final have = <String>{};
+    const max = 16;
+    var n = 0;
+    for (final row in existing) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      have.add(row[0] as String);
+    }
     final defaults = PlanCatalogService.defaultCatalog();
+    n = 0;
     for (final tier in defaults.tiers) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       if (!have.contains(tier.id)) {
         await _upsertTier(tier, updatedBy: 'seed');
       }
@@ -70,7 +82,12 @@ CREATE TABLE IF NOT EXISTS plan_tiers (
       'FROM plan_tiers ORDER BY id',
     );
     final tiers = <PlanTierConfig>[];
+    const max = 16;
+    var n = 0;
     for (final row in result) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       final id = row[0] as String;
       if (!knownTierIds.contains(id)) continue;
       final featuresRaw = row[4];

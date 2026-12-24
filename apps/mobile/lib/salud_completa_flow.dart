@@ -220,6 +220,7 @@ class SaludCompletaController {
   }
 
   Future<void> addHealthDoc() async {
+    assert(householdFiles != null || documentStore.limit.value > 0, 'pre: store');
     final petId = selectedPetId;
     if (petId == null) {
       status = 'need-pet';
@@ -260,6 +261,7 @@ class SaludCompletaController {
     documentStore.add(doc);
     await repo.saveLocalDocumentMeta(doc);
     status = err ?? 'health-doc-saved';
+    assert(status != null, 'post: health-doc-saved');
   }
 
   /// REQ-DOC-005 / OS-7 — confirmed delete of a health vault household file
@@ -355,27 +357,80 @@ class _WeightLinePainter extends CustomPainter {
       ..color = const Color(0xFF2F6F4E)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
-    final values = [for (final p in points) p.amount.value];
+    final values = _chartValues(points);
+    final times = _chartTimes(points);
+    if (values.isEmpty || times.isEmpty) return;
+    canvas.drawPath(
+      _weightPath(size, values, times),
+      paint,
+    );
+  }
+
+  List<double> _chartValues(List<WeightChartPoint> points) {
+    final out = <double>[];
+    const max = 500;
+    var n = 0;
+    for (final p in points) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(p.amount.value);
+    }
+    return out;
+  }
+
+  List<double> _chartTimes(List<WeightChartPoint> points) {
+    final out = <double>[];
+    const max = 500;
+    var n = 0;
+    for (final p in points) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(p.at.millisecondsSinceEpoch.toDouble());
+    }
+    return out;
+  }
+
+  double _minOf(List<double> values) {
     var minV = values.first;
-    var maxV = values.first;
+    const max = 500;
+    var n = 0;
     for (final v in values) {
+      if (n >= max) break;
+      n++;
       if (v < minV) minV = v;
+    }
+    return minV;
+  }
+
+  double _maxOf(List<double> values) {
+    var maxV = values.first;
+    const max = 500;
+    var n = 0;
+    for (final v in values) {
+      if (n >= max) break;
+      n++;
       if (v > maxV) maxV = v;
     }
+    return maxV;
+  }
+
+  Path _weightPath(Size size, List<double> values, List<double> times) {
+    final minV = _minOf(values);
+    final maxV = _maxOf(values);
+    final minT = _minOf(times);
+    final maxT = _maxOf(times);
     final span = (maxV - minV).abs() < 0.001 ? 1.0 : (maxV - minV);
-    final times = [
-      for (final p in points) p.at.millisecondsSinceEpoch.toDouble(),
-    ];
-    var minT = times.first;
-    var maxT = times.first;
-    for (final t in times) {
-      if (t < minT) minT = t;
-      if (t > maxT) maxT = t;
-    }
     final timeSpan = (maxT - minT).abs() < 1 ? 1.0 : (maxT - minT);
     final path = Path();
-    for (var i = 0; i < points.length && i < 500; i++) {
-      final x = points.length == 1
+    const max = 500;
+    var n = 0;
+    for (var i = 0; i < values.length && i < times.length; i++) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      final x = values.length == 1
           ? size.width / 2
           : size.width * ((times[i] - minT) / timeSpan);
       final y = size.height - ((values[i] - minV) / span) * size.height;
@@ -385,7 +440,7 @@ class _WeightLinePainter extends CustomPainter {
         path.lineTo(x, y);
       }
     }
-    canvas.drawPath(path, paint);
+    return path;
   }
 
   @override

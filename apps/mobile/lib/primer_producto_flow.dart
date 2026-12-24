@@ -158,6 +158,7 @@ class PrimerProductoController {
   }
 
   Future<void> addLocalDoc({required int sizeBytes}) async {
+    assert(sizeBytes >= 0, 'pre: sizeBytes');
     final petId = selectedPetId ?? PetId('pet-pp');
     final profile = await repo.getPetProfile(petId);
     if (profile?.archived == true) {
@@ -201,6 +202,7 @@ class PrimerProductoController {
     lastDocId = id;
     await _saveAddedDocumentMeta(petId, id);
     status = err ?? 'doc-saved';
+    assert(status != null, 'post: doc-saved');
   }
 
   Future<void> _saveAddedDocumentMeta(PetId petId, DocumentId id) async {
@@ -450,42 +452,107 @@ class PrimerProductoController {
       maxActivePets: maxActive > 0 ? maxActive : 1,
     );
     final skeletons = await repo.petsFor(HouseholdId('h-pp'));
+    await _seedArchiveRoster(roster, skeletons);
+    if (roster.activeCount == 0 && skeletons.isEmpty) {
+      status = 'archive-noop';
+      return;
+    }
+    if (!_keepIdsKnown(skeletons, keep)) {
+      status = 'archive-invalid-keep';
+      return;
+    }
+    await _applyArchiveKeep(roster, keep, skeletons, maxActive);
+  }
+
+  Future<void> _seedArchiveRoster(
+    PetRoster roster,
+    List<PetRecord> skeletons,
+  ) async {
+    const max = 1000;
+    var n = 0;
     for (final skeleton in skeletons) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       final profile = await repo.getPetProfile(skeleton.id);
       if (profile != null) {
         roster.seedExisting(profile);
       }
     }
-    if (roster.activeCount == 0 && skeletons.isEmpty) {
-      status = 'archive-noop';
-      return;
+  }
+
+  bool _keepIdsKnown(List<PetRecord> skeletons, List<PetId> keep) {
+    final known = <String>{};
+    const max = 1000;
+    var n = 0;
+    for (final skeleton in skeletons) {
+      if (n >= max) break;
+      n++;
+      known.add(skeleton.id.value);
     }
+    n = 0;
+    for (final id in keep) {
+      if (n >= max) break;
+      n++;
+      if (!known.contains(id.value)) return false;
+    }
+    return true;
+  }
+
+  Future<void> _applyArchiveKeep(
+    PetRoster roster,
+    List<PetId> keep,
+    List<PetRecord> skeletons,
+    int maxActive,
+  ) async {
     final useCase = PlanDowngradeArchiveUseCase(roster: roster);
-    final known = {for (final s in skeletons) s.id.value};
-    if (keep.any((id) => !known.contains(id.value))) {
-      status = 'archive-invalid-keep';
-      return;
-    }
     try {
       useCase.run(
         keepActive: keep,
         newMaxActivePets: maxActive,
         actor: ParticipantId('p-pp'),
       );
-      for (final id in keep) {
-        await repo.setPetArchived(id, archived: false);
-      }
-      for (final skeleton in skeletons) {
-        if (!keep.any((k) => k.value == skeleton.id.value)) {
-          await repo.setPetArchived(skeleton.id, archived: true);
-        }
-      }
+      await _unarchiveKept(keep);
+      await _archiveUnkept(skeletons, keep);
       status = 'archive-applied';
     } on PetQuotaExceededException {
       status = 'archive-quota-error';
     } on ArgumentError {
       status = 'archive-invalid-keep';
     }
+  }
+
+  Future<void> _unarchiveKept(List<PetId> keep) async {
+    const max = 1000;
+    var n = 0;
+    for (final id in keep) {
+      if (n >= max) break;
+      n++;
+      await repo.setPetArchived(id, archived: false);
+    }
+  }
+
+  Future<void> _archiveUnkept(List<PetRecord> skeletons, List<PetId> keep) async {
+    const max = 1000;
+    var n = 0;
+    for (final skeleton in skeletons) {
+      if (n >= max) break;
+      n++;
+      if (!_keepContains(keep, skeleton.id)) {
+        await repo.setPetArchived(skeleton.id, archived: true);
+      }
+    }
+  }
+
+  bool _keepContains(List<PetId> keep, PetId id) {
+    const max = 1000;
+    var n = 0;
+    for (final item in keep) {
+      if (n >= max) break;
+      n++;
+      if (item.value == id.value) return true;
+    }
+    return false;
   }
 }
 

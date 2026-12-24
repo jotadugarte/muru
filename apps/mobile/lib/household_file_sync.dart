@@ -43,13 +43,13 @@ class HouseholdFileListing {
     required this.petId,
     required this.mimeType,
     this.kind = LocalDocKind.petDocument,
-    this.sizeBytes = 1,
-  });
+    StorageBytes? sizeBytes,
+  }) : sizeBytes = sizeBytes ?? StorageBytes(1);
   final DocumentId id;
   final PetId petId;
   final MimeType mimeType;
   final LocalDocKind kind;
-  final int sizeBytes;
+  final StorageBytes sizeBytes;
 }
 
 abstract class HouseholdFileApi {
@@ -155,7 +155,7 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
           petId: petId,
           mimeType: remoteMimes[id] ?? MimeType.pdf,
           kind: remoteKinds[id] ?? LocalDocKind.petDocument,
-          sizeBytes: remote[id]?.length ?? 1,
+          sizeBytes: StorageBytes(remote[id]?.length ?? 1),
         ),
       );
     }
@@ -202,8 +202,18 @@ class HouseholdFileMobileClient {
   final Set<String> _deleting = {};
   static const int _maxPending = 10000;
 
-  List<String> get pendingUploads =>
-      [for (final p in _pendingUploads) p.id.value];
+  List<String> get pendingUploads {
+    final out = <String>[];
+    const max = _maxPending;
+    var n = 0;
+    for (final p in _pendingUploads) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(p.id.value);
+    }
+    return out;
+  }
 
   List<int>? localBytes(DocumentId id) => _local[id.value];
 
@@ -217,6 +227,7 @@ class HouseholdFileMobileClient {
     required MimeType mimeType,
     required LocalDocKind kind,
   }) async {
+    assert(id.value.isNotEmpty, 'pre: id');
     if (_deleting.contains(id.value)) return;
     final bytes = await api.download(id);
     if (_deleting.contains(id.value)) return;
@@ -233,6 +244,7 @@ class HouseholdFileMobileClient {
         kind: kind,
       ),
     );
+    assert(_deleting.contains(id.value) || localBytes(id) != null, 'post: opened');
   }
 
   Future<void> add({
@@ -243,6 +255,8 @@ class HouseholdFileMobileClient {
     required List<int> bytes,
     required LocalDocKind kind,
   }) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    assert(petId.value.isNotEmpty, 'pre: petId');
     warning = null;
     _deleting.remove(id.value);
     late final MimeType mime;
@@ -283,6 +297,7 @@ class HouseholdFileMobileClient {
     } on HeicConversionFailedException {
       await _uploadHeicFallback(id, petId, bytes, kind);
     }
+    assert(warning != null || localBytes(id) != null, 'post: add settled');
   }
 
   Future<void> _uploadHeicFallback(
@@ -352,12 +367,14 @@ class HouseholdFileMobileClient {
   }
 
   Future<void> delete(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
     _dropPendingUpload(id);
     _deleting.add(id.value);
     await _waitInflightUpload(id);
     if (!online) {
       _holdLocalDelete(id);
       warning = 'Delete pending; will retry';
+      assert(warning != null, 'post: delete settled');
       return;
     }
     try {
@@ -375,6 +392,10 @@ class HouseholdFileMobileClient {
       _holdLocalDelete(id);
       warning = 'Delete pending; will retry';
     }
+    assert(
+      localBytes(id) == null || warning != null,
+      'post: delete settled',
+    );
   }
 
   void _dropPendingUpload(DocumentId id) {
@@ -420,7 +441,15 @@ class HouseholdFileMobileClient {
   }
 
   List<DocumentId> takeFinishedDeletes() {
-    final out = [for (final id in finishedDeletes) DocumentId(id)];
+    final out = <DocumentId>[];
+    const max = 10000;
+    var n = 0;
+    for (final id in finishedDeletes) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(DocumentId(id));
+    }
     finishedDeletes.clear();
     return out;
   }
@@ -494,7 +523,14 @@ class HouseholdFileMobileClient {
   }
 
   void _dropUnlisted(Set<String> listed) {
-    final pending = {for (final id in pendingUploads) id};
+    final pending = <String>{};
+    const pendingMax = _maxPending;
+    var pendingN = 0;
+    for (final id in pendingUploads) {
+      if (pendingN >= pendingMax) break;
+      pendingN++;
+      pending.add(id);
+    }
     final docs = store.allLocalDocuments();
     const max = 100000;
     var n = 0;

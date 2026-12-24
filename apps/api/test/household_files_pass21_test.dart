@@ -86,7 +86,7 @@ void main() {
 
   test('releasing a failed upload pace hit keeps a later successful hit',
       () async {
-    final userId = 'pace-user';
+    final userId = UserId('pace-user');
     final first = DateTime.utc(2026, 12, 22, 12);
     final second = DateTime.utc(2026, 12, 22, 12, 0, 1);
     final since = DateTime.utc(2026, 12, 22, 11);
@@ -124,7 +124,7 @@ void main() {
       Sql.named(
         'SELECT hit_at FROM household_upload_pace WHERE user_id = @u ORDER BY hit_at',
       ),
-      parameters: {'u': userId},
+      parameters: {'u': userId.value},
     );
     expect(rows, hasLength(1));
     expect(rows.single[0], second);

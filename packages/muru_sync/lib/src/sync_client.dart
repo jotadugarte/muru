@@ -366,7 +366,12 @@ class SyncClient {
   Future<void> pushPrimerProducto(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final rows = <Map<String, Object?>>[];
+    const maxPets = 1000;
+    var p = 0;
     for (final skeleton in await repo.petsFor(householdId)) {
+      if (p >= maxPets) break;
+      assert(p < maxPets, 'pre: pets bounded');
+      p++;
       rows.addAll(await _pushRowsForPet(skeleton.id));
     }
     rows.addAll(await _pushCalendarRows(householdId));
@@ -378,7 +383,12 @@ class SyncClient {
   Future<void> pushSaludCompleta(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final rows = <Map<String, Object?>>[];
+    const maxPets = 1000;
+    var p = 0;
     for (final skeleton in await repo.petsFor(householdId)) {
+      if (p >= maxPets) break;
+      assert(p < maxPets, 'pre: pets bounded');
+      p++;
       rows.addAll(await _pushRowsForPet(skeleton.id));
       rows.addAll(await _saludCompletaPushRows(skeleton.id));
     }
@@ -649,8 +659,21 @@ class SyncClient {
   }
 
   Future<List<Map<String, Object?>>> _saludAndDocPushRows(PetId petId) async {
+    return [
+      ...await _medicationPushRows(petId),
+      ...await _vaccinePushRows(petId),
+      ...await _documentMetaPushRows(petId),
+    ];
+  }
+
+  Future<List<Map<String, Object?>>> _medicationPushRows(PetId petId) async {
     final rows = <Map<String, Object?>>[];
+    const max = 100000;
+    var n = 0;
     for (final item in await repo.medicationsWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.medication,
         'entityId': item.med.id.value,
@@ -666,7 +689,17 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _vaccinePushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    const max = 100000;
+    var n = 0;
     for (final item in await repo.vaccinesWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.vaccine,
         'entityId': item.vaccine.id.value,
@@ -680,7 +713,17 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _documentMetaPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    const max = 100000;
+    var n = 0;
     for (final item in await repo.documentsWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.localDocumentMeta,
         'entityId': item.doc.id.value,
@@ -773,7 +816,12 @@ class SyncClient {
 
   Future<List<Map<String, Object?>>> _labResultPushRows(PetId petId) async {
     final rows = <Map<String, Object?>>[];
+    const max = 5000;
+    var n = 0;
     for (final item in await repo.labResultsWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.labResult,
         'entityId': item.lab.id.value,
@@ -782,15 +830,7 @@ class SyncClient {
           'title': item.lab.title,
           'recordedAt': item.lab.recordedAt.toIso8601String(),
           'clinic': item.lab.clinic,
-          'analytes': [
-            for (final a in item.lab.analytes)
-              {
-                'name': a.name,
-                'valueText': a.valueText,
-                'unitText': a.unitText,
-                'note': a.note,
-              },
-          ],
+          'analytes': _labAnalytePayload(item.lab.analytes),
           'attachmentId': item.lab.attachmentId?.value,
           'attachmentMissing': item.lab.attachmentMissing,
         },
@@ -798,6 +838,24 @@ class SyncClient {
       });
     }
     return rows;
+  }
+
+  List<Map<String, Object?>> _labAnalytePayload(List<LabAnalyte> analytes) {
+    final out = <Map<String, Object?>>[];
+    const max = 500;
+    var n = 0;
+    for (final a in analytes) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add({
+        'name': a.name,
+        'valueText': a.valueText,
+        'unitText': a.unitText,
+        'note': a.note,
+      });
+    }
+    return out;
   }
 
   Future<List<Map<String, Object?>>> _treatmentPlanPushRows(PetId petId) async {

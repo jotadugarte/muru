@@ -8,14 +8,20 @@ class HouseholdFileMeta {
     required this.householdId,
     required this.mimeType,
     required this.sizeBytes,
-    this.petId = '',
+    this.petId,
     this.kind = 'petDocument',
   });
   final HouseholdId householdId;
   final MimeType mimeType;
-  final int sizeBytes;
-  final String petId;
+  final StorageBytes sizeBytes;
+  final PetId? petId;
   final String kind;
+}
+
+PetId? householdFilePetId(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+  return PetId(trimmed);
 }
 
 /// Postgres metadata and household keys. Bytes stay in the object store.
@@ -119,16 +125,16 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
   }
 
   Future<int> paceHitsSince({
-    required String userId,
+    required UserId userId,
     required DateTime since,
   }) async {
-    assert(userId.isNotEmpty, 'pre: userId');
+    assert(userId.value.isNotEmpty, 'pre: userId');
     final rows = await _conn.execute(
       Sql.named(
         'SELECT COUNT(*) FROM household_upload_pace '
         'WHERE user_id = @u AND hit_at > @since',
       ),
-      parameters: {'u': userId, 'since': since.toUtc()},
+      parameters: {'u': userId.value, 'since': since.toUtc()},
     );
     final raw = rows.first[0];
     if (raw is int) return raw;
@@ -136,37 +142,39 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
   }
 
   Future<void> recordPaceHit({
-    required String userId,
+    required UserId userId,
     required DateTime at,
   }) async {
-    assert(userId.isNotEmpty, 'pre: userId');
+    assert(userId.value.isNotEmpty, 'pre: userId');
     await _conn.execute(
       Sql.named(
         'INSERT INTO household_upload_pace (user_id, hit_at) VALUES (@u, @t)',
       ),
-      parameters: {'u': userId, 't': at.toUtc()},
+      parameters: {'u': userId.value, 't': at.toUtc()},
     );
+    assert(await paceHitsSince(userId: userId, since: DateTime.utc(1970)) > 0,
+        'post: pace hit stored');
   }
 
   Future<bool> claimPaceHit({
-    required String userId,
+    required UserId userId,
     required DateTime at,
     required DateTime since,
     required int maxFiles,
   }) async {
-    assert(userId.isNotEmpty, 'pre: userId');
+    assert(userId.value.isNotEmpty, 'pre: userId');
     assert(maxFiles > 0, 'pre: maxFiles');
-    return _conn.runTx((tx) async {
+    final claimed = await _conn.runTx((tx) async {
       await tx.execute(
         Sql.named('SELECT pg_advisory_xact_lock(hashtext(@u))'),
-        parameters: {'u': userId},
+        parameters: {'u': userId.value},
       );
       final rows = await tx.execute(
         Sql.named(
           'SELECT COUNT(*) FROM household_upload_pace '
           'WHERE user_id = @u AND hit_at > @since',
         ),
-        parameters: {'u': userId, 'since': since.toUtc()},
+        parameters: {'u': userId.value, 'since': since.toUtc()},
       );
       final raw = rows.first[0];
       final hits = raw is int ? raw : int.parse('$raw');
@@ -175,28 +183,31 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
         Sql.named(
           'INSERT INTO household_upload_pace (user_id, hit_at) VALUES (@u, @t)',
         ),
-        parameters: {'u': userId, 't': at.toUtc()},
+        parameters: {'u': userId.value, 't': at.toUtc()},
       );
       return true;
     });
+    assert(!claimed || await paceHitsSince(userId: userId, since: since) > 0,
+        'post: pace claimed');
+    return claimed;
   }
 
   Future<void> releasePaceHit({
-    required String userId,
+    required UserId userId,
     required DateTime hitAt,
   }) async {
-    assert(userId.isNotEmpty, 'pre: userId');
+    assert(userId.value.isNotEmpty, 'pre: userId');
     await _conn.runTx((tx) async {
       await tx.execute(
         Sql.named('SELECT pg_advisory_xact_lock(hashtext(@u))'),
-        parameters: {'u': userId},
+        parameters: {'u': userId.value},
       );
       await tx.execute(
         Sql.named(
           'DELETE FROM household_upload_pace '
           'WHERE user_id = @u AND hit_at = @t',
         ),
-        parameters: {'u': userId, 't': hitAt.toUtc()},
+        parameters: {'u': userId.value, 't': hitAt.toUtc()},
       );
     });
   }
@@ -228,6 +239,7 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
         'secret': TypedValue(Type.byteArray, Uint8List.fromList(key.secretBytes)),
       },
     );
+    assert(await readKey(key.householdId) != null, 'post: key stored');
   }
 
   Future<HouseholdFileMeta?> readMeta(
@@ -247,8 +259,8 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
     return HouseholdFileMeta(
       householdId: HouseholdId(rows.first[0]! as String),
       mimeType: MimeType.fromWire(rows.first[1]! as String),
-      sizeBytes: rows.first[2]! as int,
-      petId: '${rows.first[3] ?? ''}',
+      sizeBytes: StorageBytes(rows.first[2]! as int),
+      petId: householdFilePetId('${rows.first[3] ?? ''}'),
       kind: '${rows.first[4] ?? 'petDocument'}',
     );
   }
@@ -291,8 +303,8 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
         meta: HouseholdFileMeta(
           householdId: HouseholdId(row[1]! as String),
           mimeType: MimeType.fromWire(row[2]! as String),
-          sizeBytes: row[3]! as int,
-          petId: '${row[4] ?? ''}',
+          sizeBytes: StorageBytes(row[3]! as int),
+          petId: householdFilePetId('${row[4] ?? ''}'),
           kind: '${row[5] ?? 'petDocument'}',
         ),
       ));
@@ -304,7 +316,9 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
     required DocumentId documentId,
     required HouseholdFileMeta meta,
   }) async {
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     await tryInsertMeta(documentId: documentId, meta: meta);
+    assert(await readMeta(meta.householdId, documentId) != null, 'post: meta stored');
   }
 
   Future<bool> tryInsertMeta({
@@ -324,12 +338,17 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
         'id': documentId.value,
         'hh': meta.householdId.value,
         'mime': meta.mimeType.name,
-        'size': meta.sizeBytes,
-        'pet': meta.petId,
+        'size': meta.sizeBytes.value,
+        'pet': meta.petId?.value ?? '',
         'kind': meta.kind,
       },
     );
-    return rows.isNotEmpty;
+    final inserted = rows.isNotEmpty;
+    assert(
+      !inserted || await readMeta(meta.householdId, documentId) != null,
+      'post: meta inserted',
+    );
+    return inserted;
   }
 
   Future<void> deleteMeta(HouseholdId householdId, DocumentId documentId) async {
@@ -342,6 +361,7 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
       ),
       parameters: {'hh': householdId.value, 'id': documentId.value},
     );
+    assert(await readMeta(householdId, documentId) == null, 'post: meta deleted');
   }
 
   Future<void> markPutting(HouseholdId householdId, DocumentId documentId) async {

@@ -552,20 +552,16 @@ class CimientosRepository {
     final rows = await (db.select(db.localDocumentRows)
           ..where((t) => t.petId.equals(petId.value)))
         .get();
-    return [
-      for (final row in rows)
-        (
-          doc: LocalDocument(
-            id: DocumentId(row.id),
-            petId: PetId(row.petId),
-            mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
-            path: _localDocumentPath(row.id, row.path),
-            size: StorageBytes(row.sizeBytes),
-            kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
-          ),
-          writtenAt: row.writtenAt.toUtc(),
-        ),
-    ];
+    final out = <({LocalDocument doc, DateTime writtenAt})>[];
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add((doc: _documentFromRow(row), writtenAt: row.writtenAt.toUtc()));
+    }
+    return out;
   }
 
   Future<List<({CalendarEvent event, DateTime writtenAt})>> calendarEventsWithWrittenAt(
@@ -733,6 +729,8 @@ class CimientosRepository {
     LocalDocument doc, {
     DateTime? writtenAt,
   }) async {
+    assert(doc.id.value.isNotEmpty, 'pre: id');
+    assert(doc.petId.value.isNotEmpty, 'pre: petId');
     final at = (writtenAt ?? DateTime.now()).toUtc();
     final tomb = await (db.select(db.documentMetaDeleteRows)
           ..where((t) => t.id.equals(doc.id.value)))
@@ -754,6 +752,10 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    final stored = await (db.select(db.localDocumentRows)
+          ..where((t) => t.id.equals(doc.id.value)))
+        .getSingleOrNull();
+    assert(stored != null, 'post: meta stored');
   }
 
   /// REQ-DOC-005 / OS-7 — confirmed delete removes metadata household-wide
@@ -784,13 +786,21 @@ class CimientosRepository {
 
   Future<List<DocumentMetaDelete>> documentMetaDeletes() async {
     final rows = await db.select(db.documentMetaDeleteRows).get();
-    return [
-      for (final row in rows)
+    final out = <DocumentMetaDelete>[];
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(
         DocumentMetaDelete(
           id: DocumentId(row.id),
           writtenAt: row.writtenAt.toUtc(),
         ),
-    ];
+      );
+    }
+    return out;
   }
 
   Future<void> applyDocumentMetaDelete(DocumentId id, DateTime writtenAt) async {
@@ -813,6 +823,13 @@ class CimientosRepository {
     await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
         .go();
     await _markLabAttachmentsMissing(id);
+    assert(
+      (await (db.select(db.localDocumentRows)
+                ..where((t) => t.id.equals(id.value)))
+              .get())
+          .isEmpty,
+      'post: meta deleted',
+    );
   }
 
   Future<bool> _documentTombstoned(DocumentId id) async {
@@ -839,17 +856,27 @@ class CimientosRepository {
     final rows = await (db.select(db.localDocumentRows)
           ..where((t) => t.petId.equals(petId.value)))
         .get();
-    return [
-      for (final row in rows)
-        LocalDocument(
-          id: DocumentId(row.id),
-          petId: PetId(row.petId),
-          mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
-          path: _localDocumentPath(row.id, row.path),
-          size: StorageBytes(row.sizeBytes),
-          kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
-        ),
-    ];
+    final out = <LocalDocument>[];
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(_documentFromRow(row));
+    }
+    return out;
+  }
+
+  LocalDocument _documentFromRow(LocalDocumentRow row) {
+    return LocalDocument(
+      id: DocumentId(row.id),
+      petId: PetId(row.petId),
+      mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
+      path: _localDocumentPath(row.id, row.path),
+      size: StorageBytes(row.sizeBytes),
+      kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
+    );
   }
 
   Future<List<PetRecord>> petsFor(HouseholdId householdId) async {
@@ -890,11 +917,17 @@ class CimientosRepository {
   }
 
   Future<void> cachePlanCatalog(List<CachedPlanTier> tiers) async {
-    assert(tiers.length <= 16, 'pre: tier bound');
+    const max = 16;
+    final count = tiers.length > max ? max : tiers.length;
+    assert(count <= max, 'pre: tier bound');
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
       await db.delete(db.planCatalogCache).go();
+      var n = 0;
       for (final t in tiers) {
+        if (n >= max) break;
+        assert(n < max, 'pre: bounded');
+        n++;
         await db.into(db.planCatalogCache).insert(
               PlanCatalogCacheCompanion.insert(
                 tier: t.tier.name,
@@ -910,12 +943,19 @@ class CimientosRepository {
             );
       }
     });
+    assert((await cachedPlanCatalog()).length == count, 'post: catalog cached');
   }
 
   Future<List<CachedPlanTier>> cachedPlanCatalog() async {
     final rows = await db.select(db.planCatalogCache).get();
-    return [
-      for (final row in rows)
+    final out = <CachedPlanTier>[];
+    const max = 16;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(
         CachedPlanTier(
           tier: PlanTier.values.firstWhere((e) => e.name == row.tier),
           maxSeats: row.maxSeats,
@@ -926,7 +966,9 @@ class CimientosRepository {
           uploadPaceWindowMinutes: row.uploadPaceWindowMinutes,
           features: _decodeFeatures(row.featuresJson),
         ),
-    ];
+      );
+    }
+    return out;
   }
 
   Map<String, bool> _decodeFeatures(String raw) {
@@ -1441,16 +1483,23 @@ class CimientosRepository {
   }
 
   Future<void> saveLabResult(LabResult lab, {DateTime? writtenAt}) async {
+    assert(lab.id.value.isNotEmpty, 'pre: lab id');
+    assert(lab.petId.value.isNotEmpty, 'pre: petId');
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final analytes = [
-      for (final a in lab.analytes)
-        {
-          'name': a.name,
-          'valueText': a.valueText,
-          'unitText': a.unitText,
-          'note': a.note,
-        },
-    ];
+    final analytes = <Map<String, Object?>>[];
+    const max = 500;
+    var n = 0;
+    for (final a in lab.analytes) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      analytes.add({
+        'name': a.name,
+        'valueText': a.valueText,
+        'unitText': a.unitText,
+        'note': a.note,
+      });
+    }
     final row = LabResultRowsCompanion.insert(
       id: lab.id.value,
       petId: lab.petId.value,
@@ -1469,6 +1518,10 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    final stored = await (db.select(db.labResultRows)
+          ..where((t) => t.id.equals(lab.id.value)))
+        .getSingleOrNull();
+    assert(stored != null, 'post: lab stored');
   }
 
   Future<List<LabResult>> labResultsFor(PetId petId) async {

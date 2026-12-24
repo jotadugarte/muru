@@ -55,7 +55,7 @@ void main() {
     expect(controller.openedBytes, isNotEmpty);
   });
 
-  testWidgets('Salud health vault doc uploads to the household file store', (
+  testWidgets('Salud health vault doc uploads to the household file store [REQ-DOC-002]', (
     tester,
   ) async {
     final db = MuruDatabase.memory();

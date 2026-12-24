@@ -157,7 +157,9 @@ class MemoryObjectStore implements ObjectStorePort {
 
   @override
   Future<void> delete(ObjectKey key) async {
+    assert(key.value.isNotEmpty, 'pre: key');
     _objects.remove(key.value);
+    assert(!_objects.containsKey(key.value), 'post: deleted');
   }
 }
 

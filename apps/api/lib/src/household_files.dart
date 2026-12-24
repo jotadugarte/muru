@@ -46,6 +46,7 @@ class FileObjectStore implements ObjectStorePort {
     final file = _file(key);
     await file.parent.create(recursive: true);
     await _withExclusiveLock(file, () => _putLocked(file, ciphertext));
+    assert(await get(key) != null, 'post: stored');
   }
 
   Future<void> _putLocked(File file, List<int> ciphertext) async {
@@ -160,6 +161,7 @@ class FileObjectStore implements ObjectStorePort {
 
   @override
   Future<void> delete(ObjectKey key) async {
+    assert(key.value.isNotEmpty, 'pre: key');
     final file = _file(key);
     await file.parent.create(recursive: true);
     await _withExclusiveLock(file, () async {
@@ -169,6 +171,7 @@ class FileObjectStore implements ObjectStorePort {
       await _deleteIfPresent(File('${file.path}.tmp'));
       if (existed && _count > 0) _count -= 1;
     });
+    assert(await get(key) == null, 'post: deleted');
   }
 }
 
@@ -184,8 +187,8 @@ class _FileMeta {
   final HouseholdId householdId;
   final String documentId;
   final MimeType mimeType;
-  final int sizeBytes;
-  final String petId;
+  final StorageBytes sizeBytes;
+  final PetId? petId;
   final String kind;
 }
 
@@ -292,6 +295,8 @@ class HouseholdFileHandlers {
     LocalDocKind kind = LocalDocKind.petDocument,
     bool retry = false,
   }) async {
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
+    assert(petId.value.isNotEmpty, 'pre: petId');
     // Client archived is ignored; synced pet row is the source of truth.
     final _ = archived;
     final session = await _memberSession(bearerToken);
@@ -320,7 +325,7 @@ class HouseholdFileHandlers {
       final resumed = await _resumeExisting(session.householdId, documentKey);
       if (resumed != null) return resumed;
     }
-    return _storeNew(
+    final stored = await _storeNew(
       session: session,
       documentId: documentKey,
       petId: petKey,
@@ -329,6 +334,8 @@ class HouseholdFileHandlers {
       kind: kind.name,
       deletedAtStart: deletedAtStart,
     );
+    assert(stored.status > 0, 'post: upload status');
+    return stored;
   }
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> _storeNew({
@@ -396,7 +403,7 @@ class HouseholdFileHandlers {
     final persisted = metaStore;
     if (persisted != null) {
       final claimed = await persisted.claimPaceHit(
-        userId: session.userId.value,
+        userId: session.userId,
         at: now,
         since: now.subtract(window),
         maxFiles: maxFiles,
@@ -428,7 +435,7 @@ class HouseholdFileHandlers {
     final persisted = metaStore;
     if (persisted != null) {
       await persisted.releasePaceHit(
-        userId: session.userId.value,
+        userId: session.userId,
         hitAt: hitAt,
       );
       return;
@@ -505,8 +512,8 @@ class HouseholdFileHandlers {
       householdId: session.householdId,
       documentId: prepared.id.value,
       mimeType: prepared.mimeType,
-      sizeBytes: prepared.size.value,
-      petId: petId,
+      sizeBytes: prepared.size,
+      petId: householdFilePetId(petId),
       kind: kind,
     );
     final claimed = await _tryClaimMeta(session.householdId, prepared.id.value, meta);
@@ -770,6 +777,7 @@ class HouseholdFileHandlers {
     required String? bearerToken,
     required DocumentId documentId,
   }) async {
+    assert(documentId.value.isNotEmpty, 'pre: documentId');
     final session = await _memberSession(bearerToken);
     if (session == null) {
       return (status: 401, body: {'error': 'unauthorized'});
@@ -791,7 +799,7 @@ class HouseholdFileHandlers {
       }
       return (status: 404, body: {'error': 'not_found'});
     }
-    var petId = meta.petId.trim();
+    var petId = meta.petId?.value.trim() ?? '';
     if (petId.isEmpty) {
       petId = (await syncStore?.documentPetId(
             documentId,
@@ -820,7 +828,9 @@ class HouseholdFileHandlers {
     }
     await _deleteMeta(session.householdId, documentKey);
     await _markDeleted(session.householdId, documentKey);
-    return (status: 200, body: {'ok': true});
+    final deleted = (status: 200, body: {'ok': true});
+    assert(deleted.status == 200, 'post: deleted');
+    return deleted;
   }
 
   Future<({int status, Map<String, Object?> body})> list({
@@ -853,10 +863,10 @@ class HouseholdFileHandlers {
       final listed = await _listedFile(
         householdId,
         row.documentId,
-        row.meta.petId,
+        row.meta.petId?.value ?? '',
         row.meta.mimeType.name,
         row.meta.kind,
-        row.meta.sizeBytes,
+        row.meta.sizeBytes.value,
       );
       if (listed != null) out.add(listed);
     }
@@ -877,10 +887,10 @@ class HouseholdFileHandlers {
       final listed = await _listedFile(
         householdId,
         entry.value.documentId,
-        entry.value.petId,
+        entry.value.petId?.value ?? '',
         entry.value.mimeType.name,
         entry.value.kind,
-        entry.value.sizeBytes,
+        entry.value.sizeBytes.value,
       );
       if (listed != null) out.add(listed);
     }

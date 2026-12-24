@@ -64,18 +64,20 @@ class HouseholdWebFileClient {
     PetId petId, {
     MimeType mimeType = MimeType.pdf,
     LocalDocKind kind = LocalDocKind.petDocument,
-    int sizeBytes = 1,
+    StorageBytes? sizeBytes,
   }) {
     assert(id.value.isNotEmpty, 'pre: id');
-    assert(_listed.length < _maxListed, 'pre: listed bounded');
+    if (_listed.length >= _maxListed && !listedIds.contains(id)) return;
+    assert(_listed.length <= _maxListed, 'pre: listed bounded');
+    final size = sizeBytes ?? StorageBytes(1);
     if (listedIds.contains(id)) {
-      _rememberInStore(id, petId, mimeType, kind, sizeBytes);
+      _rememberInStore(id, petId, mimeType, kind, size);
       return;
     }
     _listed.add(
       _ListedFile(id: id, petId: petId, mimeType: mimeType, kind: kind),
     );
-    _rememberInStore(id, petId, mimeType, kind, sizeBytes);
+    _rememberInStore(id, petId, mimeType, kind, size);
     assert(_listed.isNotEmpty, 'post: listed');
   }
 
@@ -84,7 +86,7 @@ class HouseholdWebFileClient {
     PetId petId,
     MimeType mimeType,
     LocalDocKind kind,
-    int sizeBytes,
+    StorageBytes sizeBytes,
   ) {
     final store = documentStore;
     if (store == null) return;
@@ -95,13 +97,24 @@ class HouseholdWebFileClient {
         petId: petId,
         mimeType: mimeType,
         path: FilePath('/listed/${id.value}'),
-        size: StorageBytes(sizeBytes < 1 ? 1 : sizeBytes),
+        size: StorageBytes(sizeBytes.value < 1 ? 1 : sizeBytes.value),
         kind: kind,
       ),
     );
   }
 
-  List<DocumentId> get listedIds => [for (final row in _listed) row.id];
+  List<DocumentId> get listedIds {
+    final out = <DocumentId>[];
+    const max = _maxListed;
+    var n = 0;
+    for (final row in _listed) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(row.id);
+    }
+    return out;
+  }
 
   Future<void> refreshListed({bool flushWrites = true}) async {
     if (!online) {
@@ -212,6 +225,8 @@ class HouseholdWebFileClient {
     required List<int> bytes,
     LocalDocKind kind = LocalDocKind.petDocument,
   }) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    assert(petId.value.isNotEmpty, 'pre: petId');
     if (canRetry && _retry?.kind == 'add') {
       await retry();
       return;
@@ -219,6 +234,12 @@ class HouseholdWebFileClient {
     _deleting.remove(id.value);
     if (!_allowWrite(id, petId, mimeType, bytes, 'add', docKind: kind)) return;
     await _uploadNow(id, petId, mimeType, bytes, kind, retry: false);
+    assert(
+      error != null ||
+          listedIds.contains(id) ||
+          _deleting.contains(id.value),
+      'post: added',
+    );
   }
 
   Future<void> replace({
@@ -228,11 +249,14 @@ class HouseholdWebFileClient {
     required MimeType mimeType,
     required List<int> bytes,
   }) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    assert(oldId.value.isNotEmpty, 'pre: oldId');
     if (!_allowWrite(id, petId, mimeType, bytes, 'replace')) return;
     await _uploadNow(id, petId, mimeType, bytes, LocalDocKind.petDocument);
     if (error != null) return;
     await api.delete(oldId);
     _forget(oldId);
+    assert(!listedIds.contains(oldId), 'post: replaced');
   }
 
   Future<void> delete(DocumentId id) async {
@@ -389,7 +413,7 @@ class HouseholdWebFileClient {
             petId,
             mimeType: mimeType,
             kind: kind,
-            sizeBytes: bytes.length,
+            sizeBytes: StorageBytes(bytes.length),
           );
           error = null;
           _retry = null;
@@ -421,7 +445,7 @@ class HouseholdWebFileClient {
       petId,
       mimeType: prepared.mimeType,
       kind: kind,
-      sizeBytes: prepared.bytes.length,
+      sizeBytes: StorageBytes(prepared.bytes.length),
     );
     error = null;
     _retry = null;
@@ -451,7 +475,7 @@ class HouseholdWebFileClient {
         petId,
         mimeType: MimeType.jpeg,
         kind: kind,
-        sizeBytes: bytes.length,
+        sizeBytes: StorageBytes(bytes.length),
       );
       error = null;
       _retry = null;
@@ -467,7 +491,7 @@ class HouseholdWebFileClient {
             petId,
             mimeType: MimeType.jpeg,
             kind: kind,
-            sizeBytes: bytes.length,
+            sizeBytes: StorageBytes(bytes.length),
           );
           error = null;
           _retry = null;
@@ -508,7 +532,13 @@ class HouseholdWebFileClient {
   void _dropUnlistedFromStore() {
     final store = documentStore;
     if (store == null) return;
-    final listed = {for (final row in _listed) row.id.value};
+    final listed = <String>{};
+    var listedN = 0;
+    for (final row in _listed) {
+      if (listedN >= _maxListed) break;
+      listedN++;
+      listed.add(row.id.value);
+    }
     final docs = store.allLocalDocuments();
     const max = 100000;
     var n = 0;
