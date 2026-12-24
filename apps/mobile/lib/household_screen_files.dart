@@ -105,6 +105,8 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
   @override
   Future<String?> deleteDocument(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
+    final blocked = await _confirmWrite();
+    if (blocked != null) return blocked;
     await client.delete(id);
     if (client.warning != null) return client.warning;
     assert(client.localBytes(id) == null, 'post: local copy gone');

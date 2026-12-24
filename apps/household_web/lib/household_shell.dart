@@ -31,6 +31,7 @@ class HouseholdShell extends StatefulWidget {
     this.files,
     this.petArchived,
     this.afterDelete,
+    this.beforeWrite,
   });
 
   final CimientosFlowController cimientos;
@@ -46,6 +47,7 @@ class HouseholdShell extends StatefulWidget {
   final HouseholdWebFileClient? files;
   final Future<bool> Function(PetId petId)? petArchived;
   final Future<void> Function(DocumentId id)? afterDelete;
+  final Future<void> Function()? beforeWrite;
 
   static const moduleIds = <String>[
     'cimientos',
@@ -122,6 +124,7 @@ class _HouseholdShellState extends State<HouseholdShell> {
           files: widget.files,
           petArchived: widget.petArchived,
           afterDelete: widget.afterDelete,
+          beforeWrite: widget.beforeWrite,
         ),
       ),
     ];

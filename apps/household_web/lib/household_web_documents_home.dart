@@ -20,6 +20,7 @@ class HouseholdWebDocumentsHome extends StatefulWidget {
     this.download,
     this.petArchived,
     this.afterDelete,
+    this.beforeWrite,
   });
 
   final HouseholdWebZipExporter zip;
@@ -27,6 +28,7 @@ class HouseholdWebDocumentsHome extends StatefulWidget {
   final HouseholdZipDownload? download;
   final Future<bool> Function(PetId petId)? petArchived;
   final Future<void> Function(DocumentId id)? afterDelete;
+  final Future<void> Function()? beforeWrite;
 
   @override
   State<HouseholdWebDocumentsHome> createState() =>
@@ -95,6 +97,14 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
     final ok = await confirmHouseholdFileDelete(context);
     if (!ok) return;
     assert(id.value.isNotEmpty, 'pre: id');
+    try {
+      await widget.beforeWrite?.call();
+    } catch (_) {
+      setState(() {
+        status = 'Could not confirm household session; retry';
+      });
+      return;
+    }
     await _syncArchived(client, id);
     await client.delete(id);
     if (client.error == null) {

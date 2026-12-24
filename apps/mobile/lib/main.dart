@@ -105,7 +105,7 @@ Future<HouseholdId?> _resolveSessionHousehold(
       return session.householdId;
     }
   } catch (_) {}
-  return fromEnv.isEmpty ? null : HouseholdId(fromEnv);
+  return null;
 }
 
 Future<void> _pushSessionPets(SyncClient sync, HouseholdId? sessionHousehold) async {

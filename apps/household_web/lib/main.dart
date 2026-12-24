@@ -103,6 +103,7 @@ class _HouseholdWebAppState extends State<HouseholdWebApp> {
               files: _boot.webFiles,
               petArchived: (petId) async =>
                   (await _boot.repo.getPetProfile(petId))?.archived ?? false,
+              beforeWrite: _boot.pushSessionPets,
               afterDelete: (id) async {
                 await _boot.repo.deleteLocalDocumentMeta(id);
                 _boot.salud.labs.markAttachmentMissing(id);

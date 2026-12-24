@@ -4,7 +4,7 @@
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)  
 **Household file store:** private object/file store beside the API (ADR-0003). Postgres holds metadata and household keys, never file bytes.
 
-Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth); version **9** adds unique `users.email`; version **10** adds plan-catalog cache columns `maxFileSizeBytes`, `uploadPaceFiles`, and `uploadPaceWindowMinutes`; version **11** adds `lab_result_rows.attachmentMissing`.
+Maps physical tables to SPEC entities. Semantic notes from locked explores. Schema version **4** adds Salud completa columns/tables; version **5** adds Incidents; version **6** adds plan catalog `maxPets` + `featuresJson` (Admin feature paywall); version **7** adds CareTask / Expense / Service Hogar tables; version **8** adds `users.password_hash` + password-reset rows (D3 caregiver auth); version **9** adds unique `users.email`; version **10** adds plan-catalog cache columns `maxFileSizeBytes`, `uploadPaceFiles`, and `uploadPaceWindowMinutes`; version **11** adds `lab_result_rows.attachmentMissing`; version **12** adds `document_meta_delete_rows`.
 
 ## users
 | Column | Type | Notes |

@@ -73,6 +73,11 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
   @override
   Future<String?> deleteDocument(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
+    try {
+      await beforeWrite?.call();
+    } catch (_) {
+      return 'Could not confirm household session; retry';
+    }
     await _syncArchived(client.petOf(id));
     await client.delete(id);
     return client.error;
