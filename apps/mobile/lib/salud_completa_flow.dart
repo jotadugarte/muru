@@ -232,7 +232,7 @@ class SaludCompletaController {
       return;
     }
     final bytes = <int>[0x25, 0x50, 0x44, 0x46, ...List<int>.filled(16, 1)];
-    final id = DocumentId('health-${DateTime.now().microsecondsSinceEpoch}');
+    var id = DocumentId('health-${DateTime.now().microsecondsSinceEpoch}');
     final files = householdFiles;
     String? err;
     if (files != null) {
@@ -243,6 +243,7 @@ class SaludCompletaController {
         bytes: bytes,
         kind: LocalDocKind.health,
       );
+      id = files.lastAddedDocumentId ?? id;
       if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;

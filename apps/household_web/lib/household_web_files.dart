@@ -47,6 +47,7 @@ class HouseholdWebFileClient {
   String? error;
   bool get canRetry => _retry != null;
   bool get canRetryAdd => _retry?.kind == 'add';
+  DocumentId? get retryAddId => canRetryAdd ? _retry?.id : null;
   final List<_ListedFile> _listed = [];
   _Retryable? _retry;
   static const int _maxListed = 100000;

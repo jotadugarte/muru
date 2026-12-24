@@ -104,10 +104,9 @@ class FileObjectStore implements ObjectStorePort {
 
   Future<void> _deleteIfPresent(File file) async {
     if (!await file.exists()) return;
-    try {
-      await file.delete();
-    } on FileSystemException {
-      return;
+    await file.delete();
+    if (await file.exists()) {
+      throw FileSystemException('object delete failed', file.path);
     }
   }
 
@@ -714,12 +713,14 @@ class HouseholdFileHandlers {
     final meta = await _readMeta(session.householdId, documentKey);
     if (meta == null) {
       await _markDeleted(session.householdId, documentKey);
-      await objects.delete(
-        ObjectKey.forDocument(
-          householdId: session.householdId,
-          documentId: documentId,
-        ),
+      final missingKey = ObjectKey.forDocument(
+        householdId: session.householdId,
+        documentId: documentId,
       );
+      await objects.delete(missingKey);
+      if (await objects.get(missingKey) != null) {
+        return (status: 500, body: {'error': 'delete_failed'});
+      }
       return (status: 404, body: {'error': 'not_found'});
     }
     var petId = meta.petId.trim();
@@ -741,12 +742,14 @@ class HouseholdFileHandlers {
     if (await _putInFlight(session.householdId, documentKey)) {
       await _awaitInFlightStore(session.householdId, documentKey);
     }
-    await objects.delete(
-      ObjectKey.forDocument(
-        householdId: session.householdId,
-        documentId: documentId,
-      ),
+    final objectKey = ObjectKey.forDocument(
+      householdId: session.householdId,
+      documentId: documentId,
     );
+    await objects.delete(objectKey);
+    if (await objects.get(objectKey) != null) {
+      return (status: 500, body: {'error': 'delete_failed'});
+    }
     await _deleteMeta(session.householdId, documentKey);
     await _markDeleted(session.householdId, documentKey);
     return (status: 200, body: {'ok': true});

@@ -185,7 +185,7 @@ class IncidentsController {
       status = 'incident-readonly';
       return;
     }
-    final id = DocumentId('photo-${DateTime.now().microsecondsSinceEpoch}');
+    var id = DocumentId('photo-${DateTime.now().microsecondsSinceEpoch}');
     final bytes = <int>[0xFF, 0xD8, 0xFF, ...List<int>.filled(16, 1)];
     final files = householdFiles;
     String? err;
@@ -197,6 +197,7 @@ class IncidentsController {
         bytes: bytes,
         kind: LocalDocKind.petDocument,
       );
+      id = files.lastAddedDocumentId ?? id;
       if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;

@@ -59,6 +59,7 @@ class PrimerProductoController {
       medicalNotes: 'none',
       photo: existing?.photo ?? PhotoRef(''),
       archived: false,
+      preferredWeightUnit: existing?.preferredWeightUnit ?? WeightUnit.kg,
     );
     await repo.upsertPetProfile(pet, writtenAt: DateTime.now().toUtc());
     selectedPetId = pet.id;
@@ -161,7 +162,7 @@ class PrimerProductoController {
       status = 'archived';
       return;
     }
-    final id = DocumentId(
+    var id = DocumentId(
       'doc-$sizeBytes-${DateTime.now().microsecondsSinceEpoch}',
     );
     final bytes = List<int>.filled(sizeBytes < 4 ? 4 : sizeBytes, 1);
@@ -179,6 +180,7 @@ class PrimerProductoController {
         bytes: bytes,
         kind: LocalDocKind.petDocument,
       );
+      id = files.lastAddedDocumentId ?? id;
       if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
@@ -231,7 +233,7 @@ class PrimerProductoController {
   }
 
   Future<void> _storeProfilePhoto(PetProfile profile, PetId petId) async {
-    final id = DocumentId(
+    var id = DocumentId(
       'profile-${DateTime.now().microsecondsSinceEpoch}',
     );
     final bytes = <int>[0xFF, 0xD8, 0xFF, ...List<int>.filled(16, 1)];
@@ -245,6 +247,7 @@ class PrimerProductoController {
         bytes: bytes,
         kind: LocalDocKind.profilePhoto,
       );
+      id = files.lastAddedDocumentId ?? id;
       if (err != null && !householdFileWritePending(err)) {
         status = err;
         return;
@@ -280,8 +283,9 @@ class PrimerProductoController {
         treatsToysFood: profile.treatsToysFood,
         careInstructions: profile.careInstructions,
         medicalNotes: profile.medicalNotes,
-        photo: PhotoRef('/photos/${id.value}.jpg'),
+        photo: PhotoRef(''),
         archived: profile.archived,
+        preferredWeightUnit: profile.preferredWeightUnit,
       ),
       writtenAt: DateTime.now().toUtc(),
     );

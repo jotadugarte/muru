@@ -13,6 +13,10 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
   final HouseholdWebFileClient client;
   final Future<void> Function()? beforeWrite;
   final Future<bool> Function(PetId petId)? petArchived;
+  DocumentId? _lastAddedDocumentId;
+
+  @override
+  DocumentId? get lastAddedDocumentId => _lastAddedDocumentId;
 
   Future<void> _syncArchived(PetId? petId) async {
     final lookup = petArchived;
@@ -34,8 +38,10 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
       return 'Could not confirm household session; retry';
     }
     await _syncArchived(petId);
-    if (client.canRetryAdd) {
+    final retryId = client.canRetryAdd ? client.retryAddId : null;
+    if (retryId != null) {
       await client.retry();
+      _lastAddedDocumentId = retryId;
       return client.error;
     }
     await client.add(
@@ -45,6 +51,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
       bytes: bytes,
       kind: kind,
     );
+    _lastAddedDocumentId = id;
     return client.error;
   }
 

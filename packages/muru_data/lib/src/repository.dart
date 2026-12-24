@@ -815,6 +815,14 @@ class CimientosRepository {
     await _markLabAttachmentsMissing(id);
   }
 
+  Future<bool> _documentTombstoned(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    final row = await (db.select(db.documentMetaDeleteRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    return row != null;
+  }
+
   Future<void> _markLabAttachmentsMissing(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
     await (db.update(db.labResultRows)
@@ -1682,6 +1690,14 @@ class CimientosRepository {
         ),
       );
     }
+    final attachmentRaw = payload['attachmentId'];
+    var attachmentId =
+        attachmentRaw == null ? null : DocumentId(attachmentRaw as String);
+    var missing = payload['attachmentMissing'] == true;
+    if (attachmentId != null && await _documentTombstoned(attachmentId)) {
+      attachmentId = null;
+      missing = true;
+    }
     await saveLabResult(
       LabResult(
         id: LabResultId(entityId),
@@ -1690,10 +1706,8 @@ class CimientosRepository {
         recordedAt: DateTime.parse(payload['recordedAt']! as String),
         clinic: payload['clinic'] as String?,
         analytes: analytes,
-        attachmentId: payload['attachmentId'] == null
-            ? null
-            : DocumentId(payload['attachmentId']! as String),
-        attachmentMissing: payload['attachmentMissing'] == true,
+        attachmentId: attachmentId,
+        attachmentMissing: missing,
       ),
       writtenAt: writtenAt,
     );

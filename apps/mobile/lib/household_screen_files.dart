@@ -28,12 +28,18 @@ abstract class HouseholdScreenFiles {
   Future<void> refreshListed();
 
   List<DocumentId> takeFinishedDeletes();
+
+  DocumentId? get lastAddedDocumentId;
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
   MobileHouseholdScreenFiles(this.client, {this.beforeWrite});
   final HouseholdFileMobileClient client;
   final Future<void> Function()? beforeWrite;
+  DocumentId? _lastAddedDocumentId;
+
+  @override
+  DocumentId? get lastAddedDocumentId => _lastAddedDocumentId;
 
   @override
   Future<String?> addDocument({
@@ -55,6 +61,7 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
       bytes: bytes,
       kind: kind,
     );
+    _lastAddedDocumentId = id;
     return client.warning;
   }
 
