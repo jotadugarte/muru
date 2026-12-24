@@ -43,6 +43,8 @@
 * 🚫 **Independent sync types for embedded child rows:** When a parent entity owns LWW and an invariant over children (e.g. shares that must sum to a principal), embed children in the parent wire payload. Do not register a separate pullable/pushable child type that can orphan or rewrite children after a rejected parent LWW.
 * 🚫 **Secrets in API bodies or on-screen UI:** Single-use reset or invite secrets must not appear in API response bodies or on-screen UI except on the delivery channel meant to carry them.
 * 🚫 **Allowing household-scoped work without proven membership:** Household-scoped API and sync handlers must deny when the session cannot prove the row belongs to that household; a missing household identifier is a deny, not an allow.
+* 🚫 **Applying a response that started before a later confirmed change:** A response that began before a later confirmed change must not write back the earlier state. Apply the later confirmed change and ignore the older response.
+* 🚫 **Retrying a permanent server rejection as a pending write:** A permanent rejection from the server is not a retryable pending write. Keep the local state and show the rejection. Retry only transient failures.
 
 ## 4. Environment & Infrastructure
 * **Deployment Target:** iOS/Android app stores for mobile; API on PaaS/container + managed PostgreSQL (vendor brand deferred C-D3); household caregiver web as generic HTTPS static/PaaS (vendor brand deferred D3-7=A; see `docs/ops/household-web-deploy.md`)
