@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 
 void main() {
   test(
-    '[REQ-ARCH-001] production missing MURU_PG_HOST does not use localhost',
+    '[REQ-ARCH-002] production missing MURU_PG_HOST does not use localhost',
     () {
       expect(
         () => postgresHostFromEnv(const {}, isProduction: true),
@@ -21,7 +21,7 @@ void main() {
   );
 
   test(
-    '[REQ-ARCH-001] production blank MURU_PG_HOST does not use localhost',
+    '[REQ-ARCH-002] production blank MURU_PG_HOST does not use localhost',
     () {
       expect(
         () => postgresHostFromEnv(
@@ -33,7 +33,7 @@ void main() {
     },
   );
 
-  test('[REQ-ARCH-001] production uses the explicit MURU_PG_HOST', () {
+  test('[REQ-ARCH-002] production uses the explicit MURU_PG_HOST', () {
     expect(
       postgresHostFromEnv(
         const {'MURU_PG_HOST': 'db.internal'},
@@ -44,7 +44,7 @@ void main() {
   });
 
   test(
-    '[REQ-ARCH-001] local or test may default missing host to localhost',
+    '[REQ-ARCH-002] local or test may default missing host to localhost',
     () {
       expect(
         postgresHostFromEnv(const {}, isProduction: false),
@@ -53,7 +53,7 @@ void main() {
     },
   );
 
-  test('[REQ-ARCH-001] local or test still uses an explicit host', () {
+  test('[REQ-ARCH-002] local or test still uses an explicit host', () {
     expect(
       postgresHostFromEnv(
         const {'MURU_PG_HOST': '127.0.0.1'},
@@ -63,7 +63,7 @@ void main() {
     );
   });
 
-  test('[REQ-ARCH-001] unset MURU_ENV is treated as production', () {
+  test('[REQ-ARCH-002] unset MURU_ENV is treated as production', () {
     expect(isProductionPgEnv(const {}), isTrue);
     expect(isProductionPgEnv(const {'MURU_ENV': 'production'}), isTrue);
     expect(isProductionPgEnv(const {'MURU_ENV': 'local'}), isFalse);
@@ -71,7 +71,7 @@ void main() {
   });
 
   test(
-    '[REQ-ARCH-001] production connect from env fails when host is missing',
+    '[REQ-ARCH-002] production connect from env fails when host is missing',
     () {
       expect(
         () => connectSyncStoreFromEnv(environment: const {}),
@@ -81,7 +81,7 @@ void main() {
   );
 
   test(
-    '[REQ-ARCH-001] local connect from env still reaches muru_test',
+    '[REQ-ARCH-002] local connect from env still reaches muru_test',
     () async {
       final store = await connectSyncStoreFromEnv(
         environment: const {
@@ -297,7 +297,7 @@ void main() {
   );
 
   test(
-    '[REQ-ARCH-001] API product sources do not silently default host',
+    '[REQ-ARCH-002] API product sources do not silently default host',
     () {
       final roots = <Directory>[
         Directory('lib'),
