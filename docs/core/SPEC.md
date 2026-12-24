@@ -43,6 +43,7 @@
 
 ### Architecture
 - **REQ-ARCH-001:** Stack and kill list match ADR-0001 (Flutter/Dart, Drift, Dart Frog, PostgreSQL, no JS product runtime).
+- **REQ-ARCH-002:** Production API startup does not start if Postgres host, database name, user, or password is missing or blank. Practice values apply only when `MURU_ENV` is `local` or `test`. An unset `MURU_ENV` is production. Port may default to 5432.
 
 ### Household
 - **REQ-HOG-001:** A Household has at least one owner Participante; plan limits come from PlanCatalog, not hard-coded client constants.

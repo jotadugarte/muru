@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- Production API startup requires `MURU_PG_HOST`, `MURU_PG_DB`, `MURU_PG_USER`, and `MURU_PG_PASSWORD`. A missing or blank value fails instead of silently using localhost or practice credentials. Local and test may still default those values only when `MURU_ENV` is `local` or `test`. Port may still default to 5432. Server table rules also name `household_file_meta_store.dart`.
+
 ### Added
 - **Object storage for documents** (Pending #9 / MUR-22): private household file store beside the API (ADR-0003); PDF/JPG/PNG/HEIC upload with HEIC stored as JPG; per-plan max file size and upload pace; household encryption; authenticated upload, download, list, and delete; phone local cache and offline queue; household web downloads on open with no durable browser copy; readable ZIP export; admin edits file-size and pace only (REQ-DOC-001…009, REQ-WEB-001, REQ-SAL-005).
 - **D3 household caregiver Web UI** (Pending #8): Flutter Web `apps/household_web` with shell menu to Done caregiver modules; caregiver email+password signup/login/reset on app and web (REQ-AUTH-002/003, ADR-0002); AdminUser stays separate; invite magic links open household web; Drift schema v8–v9 (`password_hash`, reset rows, unique email); same LWW sync API with household-scoped deny-by-default; browser-local document bytes (FC-2=B); web calendar CRUD without Google/Apple OAuth; BM-073…078.
