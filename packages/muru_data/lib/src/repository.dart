@@ -2425,7 +2425,8 @@ String _persistDocumentPath(String path) {
   if (path.startsWith('/cache/') ||
       path.startsWith('/listed/') ||
       path.startsWith('/zip/') ||
-      path.startsWith('/photos/')) {
+      path.startsWith('/photos/') ||
+      path.startsWith('/docs/')) {
     return '';
   }
   return path;

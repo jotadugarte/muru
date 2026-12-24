@@ -874,5 +874,6 @@ bool _deviceLocalDocPath(String path) {
   return path.startsWith('/cache/') ||
       path.startsWith('/listed/') ||
       path.startsWith('/zip/') ||
-      path.startsWith('/photos/');
+      path.startsWith('/photos/') ||
+      path.startsWith('/docs/');
 }

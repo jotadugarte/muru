@@ -23,12 +23,13 @@ class DocumentBackupExportController {
     required this.bytesForPath,
     required this.actor,
     required this.householdParticipants,
-    this.petIds = const [],
+    List<PetId> petIds = const [],
     this.osBackup = const OsBackupGuidance(includeDocumentsInOsBackup: true),
     this.householdZip,
     this.householdFiles,
     this.repo,
-  }) : assert(householdParticipants.length <= 500, 'pre: bounded members');
+  })  : petIds = List<PetId>.of(petIds),
+        assert(householdParticipants.length <= 500, 'pre: bounded members');
 
   final LocalDocumentStore documentStore;
   final DocumentZipShare share;
@@ -47,6 +48,36 @@ class DocumentBackupExportController {
   String? status;
   String? warn;
   ExportPackage? lastPackage;
+
+  /// REQ-DOC-003 — per-pet ZIP uses saved household pets when production starts empty.
+  Future<void> loadExportPets() async {
+    final stored = repo;
+    if (stored == null) return;
+    final loaded = <PetId>[];
+    final households = [
+      HouseholdId('h-pp'),
+      HouseholdId('h-sc'),
+      HouseholdId('h-inc'),
+    ];
+    const maxHouseholds = 8;
+    var hi = 0;
+    for (final householdId in households) {
+      if (hi >= maxHouseholds) break;
+      hi++;
+      final pets = await stored.petsFor(householdId);
+      const maxPets = 100;
+      var pi = 0;
+      for (final pet in pets) {
+        if (pi >= maxPets) break;
+        pi++;
+        loaded.add(pet.id);
+      }
+    }
+    if (loaded.isEmpty) return;
+    petIds
+      ..clear()
+      ..addAll(loaded);
+  }
 
   bool get canExport {
     const max = 500;
@@ -190,6 +221,7 @@ class _DocumentsBackupHomeState extends State<DocumentsBackupHome> {
 
   Future<void> _refreshListed() async {
     await widget.controller.householdZip?.files.flushPending();
+    await widget.controller.loadExportPets();
     final files = widget.controller.householdFiles;
     await files?.refreshListed();
     final repo = widget.controller.repo;

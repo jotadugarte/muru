@@ -41,9 +41,7 @@ Future<HouseholdFileHandlers> householdFileHandlers(
 Future<Response> onRequest(RequestContext context) async {
   final auth = context.read<HouseholdAuthMemory>();
   final handlers = await householdFileHandlers(auth);
-  final header = context.request.headers['authorization'] ?? '';
-  final token =
-      header.startsWith('Bearer ') ? header.substring('Bearer '.length) : null;
+  final token = _bearerToken(context.request.headers['authorization'] ?? '');
   if (context.request.method == HttpMethod.get) {
     final listed = await handlers.list(bearerToken: token);
     return Response.json(statusCode: listed.status, body: listed.body);
@@ -60,12 +58,31 @@ Future<Response> onRequest(RequestContext context) async {
       body: {'error': 'unauthorized'},
     );
   }
+  return _uploadHouseholdFile(context, handlers, token);
+}
+
+String? _bearerToken(String header) {
+  if (!header.startsWith('Bearer ')) return null;
+  return header.substring('Bearer '.length);
+}
+
+Future<Response> _uploadHouseholdFile(
+  RequestContext context,
+  HouseholdFileHandlers handlers,
+  String? token,
+) async {
   final parsed = parseHouseholdFileUploadBody(await context.request.body());
   if (parsed.status != 200) {
     return Response.json(statusCode: parsed.status, body: parsed.body);
   }
-  final body = parsed.body;
-  final bytes = body['bytes'] as List<int>? ?? const <int>[];
+  return _uploadParsed(handlers, token, parsed.body);
+}
+
+Future<Response> _uploadParsed(
+  HouseholdFileHandlers handlers,
+  String? token,
+  Map<String, Object?> body,
+) async {
   final documentRaw = '${body['documentId'] ?? ''}';
   final petRaw = '${body['petId'] ?? ''}';
   if (documentRaw.trim().isEmpty || petRaw.trim().isEmpty) {
@@ -74,25 +91,30 @@ Future<Response> onRequest(RequestContext context) async {
       body: {'error': 'invalid_id'},
     );
   }
-  late final MimeType mimeType;
-  try {
-    mimeType = MimeType.fromWire('${body['mimeType'] ?? ''}');
-  } on UnsupportedDocumentTypeException {
+  final mime = _parsedMime(body);
+  if (mime == null) {
     return Response.json(
       statusCode: HttpStatus.unsupportedMediaType,
       body: {'error': 'unsupported_type'},
     );
   }
-  final kind = householdFileKind('${body['kind'] ?? 'petDocument'}');
   final result = await handlers.upload(
     bearerToken: token,
     documentId: DocumentId(documentRaw),
     petId: PetId(petRaw),
-    mimeType: mimeType,
-    bytes: bytes,
+    mimeType: mime,
+    bytes: body['bytes'] as List<int>? ?? const <int>[],
     archived: body['archived'] == true,
-    kind: kind,
+    kind: householdFileKind('${body['kind'] ?? 'petDocument'}'),
     retry: body['retry'] == true,
   );
   return Response.json(statusCode: result.status, body: result.body);
+}
+
+MimeType? _parsedMime(Map<String, Object?> body) {
+  try {
+    return MimeType.fromWire('${body['mimeType'] ?? ''}');
+  } on UnsupportedDocumentTypeException {
+    return null;
+  }
 }
