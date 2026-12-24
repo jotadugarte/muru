@@ -151,7 +151,8 @@ These additions sit after the unchanged agentic:guild block. They do not replace
 ### Flutter UI, l10n, and accessibility
 
 - The same user-facing capability ships on mobile, household web, and admin when the product surface exists. No web-only or app-only split.
-- User-visible strings come from ARB via `AppLocalizations` on `apps/mobile` (household web reuses that catalog). `apps/admin` must not grow a second hardcoded-English UI. Add every new key to `app_en.arb` and `app_es.arb`. Interpolate; do not concatenate.
+- The whole product is bilingual in Spanish and English: caregiver phone (`apps/mobile`), household web (`apps/household_web`), and admin (`apps/admin`). Keep catalogs open to more languages later.
+- User-visible strings come from ARB via `AppLocalizations`. Do not hardcode user-visible copy in one language on phone, household web, or admin. Add every new key to every shipped locale file (`app_en.arb` and `app_es.arb` today, plus any later locale files). Interpolate; do not concatenate.
 - Domain objects never embed Spanish or English display copy.
 - Locked plan copy is pasted verbatim and pinned in a l10n test. After a key rename, grep old and new names. Inserting a key must not drop sibling keys.
 - Never build an ARB key from raw user or document text.
