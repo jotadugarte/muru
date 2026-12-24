@@ -81,6 +81,19 @@ class LabResultBook {
 
   LabResult? get(LabResultId id) => _labs[id.value];
 
+  List<LabResult> get all {
+    final out = <LabResult>[];
+    const max = 5000;
+    var n = 0;
+    for (final lab in _labs.values) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(lab);
+    }
+    return out;
+  }
+
   /// OS-FC-8=A — keep lab row; mark missing attachment.
   void markAttachmentMissing(DocumentId documentId) {
     assert(documentId.value.isNotEmpty, 'pre: document id');

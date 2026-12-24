@@ -1,4 +1,4 @@
-# Schema Reference — Cimientos through D3 household web (on-device Drift)
+# Schema Reference — Cimientos through object storage (on-device Drift)
 
 **Source schema:** `packages/muru_data/lib/src/tables.dart`  
 **Server sync store:** `apps/api` table `sync_rows` / `sync_meta` (PostgreSQL; see DATA_FLOW_MAP)  

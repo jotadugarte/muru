@@ -475,7 +475,7 @@ class HouseholdWebFileClient {
         petId,
         mimeType: MimeType.jpeg,
         kind: kind,
-        sizeBytes: StorageBytes(bytes.length),
+        sizeBytes: await _storedJpegSize(id, bytes),
       );
       error = null;
       _retry = null;
@@ -491,7 +491,7 @@ class HouseholdWebFileClient {
             petId,
             mimeType: MimeType.jpeg,
             kind: kind,
-            sizeBytes: StorageBytes(bytes.length),
+            sizeBytes: await _storedJpegSize(id, bytes),
           );
           error = null;
           _retry = null;
@@ -519,6 +519,30 @@ class HouseholdWebFileClient {
       bytes: bytes,
       docKind: kind,
     );
+  }
+
+  /// Stored HEIC is JPEG; list size is the stored file. REQ-DOC-006
+  Future<StorageBytes> _storedJpegSize(
+    DocumentId id,
+    List<int> fallback,
+  ) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    try {
+      final rows = await api.list();
+      const max = 100000;
+      var n = 0;
+      for (final row in rows) {
+        if (n >= max) break;
+        assert(n < max, 'pre: bounded');
+        n++;
+        if (row.id == id && row.sizeBytes.value > 0) {
+          return row.sizeBytes;
+        }
+      }
+    } catch (_) {}
+    final size = StorageBytes(fallback.isEmpty ? 1 : fallback.length);
+    assert(size.value > 0, 'post: size');
+    return size;
   }
 
   String _oversizeNotice(StorageBytes cap) {

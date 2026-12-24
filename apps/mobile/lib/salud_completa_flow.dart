@@ -322,6 +322,24 @@ class SaludCompletaController {
     if (petId == null) return const [];
     return documentStore.healthVaultFor(petId);
   }
+
+  /// After a list refresh, a lab PDF deleted on another device is missing. REQ-SAL-005
+  void markLabsMissingWhenFileGone() {
+    final files = householdFiles;
+    if (files == null) return;
+    const max = 5000;
+    var n = 0;
+    for (final lab in labs.all) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      final id = lab.attachmentId;
+      if (id == null) continue;
+      if (files.hasLocalCopy(id)) continue;
+      labs.markAttachmentMissing(id);
+    }
+    assert(n <= max, 'post: labs scanned');
+  }
 }
 
 /// Custom line chart — no third-party chart package (FC-S5=A).
@@ -476,6 +494,7 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
         await widget.controller.repo.deleteLocalDocumentMeta(id);
         widget.controller.labs.markAttachmentMissing(id);
       }
+      widget.controller.markLabsMissingWhenFileGone();
     }
     if (!mounted) return;
     setState(() {});

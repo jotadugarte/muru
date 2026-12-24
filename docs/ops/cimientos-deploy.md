@@ -7,6 +7,6 @@ Concrete vendor brands are deferred (C-D3). Required pieces:
 1. Container image running `dart_frog` / compiled API on an HTTP port.
 2. Managed Postgres with SSL as required by the provider; app uses `POSTGRES_*` env vars.
 3. Secrets for email + SMS/WhatsApp delivery providers (C-D2 deferred) injected at runtime.
-4. No object storage required for Cimientos (FC-2=B).
+4. Private household file store beside the API (ADR-0003 / REQ-DOC-005 / REQ-DOC-008). Set `MURU_OBJECT_STORE_DIR` to a writable directory. The first household file request fails if that variable is empty. Install `heif-convert` (`libheif-examples`) and, for HEVC HEIC, `libheif-plugin-libde265`. Back up Postgres, including `household_file_keys`, and back up the object-store directory. If the household key backup is lost, stored files cannot be opened.
 
 5. API Postgres connections default to **SSL required** (`SslMode.require`); local tests may pass `SslMode.disable`.

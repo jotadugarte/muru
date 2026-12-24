@@ -140,11 +140,10 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     try {
       await beforeWrite?.call();
       return null;
-    } catch (error) {
-      if ('$error'.contains('session lookup failed')) {
-        return 'Could not confirm household session; retry';
-      }
-      return null;
+    } catch (_) {
+      // Phone add/delete may stay local while offline. REQ-DOC-005
+      if (!client.online) return null;
+      return 'Could not confirm household session; retry';
     }
   }
 }
