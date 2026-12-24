@@ -77,6 +77,7 @@ class HouseholdWebBootstrap {
     screenFiles = WebHouseholdScreenFiles(
       webFiles,
       beforeWrite: pushSessionPets,
+      applyCatalogCap: applyCatalogCap,
       petArchived: (petId) async =>
           (await repo.getPetProfile(petId))?.archived ?? false,
     );
@@ -131,7 +132,11 @@ class HouseholdWebBootstrap {
     history = HistoryController(feed: HouseholdHistoryFeed());
     expenses = ExpensesController(repo: repo, actor: actor);
     services = ServicesController(repo: repo, actor: actor);
-    softGate = FeatureSoftGateController(repo: repo, sync: sync);
+    softGate = FeatureSoftGateController(
+      repo: repo,
+      sync: sync,
+      afterCatalogSync: applyCatalogCap,
+    );
   }
 
   /// After auth: ensure household for the session user, bind IDs + bearer. REQ-AUTH-001
@@ -158,16 +163,21 @@ class HouseholdWebBootstrap {
     return rebound;
   }
 
-  /// Catalog file cap for browser store and upload. REQ-DOC-007
-  Future<void> applyCatalogLimits() async {
+  /// Catalog file cap for browser store and upload. REQ-DOC-007 / REQ-PLAN-004
+  Future<void> applyCatalogCap() async {
     final bytes = await repo.localDocumentByteLimit();
     docs.applyLimit(StorageBytes(bytes));
     webFiles.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
+    assert(docs.limit.value == bytes, 'post: catalog limit');
+  }
+
+  /// Catalog file cap for browser store and upload. REQ-DOC-007
+  Future<void> applyCatalogLimits() async {
+    await applyCatalogCap();
     try {
       await pushSessionPets();
     } catch (_) {}
     await webFiles.refreshListed();
-    assert(docs.limit.value == bytes, 'post: catalog limit');
   }
 
   Future<void> pushSessionPets() async {

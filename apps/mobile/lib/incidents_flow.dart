@@ -109,21 +109,40 @@ class IncidentsController {
       status = 'need-pet';
       return;
     }
+    if (!await _incidentWritable(petId)) return;
+    if (!_otherNoteReady()) return;
+    final stored = _storeIncidentDraft(petId, kindLabelForBridge);
+    await _persistQuickIncident(petId, stored);
+  }
+
+  Future<bool> _incidentWritable(PetId petId) async {
     try {
       _gate.assertWritable(petId: petId, actor: actor);
+      return true;
     } on ArchivedPetSaludWriteException {
       status = 'incident-readonly';
-      return;
+      return false;
     }
+  }
+
+  bool _otherNoteReady() {
+    if (selectedKind != IncidentKindCode.other) return true;
     final trimmed = otherNote?.trim();
-    if (selectedKind == IncidentKindCode.other &&
-        (trimmed == null || trimmed.isEmpty)) {
+    if (trimmed == null || trimmed.isEmpty) {
       status = 'need-other-note';
-      return;
+      return false;
     }
-    final note = (trimmed == null || trimmed.isEmpty)
-        ? null
-        : IncidentNote(trimmed);
+    return true;
+  }
+
+  IncidentNote? _incidentNote() {
+    final trimmed = otherNote?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return IncidentNote(trimmed);
+  }
+
+  Incident _storeIncidentDraft(PetId petId, String? kindLabelForBridge) {
+    final note = _incidentNote();
     final draft = Incident(
       id: IncidentId('inc-${DateTime.now().microsecondsSinceEpoch}'),
       petId: petId,
@@ -137,27 +156,36 @@ class IncidentsController {
       photoDocumentId: advancedOpen ? photoDocumentId : null,
     );
     final bridgeBody = note?.value ?? kindLabelForBridge ?? draft.kind.wire;
-    final stored = book.addWithOptionalSaludBridge(
+    return book.addWithOptionalSaludBridge(
       incident: draft,
       alsoSaveToSalud: alsoSaveToSalud,
       bridgeBody: bridgeBody,
     );
+  }
+
+  Future<void> _persistQuickIncident(PetId petId, Incident stored) async {
     if (alsoSaveToSalud && stored.clinicalNoteId != null) {
       await repo.saveClinicalNote(book.notes.get(stored.clinicalNoteId!)!);
     }
-    if (stored.photoDocumentId != null) {
-      final doc = LocalDocument(
-        id: stored.photoDocumentId!,
-        petId: petId,
-        mimeType: MimeType.jpeg,
-        path: FilePath('/cache/${stored.photoDocumentId!.value}'),
-        size: StorageBytes(photoSizeBytes < 1 ? 1 : photoSizeBytes),
-        kind: LocalDocKind.petDocument,
-      );
-      await repo.saveLocalDocumentMeta(doc);
-    }
+    await _persistIncidentPhoto(petId, stored);
     await repo.saveIncident(stored);
     status = alsoSaveToSalud ? 'incident-saved-with-salud' : 'incident-saved';
+  }
+
+  Future<void> _persistIncidentPhoto(PetId petId, Incident stored) async {
+    final photoId = stored.photoDocumentId;
+    if (photoId == null) return;
+    final size = photoSizeBytes < 1 ? 1 : photoSizeBytes;
+    await repo.saveLocalDocumentMeta(
+      LocalDocument(
+        id: photoId,
+        petId: petId,
+        mimeType: MimeType.jpeg,
+        path: FilePath('/cache/${photoId.value}'),
+        size: StorageBytes(size),
+        kind: LocalDocKind.petDocument,
+      ),
+    );
   }
 
   void toggleAdvanced() {

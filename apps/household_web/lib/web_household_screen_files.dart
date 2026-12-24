@@ -8,10 +8,12 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
   WebHouseholdScreenFiles(
     this.client, {
     this.beforeWrite,
+    this.applyCatalogCap,
     this.petArchived,
   });
   final HouseholdWebFileClient client;
   final Future<void> Function()? beforeWrite;
+  final Future<void> Function()? applyCatalogCap;
   final Future<bool> Function(PetId petId)? petArchived;
   DocumentId? _lastAddedDocumentId;
 
@@ -38,6 +40,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
       return 'Could not confirm household session; retry';
     }
     await _syncArchived(petId);
+    await applyCatalogCap?.call();
     final retryId = client.canRetryAdd ? client.retryAddId : null;
     if (retryId != null) {
       await client.retry();
@@ -78,4 +81,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
 
   @override
   List<DocumentId> takeFinishedDeletes() => const [];
+
+  @override
+  bool isUploadPending(DocumentId id) => false;
 }

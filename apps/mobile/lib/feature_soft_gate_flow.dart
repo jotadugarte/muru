@@ -10,16 +10,19 @@ class FeatureSoftGateController {
     required this.repo,
     required this.sync,
     this.householdTier = PlanTier.free,
+    this.afterCatalogSync,
   });
 
   final CimientosRepository repo;
   final SyncClient sync;
   PlanTier householdTier;
+  final Future<void> Function()? afterCatalogSync;
   String status = 'idle';
   final SoftGatedFeatureStore retained = SoftGatedFeatureStore();
 
   Future<void> refreshCatalog() async {
     await sync.syncPlanCatalog();
+    await afterCatalogSync?.call();
     status = 'catalog-refreshed';
   }
 

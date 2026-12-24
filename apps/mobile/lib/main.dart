@@ -50,9 +50,16 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
     apiBase: apiBase,
     sessionHousehold: sessionHousehold,
   );
+  Future<void> applyCatalogLimits() async {
+    final bytes = await repo.localDocumentByteLimit();
+    documentStore.applyLimit(StorageBytes(bytes));
+    fileClient.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
+  }
+  await applyCatalogLimits();
   final householdFiles = MobileHouseholdScreenFiles(
     fileClient,
     beforeWrite: () => _pushSessionPets(sync, sessionHousehold),
+    applyCatalogCap: applyCatalogLimits,
   );
   final primer = PrimerProductoController(
     repo: repo,

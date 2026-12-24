@@ -25,6 +25,8 @@ class PrimerProductoController {
   DocumentId? lastDocId;
   PetId? selectedPetId;
   CalendarEvent? lastPushedEvent;
+  DocumentId? _pendingReplacePrevious;
+  DocumentId? _pendingReplaceNext;
 
   Future<void> ensureHousehold() async {
     final existing = await repo.getHousehold(HouseholdId('h-pp'));
@@ -227,9 +229,29 @@ class PrimerProductoController {
     }
     final previous = _previousProfilePhotoId(petId);
     await _storeProfilePhoto(profile, petId);
-    if (previous == null) return;
-    if (status != 'photo-saved') return;
+    await _replacePreviousPhoto(previous);
+  }
+
+  Future<void> completePendingPhotoReplace() async {
+    final previous = _pendingReplacePrevious;
+    final next = _pendingReplaceNext;
+    if (previous == null || next == null) return;
+    final files = householdFiles;
+    if (files != null && files.isUploadPending(next)) return;
     await _deleteReplacedProfilePhoto(previous);
+    _pendingReplacePrevious = null;
+    _pendingReplaceNext = null;
+  }
+
+  Future<void> _replacePreviousPhoto(DocumentId? previous) async {
+    if (previous == null) return;
+    if (status == 'photo-saved') {
+      await _deleteReplacedProfilePhoto(previous);
+      return;
+    }
+    if (!householdFileWritePending(status)) return;
+    _pendingReplacePrevious = previous;
+    _pendingReplaceNext = lastDocId;
   }
 
   Future<void> _storeProfilePhoto(PetProfile profile, PetId petId) async {
@@ -472,6 +494,7 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
       }
     }
     await widget.controller.restoreListedDocumentMeta();
+    await widget.controller.completePendingPhotoReplace();
     if (!mounted) return;
     setState(() {});
   }

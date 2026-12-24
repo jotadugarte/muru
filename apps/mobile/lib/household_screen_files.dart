@@ -30,12 +30,19 @@ abstract class HouseholdScreenFiles {
   List<DocumentId> takeFinishedDeletes();
 
   DocumentId? get lastAddedDocumentId;
+
+  bool isUploadPending(DocumentId id);
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
-  MobileHouseholdScreenFiles(this.client, {this.beforeWrite});
+  MobileHouseholdScreenFiles(
+    this.client, {
+    this.beforeWrite,
+    this.applyCatalogCap,
+  });
   final HouseholdFileMobileClient client;
   final Future<void> Function()? beforeWrite;
+  final Future<void> Function()? applyCatalogCap;
   DocumentId? _lastAddedDocumentId;
 
   @override
@@ -49,11 +56,9 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     required List<int> bytes,
     required LocalDocKind kind,
   }) async {
-    try {
-      await beforeWrite?.call();
-    } catch (_) {
-      return 'Could not confirm household session; retry';
-    }
+    final blocked = await _confirmWrite();
+    if (blocked != null) return blocked;
+    await applyCatalogCap?.call();
     await client.add(
       id: id,
       petId: petId,
@@ -103,10 +108,32 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
   }
 
   @override
-  Future<void> refreshListed() => client.refreshListed();
+  Future<void> refreshListed() async {
+    try {
+      await beforeWrite?.call();
+    } catch (_) {}
+    await applyCatalogCap?.call();
+    await client.refreshListed();
+  }
 
   @override
   List<DocumentId> takeFinishedDeletes() => client.takeFinishedDeletes();
+
+  @override
+  bool isUploadPending(DocumentId id) =>
+      client.pendingUploads.contains(id.value);
+
+  Future<String?> _confirmWrite() async {
+    try {
+      await beforeWrite?.call();
+      return null;
+    } catch (error) {
+      if ('$error'.contains('session lookup failed')) {
+        return 'Could not confirm household session; retry';
+      }
+      return null;
+    }
+  }
 }
 
 bool _looksLikeHeic(List<int> bytes) {
