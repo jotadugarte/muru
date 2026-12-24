@@ -300,22 +300,27 @@ class HouseholdFileMobileClient {
         kind: kind,
       ),
     );
-    await _uploadOrQueue(
-      _PendingUpload(
-        id: id,
-        petId: petId,
-        mimeType: MimeType.heic,
-        bytes: bytes,
-        kind: kind,
-      ),
-      retry: false,
-    );
-    if (pendingUploads.contains(id.value)) {
-      warning ??= 'Upload pending; will retry';
-      return;
+    final owned = _beginInflightUpload(id);
+    try {
+      await _uploadOrQueue(
+        _PendingUpload(
+          id: id,
+          petId: petId,
+          mimeType: MimeType.heic,
+          bytes: bytes,
+          kind: kind,
+        ),
+        retry: false,
+      );
+      if (pendingUploads.contains(id.value)) {
+        warning ??= 'Upload pending; will retry';
+        return;
+      }
+      if (warning != null) return;
+      await _hydrateHeicJpeg(id, petId, kind);
+    } finally {
+      _endInflightUpload(id, owned: owned);
     }
-    if (warning != null) return;
-    await _hydrateHeicJpeg(id, petId, kind);
   }
 
   Future<void> _hydrateHeicJpeg(
@@ -323,8 +328,10 @@ class HouseholdFileMobileClient {
     PetId petId,
     LocalDocKind kind,
   ) async {
+    if (_deleting.contains(id.value)) return;
     try {
       final jpeg = await api.download(id);
+      if (_deleting.contains(id.value)) return;
       rememberLocalBytes(id, jpeg);
       store.rememberStored(
         LocalDocument(
@@ -337,6 +344,7 @@ class HouseholdFileMobileClient {
         ),
       );
     } catch (_) {
+      if (_deleting.contains(id.value)) return;
       warning = 'Could not download file; retry';
     }
   }
@@ -571,7 +579,7 @@ class HouseholdFileMobileClient {
       _queue(pending);
       return;
     }
-    _beginInflightUpload(pending.id);
+    final owned = _beginInflightUpload(pending.id);
     try {
       await api.upload(
         id: pending.id,
@@ -587,7 +595,7 @@ class HouseholdFileMobileClient {
     } catch (_) {
       await _recoverFailedUpload(pending);
     } finally {
-      _endInflightUpload(pending.id);
+      _endInflightUpload(pending.id, owned: owned);
     }
   }
 
@@ -620,12 +628,15 @@ class HouseholdFileMobileClient {
     warning = 'Upload pending; will retry';
   }
 
-  void _beginInflightUpload(DocumentId id) {
+  bool _beginInflightUpload(DocumentId id) {
     assert(id.value.isNotEmpty, 'pre: id');
+    if (_inflightUploads.containsKey(id.value)) return false;
     _inflightUploads[id.value] = Completer<void>();
+    return true;
   }
 
-  void _endInflightUpload(DocumentId id) {
+  void _endInflightUpload(DocumentId id, {required bool owned}) {
+    if (!owned) return;
     final pending = _inflightUploads.remove(id.value);
     if (pending == null || pending.isCompleted) return;
     pending.complete();
