@@ -71,3 +71,142 @@
     </routes>
   </intent_routing>
 </agentic_guild_os>
+
+# Dart, Flutter, Dart Frog, Drift, and PostgreSQL coding rules
+
+These additions sit after the unchanged agentic:guild block. They do not replace `docs/core/deterministic_coding_standards.md`. Functions stay at most **60 lines**. Cyclomatic complexity stays at most **10**. Loops stay bounded. Mutation paths keep pre/post assertions. The 5-line Sandi method limit is **not** imported.
+
+### Identity
+
+- Work in Dart 3, Flutter, Dart Frog, Drift, and PostgreSQL. Do not introduce Ruby, Rails, Hotwire, or a JavaScript product runtime.
+- Prefer explicit Dart over package magic. Name variables after the thing they hold.
+
+### Size, shape, and names
+
+- Keep nesting shallow. Prefer early returns. Extract a private helper when an `if`/`switch` nest would hide the happy path. Stay within complexity 10 and 60 lines; do not split a clear 8-line helper just to chase a shorter cap.
+- A function takes at most 3 positional arguments. Extra inputs use named parameters or a small argument object.
+- Booleans ask a question: `isActive`, `canEdit`, `hasHousehold`. No single-letter names except `i` / `j` in loops.
+- If a library imports more than 10 distinct packages, flag it for a split.
+- Remove commented-out code. Remove unused helpers. A public method that only its own test calls is dead until a real caller exists.
+- After a rename, move, or delete, grep Dart, tests, docs, comments, and `.cursorrules` for the old name and for prose that still describes the old state. Amend an ADR with a dated Amendment section; do not silently rewrite history.
+- Before moving a branch into a new function, check that something can still reach it. If a guard already ended the path, delete the dead branch everywhere it exists.
+- Leave touched code cleaner than you found it, inside the authorized change only.
+
+### Analyzer and ignores
+
+- Treat `dart analyze` / `flutter analyze` on Flutter apps and `dart_frog_lint` on `apps/api` as errors. Packages without their own `analysis_options.yaml` still follow the same bar.
+- No trailing whitespace. No unused variables.
+- An `// ignore:` comment sits on the reported line. An `// ignore_for_file:` is file-scoped on purpose. Do not silence a whole directory to hide one class.
+- Write invisible Unicode (BOM, zero-width space, no-break space) as Dart escapes such as `'\u{FEFF}'`.
+
+### Domain, routes, and widgets
+
+- Business rules live in `packages/muru_domain` and use cases. Drift reads/writes live in `packages/muru_data`. Dart Frog route files parse HTTP, check auth, call a service, and return JSON. Flutter widgets render and dispatch; they do not own invariants.
+- A route handler or screen builds one coordinator/view-model. Extra query results stay local variables.
+- Mixins are for behavior shared by several types. One-type process logic is a use case or service, not a mixin.
+- Avoid long getter chains (`a.b.c.d`). Ask the object that owns the data.
+- Complex Drift or SQL reads live in a named repository/query helper, not inline in a widget or route.
+- Flow-specific validation runs in that flow’s use case. Do not hang a “finish” rule on any write of a field, or tests and unrelated saves will trip it.
+- Shared yes/no gates (archived-pet writes, membership, feature soft-gates) live in one function. A gate used in a loop accepts a preloaded collection.
+- Role-gated data is checked in the object that exposes it. Architecture already forbids trusting client-supplied role or seat counts.
+- Named status sets live next to the enum and answer one question. A status that can mean success or give-up (`failed`) never proves success.
+- Create and update accept different fields. Hiding a field in the UI is not authorization.
+- Value objects from `muru_domain` store ids, codes, and wire strings. Labels come from ARB. Encode SPEC/sync enums with the explicit wire string when it differs from the Dart identifier.
+- Optional ids from JSON use `tryParse`. Bad user input is a 400 or a field error, not an uncaught constructor throw on a public route.
+- Keep a value object wrapped until the output boundary (JSON, Drift column, widget label).
+- Private helpers are library-private (`_name`) and appear in the order public methods use them.
+- Unit conversion (kg/lb and similar) lives with the object that owns that contract.
+
+### JSON, auth, and HTTP
+
+- Dart Frog JSON maps use string keys. Check types before reading. A public route that expects a nested object must accept a crafted string without a 500.
+- Turn request JSON into validated value objects before domain logic. Do not pass a raw `Map` into a classifier or catalog write.
+- Household-scoped handlers deny when membership cannot be proven. A missing household id is a deny.
+- Uniqueness and other conflicts map to a stable error key. Never return raw PostgreSQL text. Logs and error trackers must not keep emails, tokens, or unique-violation payloads.
+- A `null` or other soft-fail from a service is not HTTP 200 with a success body and not a success snackbar.
+- Failed Flutter saves keep the form on screen and show field errors. Do not pop back as if the save worked.
+- Retry context (invite token, reset token, selected pet) survives a failed submit.
+- Before trusting a fix for an error that seems to come from Shelf, Dart Frog middleware, or a package, find the real throw site. Test `apps/api/routes/_middleware.dart` directly when the bug is there.
+
+### Drift, SQLite, and PostgreSQL
+
+- Device/browser schema source of truth is `packages/muru_data/lib/src/tables.dart`, with `schemaVersion` and stepwise upgrades in `packages/muru_data/lib/src/database.dart`. `docs/core/SCHEMA_REFERENCE.md` is the human map, not the raw schema.
+- Server tables are created in API stores (`sync_store.dart`, `admin_auth.dart`, `plan_catalog_store.dart`). There is no `schema.rb`.
+- Raw SQL uses bound parameters. Never interpolate user text, sort direction, or booleans into SQL. Compare PostgreSQL booleans as booleans, never as `1`/`0`.
+- Do not `LIKE` a JSON/JSONB column. Filter in Dart or with a JSON operator that both engines actually support.
+- A new filter, join, or sort column gets an index in the same change when sibling columns on that table are already indexed.
+- Date-ordered lists add a stable id tie-break. Nullable sort keys use an explicit nulls order so SQLite and PostgreSQL agree.
+- Drop a leftover `ORDER BY` before `GROUP BY` in raw PostgreSQL.
+- Case-insensitive uniqueness (email) must match in Dart (`EmailAddress.normalized`) and in the unique index. A case-sensitive unique index is not enough if login treats `A@x` and `a@x` as the same account.
+- Re-check uniqueness on the live database immediately before insert. A snapshot from the start of a long job is stale.
+- Persist the canonical row status / LWW `writtenAt` before destructive or secondary work. Independent side effects get separate error handling so one failure cannot skip the other.
+- Do not send mail, SMS, or sync fan-out from inside an open Drift or PostgreSQL transaction. Commit first, then soft-fail the side effect and log id + error type only.
+- Capture a failure value before a transaction rollback aborts the assignment.
+- Read a foreign-key column when the question is only “is this link set?”. Do not load the related row in a loop.
+- Load shared lookups once before a per-row map. Scan an already-loaded list in memory instead of querying per item.
+- Unique rank rewrites use a temporary placeholder pass, then the final values.
+- History and audit rows are not cascade-deleted. Archive/restrict instead, and check the failure path. Pet downgrade archives; it does not hard-delete (`REQ-PET-003`).
+- When a parent id changes, clear a child id that no longer belongs to the new parent. Re-validate copied foreign ids at copy time.
+
+### Flutter UI, l10n, and accessibility
+
+- The same user-facing capability ships on mobile, household web, and admin when the product surface exists. No web-only or app-only split.
+- User-visible strings come from ARB via `AppLocalizations` on `apps/mobile` (household web reuses that catalog). `apps/admin` must not grow a second hardcoded-English UI. Add every new key to `app_en.arb` and `app_es.arb`. Interpolate; do not concatenate.
+- Domain objects never embed Spanish or English display copy.
+- Locked plan copy is pasted verbatim and pinned in a l10n test. After a key rename, grep old and new names. Inserting a key must not drop sibling keys.
+- Never build an ARB key from raw user or document text.
+- Widgets receive data. Do not open Drift or call the API from `build`.
+- Dispose `TextEditingController`s, listeners, tickers, and timers in `State.dispose`. Cancel debounce timers there too.
+- Debounce rapid search/toggle calls that hit the network.
+- A reused dialog or sheet clears the previous values and error text.
+- Show validation on first paint when the screen opens already invalid. Do not show errors on a fresh form before submit. Clear a previous error when a later attempt succeeds.
+- Dirty checks compare against the persisted value, not the failed in-memory edit.
+- Multi-select is a checkbox per option with select-all, not a hidden multi-select gesture.
+- Missing declared fonts/assets show empty icons; confirm the pumped widget, not only `pubspec.yaml`.
+- Wide logos and banners use `BoxFit.contain`. Square crop is only for square thumb slots.
+- Validate photo/document type and size only when the file actually changes.
+- Charts (including the custom weight chart) must have a non-zero layout size and a height that can show the series.
+- Reset scroll when swapping panels inside one scroll view.
+- Reusable widgets default side effects off; each screen opts in.
+- Async decode/work that can outlive the screen uses a generation counter and drops stale results. Revoke blob URLs in the same helper that created them.
+- Do not move focus onto a control a layout breakpoint just hid.
+- Aim for WCAG 2.1 A/AA where practical: labels, visible errors, semantics on icon-only buttons, contrast, repeated-row labels that name the entity, and keyboard/focus access to horizontal scroll regions. Cover this with Flutter widget/semantics tests, not JS axe.
+- After moving widgets, update keys/finders and add a test on the new tree.
+
+### Tests
+
+- Follow `docs/core/TESTING_STRATEGY_MATRIX.md`: every `test` / `testWidgets` name includes the `[REQ-ID]` it proves. Arrange, act, assert.
+- Prefer `MuruDatabase.memory()` and fakes. API tests use local Postgres `muru_test`. No live email/SMS.
+- UI tests are headless `flutter test` widget tests. Do not launch a device, simulator, or browser agent.
+- Test public APIs. Do not reach into private members.
+- Every Dart Frog early return (auth fail, bad body, empty data) has its own example.
+- A walker over sync entity types has at least one example per type.
+- New repositories, use cases, query helpers, and extracted helpers get their own test file when they are created. One `group` per helper.
+- Create fixture rows before `pumpWidget` when the first frame must show them. Do not add a shared `setUp` row that other tests assume is absent.
+- Never wrap the only assertion in the same `if` that checks whether the widget exists.
+- Scope finders to the section under test. Tap a specific widget. Wait for the destination screen after an auto-submit, not only the field value.
+- Pagination and similar controls are asserted by semantics label.
+- Query-count / N+1 tests share one helper, reload rows from the database, and use a filter that actually matches.
+- A duplicated constant (two ARB files, Dart vs ARB, two apps) gets a test that fails when they drift.
+- Pump the real widget with l10n once when copy or chrome is the point. A substring check can miss the wrong title.
+- Keep the project Flutter test binding. Do not swap in a one-off driver in the main suite.
+- Per-parent unique fixture values are computed from that parent after it exists.
+
+### Config, packages, and docs
+
+- Production secrets, Postgres settings that would silently mis-point the API, and public base URLs must fail when missing. A documented local default is allowed only for local/test. Current route files still fall back with `?? 'localhost'`; a future apply of this rule should close that gap.
+- Postgres TLS stays required outside explicit local/test (`SYSTEM_ARCHITECTURE.md`).
+- Security bumps in `pubspec.yaml` keep the same major and require at least the safe patch.
+- Once a package is required, remove optional-load guards so a missing package fails at startup.
+- User-facing changes, fixes, and notable dependency/config changes get a `CHANGELOG.md` `[Unreleased]` entry. Update `SPEC.md`, `SCHEMA_REFERENCE.md`, and `DATA_FLOW_MAP.md` when behavior or schema changes.
+
+### Delivery and async work
+
+- Invite and password-reset delivery catches the full transport failure set (timeouts, connection errors, TLS), not only one exception type. Permanent vs temporary failures stay distinct. Programming errors still throw.
+- Two or more soft-fail notifiers that share recipient lookup and safe logging share one helper.
+- Async delivery receives a serializable payload, not a live database object.
+- Background send uses the stored user/record locale.
+- While a write or paced job owns a row, hide conflicting actions in the UI and reject them on the server. Reload before send so a second tap cannot rotate a token the first send is about to use.
+- API status allow-lists and Flutter buttons for that status stay in sync.
+- Retry a transient external call once with a fresh attempt, then raise.
+- If a collection must look shuffled but stay stable for one entity, sort by id, then shuffle with a seed from that id.
