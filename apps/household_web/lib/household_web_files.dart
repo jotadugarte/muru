@@ -59,6 +59,7 @@ class HouseholdWebFileClient {
   final Set<String> _deleting = {};
   final Set<String> _listedOnServer = {};
   bool _listRefreshOk = false;
+  int _listEpoch = 0;
   static const int _maxListed = 100000;
 
   /// A lab PDF is gone only after a successful list omitted it. REQ-SAL-005
@@ -132,8 +133,10 @@ class HouseholdWebFileClient {
       return;
     }
     if (_shouldRetryWrites(flushWrites)) await retry();
+    final epoch = _listEpoch;
     try {
       final rows = await api.list();
+      if (epoch != _listEpoch) return;
       _listed.clear();
       _listedOnServer.clear();
       const max = 100000;
@@ -601,9 +604,12 @@ class HouseholdWebFileClient {
   }
 
   void _forget(DocumentId id) {
+    assert(id.value.isNotEmpty, 'pre: id');
+    _listEpoch++;
     _listed.removeWhere((row) => row.id == id);
     _listedOnServer.remove(id.value);
     documentStore?.delete(id);
+    assert(!_listedOnServer.contains(id.value), 'post: forgotten');
   }
 
   void _beginInflightUpload(DocumentId id) {
