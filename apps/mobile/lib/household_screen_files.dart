@@ -66,8 +66,11 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     required LocalDocKind kind,
   }) async {
     final cached = client.localBytes(id);
-    if (cached != null) return cached;
-    if (!client.online) return null;
+    if (cached != null && !_looksLikeHeic(cached)) return cached;
+    if (!client.online) {
+      if (cached != null && _looksLikeHeic(cached)) return null;
+      return cached;
+    }
     try {
       await client.openRemote(
         id: id,
@@ -78,7 +81,9 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     } catch (_) {
       return null;
     }
-    return client.localBytes(id);
+    final opened = client.localBytes(id);
+    if (opened != null && _looksLikeHeic(opened)) return null;
+    return opened;
   }
 
   @override
@@ -95,4 +100,12 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
 
   @override
   List<DocumentId> takeFinishedDeletes() => client.takeFinishedDeletes();
+}
+
+bool _looksLikeHeic(List<int> bytes) {
+  if (bytes.length < 12) return false;
+  return bytes[4] == 0x66 &&
+      bytes[5] == 0x74 &&
+      bytes[6] == 0x79 &&
+      bytes[7] == 0x70;
 }

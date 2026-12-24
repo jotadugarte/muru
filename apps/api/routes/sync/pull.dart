@@ -26,7 +26,10 @@ Future<Response> onRequest(RequestContext context) async {
 
   final store = await connectSyncStoreFromEnv();
   try {
-    final result = await store.pull(afterRevision: after);
+    final result = await store.pull(
+      afterRevision: after,
+      householdId: session.householdId,
+    );
     final limit = result.rows.length < maxSyncBatchRows
         ? result.rows.length
         : maxSyncBatchRows;

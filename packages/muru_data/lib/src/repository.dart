@@ -2410,7 +2410,8 @@ FilePath _localDocumentPath(String entityId, String path) {
 String _persistDocumentPath(String path) {
   if (path.startsWith('/cache/') ||
       path.startsWith('/listed/') ||
-      path.startsWith('/zip/')) {
+      path.startsWith('/zip/') ||
+      path.startsWith('/photos/')) {
     return '';
   }
   return path;

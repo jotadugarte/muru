@@ -221,14 +221,24 @@ RETURNING entity_id
     return PushResult(accepted: accepted);
   }
 
-  Future<PullResult> pull({required int afterRevision}) async {
+  Future<PullResult> pull({
+    required int afterRevision,
+    HouseholdId? householdId,
+  }) async {
     assert(afterRevision >= 0, 'pre: afterRevision');
+    final hh = householdId?.value.trim() ?? '';
     final result = await _conn.execute(
       Sql.named(
-        'SELECT entity_type, entity_id, payload, written_at, revision '
-        'FROM sync_rows WHERE revision > @r ORDER BY revision ASC LIMIT 1000',
+        hh.isEmpty
+            ? 'SELECT entity_type, entity_id, payload, written_at, revision '
+                'FROM sync_rows WHERE revision > @r ORDER BY revision ASC LIMIT 1000'
+            : 'SELECT entity_type, entity_id, payload, written_at, revision '
+                'FROM sync_rows WHERE revision > @r AND household_id = @hh '
+                'ORDER BY revision ASC LIMIT 1000',
       ),
-      parameters: {'r': afterRevision},
+      parameters: hh.isEmpty
+          ? {'r': afterRevision}
+          : {'r': afterRevision, 'hh': hh},
     );
     final rows = <SyncRow>[];
     for (final row in result) {

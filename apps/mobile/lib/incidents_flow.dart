@@ -33,6 +33,7 @@ class IncidentsController {
   String? durationText;
   String? otherNote;
   DocumentId? photoDocumentId;
+  int photoSizeBytes = 1;
   bool feedingPromptVisible = false;
 
   IncidentWriteGate get _gate => IncidentWriteGate(roster: roster);
@@ -149,8 +150,8 @@ class IncidentsController {
         id: stored.photoDocumentId!,
         petId: petId,
         mimeType: MimeType.jpeg,
-        path: FilePath('/photos/${stored.photoDocumentId!.value}.jpg'),
-        size: StorageBytes(1),
+        path: FilePath('/cache/${stored.photoDocumentId!.value}'),
+        size: StorageBytes(photoSizeBytes < 1 ? 1 : photoSizeBytes),
         kind: LocalDocKind.petDocument,
       );
       await repo.saveLocalDocumentMeta(doc);
@@ -202,6 +203,7 @@ class IncidentsController {
       }
     }
     photoDocumentId = id;
+    photoSizeBytes = bytes.length;
     status = err ?? 'photo-meta-attached';
     assert(photoDocumentId != null, 'post: photo id');
   }

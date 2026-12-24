@@ -392,13 +392,14 @@ class SyncClient {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final rows = await _documentMetaDeletePushRows();
     if (rows.isEmpty) return;
-    await api.push(_scopedPushRows(householdId, rows));
+    await _pushChunked(householdId, rows);
   }
 
   Future<List<Map<String, Object?>>> _documentMetaDeletePushRows() async {
     final rows = <Map<String, Object?>>[];
     final tombs = await repo.documentMetaDeletes();
-    final limit = tombs.length < 1000 ? tombs.length : 1000;
+    const maxTombs = 100000;
+    final limit = tombs.length < maxTombs ? tombs.length : maxTombs;
     for (var i = 0; i < limit; i++) {
       final tomb = tombs[i];
       rows.add({
@@ -872,5 +873,6 @@ class SyncClient {
 bool _deviceLocalDocPath(String path) {
   return path.startsWith('/cache/') ||
       path.startsWith('/listed/') ||
-      path.startsWith('/zip/');
+      path.startsWith('/zip/') ||
+      path.startsWith('/photos/');
 }

@@ -43,6 +43,7 @@ class PrimerProductoController {
     required String species,
   }) async {
     await ensureHousehold();
+    final existing = await repo.getPetProfile(PetId('pet-pp'));
     final pet = PetProfile(
       id: PetId('pet-pp'),
       householdId: HouseholdId('h-pp'),
@@ -56,7 +57,7 @@ class PrimerProductoController {
       treatsToysFood: 'kibble',
       careInstructions: 'walk daily',
       medicalNotes: 'none',
-      photo: PhotoRef('/photos/pet-pp.jpg'),
+      photo: existing?.photo ?? PhotoRef(''),
       archived: false,
     );
     await repo.upsertPetProfile(pet, writtenAt: DateTime.now().toUtc());
@@ -222,8 +223,11 @@ class PrimerProductoController {
       status = 'archived';
       return;
     }
-    await _replacePreviousProfilePhoto(petId);
+    final previous = _previousProfilePhotoId(petId);
     await _storeProfilePhoto(profile, petId);
+    if (previous == null) return;
+    if (status != 'photo-saved') return;
+    await _deleteReplacedProfilePhoto(previous);
   }
 
   Future<void> _storeProfilePhoto(PetProfile profile, PetId petId) async {
@@ -250,7 +254,7 @@ class PrimerProductoController {
       id: id,
       petId: petId,
       mimeType: MimeType.jpeg,
-      path: FilePath('/photos/${id.value}.jpg'),
+      path: FilePath('/cache/${id.value}'),
       size: StorageBytes(bytes.length),
       kind: LocalDocKind.profilePhoto,
     );
@@ -283,7 +287,7 @@ class PrimerProductoController {
     );
   }
 
-  Future<void> _replacePreviousProfilePhoto(PetId petId) async {
+  DocumentId? _previousProfilePhotoId(PetId petId) {
     const max = 100000;
     var n = 0;
     DocumentId? previous;
@@ -295,10 +299,16 @@ class PrimerProductoController {
       }
       previous = doc.id;
     }
-    if (previous == null) return;
+    return previous;
+  }
+
+  Future<void> _deleteReplacedProfilePhoto(DocumentId previous) async {
     final files = householdFiles;
     if (files != null) {
-      await files.deleteDocument(previous);
+      final err = await files.deleteDocument(previous);
+      if (err != null && !householdFileWritePending(err)) {
+        return;
+      }
     }
     documentStore.delete(previous);
     await repo.deleteLocalDocumentMeta(previous);

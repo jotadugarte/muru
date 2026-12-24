@@ -422,6 +422,16 @@ class HouseholdFileHandlers {
     _paceFor(session, tier).releaseHit(userId: session.userId, hitAt: hitAt);
   }
 
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})>
+      _deletedAfterPace(
+    HouseholdSession session,
+    PlanTierConfig tier,
+    DateTime? claimedAt,
+  ) async {
+    if (claimedAt != null) await _releasePace(session, tier, claimedAt);
+    return (status: 409, body: {'error': 'deleted'}, bytes: null);
+  }
+
   Future<
       ({
         PreparedHouseholdFile? file,
@@ -564,7 +574,7 @@ class HouseholdFileHandlers {
         prepared.id.value,
       );
       if (await _isDeleted(session.householdId, prepared.id.value)) {
-        return (status: 409, body: {'error': 'deleted'}, bytes: null);
+        return _deletedAfterPace(session, tier, claimedAt);
       }
       if (settled) return null;
     }
@@ -582,7 +592,7 @@ class HouseholdFileHandlers {
       if (await _readMeta(session.householdId, prepared.id.value) == null ||
           await _isDeleted(session.householdId, prepared.id.value)) {
         await objects.delete(objectKey);
-        return (status: 409, body: {'error': 'deleted'}, bytes: null);
+        return _deletedAfterPace(session, tier, claimedAt);
       }
     } catch (_) {
       await _deleteMeta(session.householdId, prepared.id.value);
