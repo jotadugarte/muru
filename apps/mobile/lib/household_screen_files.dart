@@ -34,6 +34,33 @@ abstract class HouseholdScreenFiles {
   bool isUploadPending(DocumentId id);
 
   bool hasLocalCopy(DocumentId id);
+
+  /// True only after a successful list refresh shows the file is gone.
+  bool fileConfirmedGone(DocumentId id);
+}
+
+/// Network loss is offline, not a failed household session. REQ-DOC-005
+bool householdSessionUnreachable(Object error) {
+  const needles = [
+    'SocketException',
+    'ClientException',
+    'Failed host lookup',
+    'Connection refused',
+    'Network is unreachable',
+    'Connection reset',
+    'Connection timed out',
+    'HandshakeException',
+  ];
+  final text = '$error';
+  const max = 8;
+  var n = 0;
+  for (final needle in needles) {
+    if (n >= max) break;
+    assert(n < max, 'pre: bounded');
+    n++;
+    if (text.contains(needle)) return true;
+  }
+  return false;
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
@@ -118,8 +145,8 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     var flushWrites = true;
     try {
       await beforeWrite?.call();
-    } catch (error) {
-      if ('$error'.contains('session lookup failed')) flushWrites = false;
+    } catch (_) {
+      flushWrites = false;
     }
     await applyCatalogCap?.call();
     await client.refreshListed(flushWrites: flushWrites);
@@ -136,11 +163,15 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
   @override
   bool hasLocalCopy(DocumentId id) => client.localBytes(id) != null;
 
+  @override
+  bool fileConfirmedGone(DocumentId id) => client.fileConfirmedGone(id);
+
   Future<String?> _confirmWrite() async {
     try {
       await beforeWrite?.call();
       return null;
-    } catch (_) {
+    } catch (error) {
+      if (householdSessionUnreachable(error)) client.online = false;
       // Phone add/delete may stay local while offline. REQ-DOC-005
       if (!client.online) return null;
       return 'Could not confirm household session; retry';

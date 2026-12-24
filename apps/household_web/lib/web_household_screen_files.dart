@@ -103,4 +103,7 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
 
   @override
   bool hasLocalCopy(DocumentId id) => client.listedIds.contains(id);
+
+  @override
+  bool fileConfirmedGone(DocumentId id) => client.fileConfirmedGone(id);
 }

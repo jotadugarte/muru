@@ -774,7 +774,7 @@ class CimientosRepository {
         );
     await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
         .go();
-    await _markLabAttachmentsMissing(id);
+    await markLabAttachmentsMissing(id);
     assert(
       (await (db.select(db.localDocumentRows)
                 ..where((t) => t.id.equals(id.value)))
@@ -822,7 +822,7 @@ class CimientosRepository {
     if (existing != null && existing.writtenAt.toUtc().isAfter(at)) return;
     await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
         .go();
-    await _markLabAttachmentsMissing(id);
+    await markLabAttachmentsMissing(id);
     assert(
       (await (db.select(db.localDocumentRows)
                 ..where((t) => t.id.equals(id.value)))
@@ -840,16 +840,40 @@ class CimientosRepository {
     return row != null;
   }
 
-  Future<void> _markLabAttachmentsMissing(DocumentId id) async {
+  /// Persist a missing lab attachment with a newer LWW clock. REQ-SAL-005
+  Future<void> markLabAttachmentsMissing(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
-    await (db.update(db.labResultRows)
+    final rows = await (db.select(db.labResultRows)
           ..where((t) => t.attachmentId.equals(id.value)))
-        .write(
+        .get();
+    const max = 5000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      await _writeLabAttachmentMissing(row);
+    }
+    assert(n <= max, 'post: labs marked');
+  }
+
+  Future<void> _writeLabAttachmentMissing(LabResultRow row) async {
+    final next = _laterWrittenAt(row.writtenAt.toUtc());
+    await (db.update(db.labResultRows)..where((t) => t.id.equals(row.id))).write(
       LabResultRowsCompanion(
         attachmentId: const Value(null),
         attachmentMissing: const Value(true),
+        writtenAt: Value(next),
       ),
     );
+  }
+
+  DateTime _laterWrittenAt(DateTime previous) {
+    final now = DateTime.now().toUtc();
+    final prior = previous.toUtc();
+    // Drift stores writtenAt as unix seconds; a same-second bump must still win.
+    if (now.difference(prior).inSeconds >= 1) return now;
+    return prior.add(const Duration(seconds: 1));
   }
 
   Future<List<LocalDocument>> documentsFor(PetId petId) async {

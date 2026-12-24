@@ -58,7 +58,7 @@ void main() {
     final start = src.indexOf('Future<HouseholdFileMobileClient> _wireHouseholdFiles');
     expect(start, greaterThan(0));
     final body = src.substring(start, src.indexOf('class MuruRootHome', start));
-    expect(body, contains('session lookup failed'));
+    expect(body, contains('flushWrites = false'));
     expect(body, isNot(contains('} catch (_) {}\n  try {\n    await fileClient.flushPending();')));
   });
 

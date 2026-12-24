@@ -57,7 +57,15 @@ class HouseholdWebFileClient {
   static const int _maxPendingDeletes = 10000;
   final Map<String, Completer<void>> _inflightUploads = {};
   final Set<String> _deleting = {};
+  bool _listRefreshOk = false;
   static const int _maxListed = 100000;
+
+  /// A lab PDF is gone only after a successful list omitted it. REQ-SAL-005
+  bool fileConfirmedGone(DocumentId id) {
+    assert(id.value.isNotEmpty, 'pre: id');
+    if (!_listRefreshOk) return false;
+    return !listedIds.contains(id);
+  }
 
   void rememberListed(
     DocumentId id,
@@ -144,6 +152,7 @@ class HouseholdWebFileClient {
         );
       }
       _dropUnlistedFromStore();
+      _listRefreshOk = true;
       error = null;
     } catch (_) {
       error = 'Could not load files; retry';
@@ -540,8 +549,16 @@ class HouseholdWebFileClient {
         }
       }
     } catch (_) {}
-    final size = StorageBytes(fallback.isEmpty ? 1 : fallback.length);
-    assert(size.value > 0, 'post: size');
+    try {
+      final stored = await api.download(id);
+      if (stored.isNotEmpty) {
+        final size = StorageBytes(stored.length);
+        assert(size.value > 0, 'post: size');
+        return size;
+      }
+    } catch (_) {}
+    final size = StorageBytes(1);
+    assert(fallback.isNotEmpty || size.value == 1, 'post: size');
     return size;
   }
 

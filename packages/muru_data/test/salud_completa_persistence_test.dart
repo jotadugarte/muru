@@ -242,7 +242,7 @@ void main() {
     await db.close();
   });
 
-  test('marking a lab attachment missing keeps the lab writtenAt', () async {
+  test('marking a lab attachment missing advances the lab writtenAt', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     await repo.upsertPetProfile(_pet('pet1'), writtenAt: DateTime.utc(2026, 1, 1));
@@ -264,7 +264,7 @@ void main() {
     final row = (await repo.labResultsWithWrittenAt(PetId('pet1')))
         .singleWhere((item) => item.lab.id.value == 'lab-clock');
     expect(row.lab.attachmentMissing, isTrue);
-    expect(row.writtenAt, older);
+    expect(row.writtenAt.isAfter(older), isTrue);
     await db.close();
   });
 

@@ -198,9 +198,18 @@ class HouseholdFileMobileClient {
   final Map<String, LocalDocument> _heldDeletes = {};
   final Map<String, List<int>> _heldDeleteBytes = {};
   final Set<String> _knownRemote = {};
+  bool _listRefreshOk = false;
   final Map<String, Completer<void>> _inflightUploads = {};
   final Set<String> _deleting = {};
   static const int _maxPending = 10000;
+
+  /// A lab PDF is gone only after a successful list omitted it. REQ-SAL-005
+  bool fileConfirmedGone(DocumentId id) {
+    assert(id.value.isNotEmpty, 'pre: id');
+    if (!_listRefreshOk) return false;
+    if (pendingUploads.contains(id.value)) return false;
+    return !_knownRemote.contains(id.value);
+  }
 
   List<String> get pendingUploads {
     final out = <String>[];
@@ -472,6 +481,7 @@ class HouseholdFileMobileClient {
     _knownRemote
       ..clear()
       ..addAll(listed);
+    _listRefreshOk = true;
   }
 
   Future<Set<String>> _applyListedRows(

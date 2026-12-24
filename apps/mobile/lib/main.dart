@@ -40,7 +40,7 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
   final sync = SyncClient(repo: repo, api: syncApi);
   // FC-C1: doc limit comes from cached plan catalog, not a UI hard-code.
   await sync.syncPlanCatalog();
-  final sessionHousehold = await _resolveSessionHousehold(repo, apiBase);
+  final hold = await _bootSessionHold(repo, apiBase);
   final docBytes = await repo.localDocumentByteLimit();
   final documentStore = LocalDocumentStore(limit: StorageBytes(docBytes));
   final fileClient = await _wireHouseholdFiles(
@@ -48,17 +48,17 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
     documentStore: documentStore,
     docBytes: docBytes,
     apiBase: apiBase,
-    sessionHousehold: sessionHousehold,
+    sessionHousehold: hold.id,
+    startOffline: hold.offline,
   );
-  Future<void> applyCatalogLimits() async {
-    final bytes = await repo.localDocumentByteLimit();
-    documentStore.applyLimit(StorageBytes(bytes));
-    fileClient.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
-  }
+  Future<void> applyCatalogLimits() =>
+      _applyCatalogLimits(repo, documentStore, fileClient);
   await applyCatalogLimits();
+  Future<void> confirmWrite() =>
+      _confirmSessionWrite(sync, repo, apiBase, fileClient, hold);
   final householdFiles = MobileHouseholdScreenFiles(
     fileClient,
-    beforeWrite: () => _pushSessionPets(sync, sessionHousehold),
+    beforeWrite: confirmWrite,
     applyCatalogCap: applyCatalogLimits,
   );
   final primer = PrimerProductoController(
@@ -82,7 +82,7 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
     share: (bytes, name) async => ShareOutcome.shared,
     householdZip: HouseholdMobileZipExporter(
       files: fileClient,
-      beforeWrite: () => _pushSessionPets(sync, sessionHousehold),
+      beforeWrite: confirmWrite,
     ),
     householdFiles: householdFiles,
     repo: repo,
@@ -107,7 +107,10 @@ Future<HouseholdId?> _resolveSessionHousehold(
       repo.assignHouseholdPlan(session.planTier);
       return session.householdId;
     }
-  } catch (_) {}
+  } catch (error) {
+    // Unreachable API is offline, not a missing session. REQ-DOC-005
+    if (householdSessionUnreachable(error)) rethrow;
+  }
   return null;
 }
 
@@ -137,6 +140,7 @@ Future<HouseholdFileMobileClient> _wireHouseholdFiles({
   required int docBytes,
   required String apiBase,
   required HouseholdId? sessionHousehold,
+  bool startOffline = false,
 }) async {
   final fileApi = apiBase.trim().isEmpty
       ? FakeHouseholdFileApi()
@@ -149,12 +153,13 @@ Future<HouseholdFileMobileClient> _wireHouseholdFiles({
       heicConverter: ProductionHeicConverter(),
     ),
   );
+  if (startOffline) fileClient.online = false;
   var flushWrites = true;
   try {
     await _pushSessionPets(sync, sessionHousehold);
     await fileClient.refreshListed();
-  } catch (error) {
-    if ('$error'.contains('session lookup failed')) flushWrites = false;
+  } catch (_) {
+    flushWrites = false;
   }
   if (flushWrites) {
     try {
@@ -163,6 +168,58 @@ Future<HouseholdFileMobileClient> _wireHouseholdFiles({
     } catch (_) {}
   }
   return fileClient;
+}
+
+class _SessionHold {
+  HouseholdId? id;
+  bool offline = false;
+}
+
+Future<_SessionHold> _bootSessionHold(
+  CimientosRepository repo,
+  String apiBase,
+) async {
+  final hold = _SessionHold();
+  try {
+    hold.id = await _resolveSessionHousehold(repo, apiBase);
+  } catch (_) {
+    hold.offline = true;
+  }
+  return hold;
+}
+
+Future<void> _applyCatalogLimits(
+  CimientosRepository repo,
+  LocalDocumentStore documentStore,
+  HouseholdFileMobileClient fileClient,
+) async {
+  final bytes = await repo.localDocumentByteLimit();
+  documentStore.applyLimit(StorageBytes(bytes));
+  fileClient.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
+}
+
+Future<void> _confirmSessionWrite(
+  SyncClient sync,
+  CimientosRepository repo,
+  String apiBase,
+  HouseholdFileMobileClient files,
+  _SessionHold hold,
+) async {
+  try {
+    hold.id = await _resolveSessionHousehold(repo, apiBase);
+    files.online = true;
+    hold.offline = false;
+  } catch (error) {
+    hold.offline = true;
+    files.online = false;
+    rethrow;
+  }
+  try {
+    await _pushSessionPets(sync, hold.id);
+  } catch (error) {
+    if (householdSessionUnreachable(error)) files.online = false;
+    rethrow;
+  }
 }
 
 /// Thin shell so María can open Primer, Documents, and Settings (BE-12=C).

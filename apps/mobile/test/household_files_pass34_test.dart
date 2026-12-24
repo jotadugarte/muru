@@ -95,7 +95,7 @@ void main() {
     await files.refreshListed();
     await api.delete(id);
     await files.refreshListed();
-    controller.markLabsMissingWhenFileGone();
+    await controller.markLabsMissingWhenFileGone();
     final after = controller.labs.forPet(PetId('pet-sc')).single;
     expect(after.attachmentMissing, isTrue);
     expect(after.attachmentId, isNull);

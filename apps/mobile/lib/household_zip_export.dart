@@ -52,8 +52,8 @@ class HouseholdMobileZipExporter {
     try {
       await beforeWrite?.call();
       return true;
-    } catch (error) {
-      return !'$error'.contains('session lookup failed');
+    } catch (_) {
+      return false;
     }
   }
 

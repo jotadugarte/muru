@@ -3,7 +3,7 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('marking a lab attachment missing does not advance lab writtenAt',
+  test('marking a lab attachment missing advances lab writtenAt',
       () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
@@ -25,7 +25,7 @@ void main() {
     final row = (await repo.labResultsWithWrittenAt(PetId('pet1')))
         .singleWhere((item) => item.lab.id.value == 'lab-clock');
     expect(row.lab.attachmentMissing, isTrue);
-    expect(row.writtenAt, older);
+    expect(row.writtenAt.isAfter(older), isTrue);
     await db.close();
   });
 

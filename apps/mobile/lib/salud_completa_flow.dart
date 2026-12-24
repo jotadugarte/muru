@@ -324,7 +324,7 @@ class SaludCompletaController {
   }
 
   /// After a list refresh, a lab PDF deleted on another device is missing. REQ-SAL-005
-  void markLabsMissingWhenFileGone() {
+  Future<void> markLabsMissingWhenFileGone() async {
     final files = householdFiles;
     if (files == null) return;
     const max = 5000;
@@ -335,7 +335,8 @@ class SaludCompletaController {
       n++;
       final id = lab.attachmentId;
       if (id == null) continue;
-      if (files.hasLocalCopy(id)) continue;
+      if (!files.fileConfirmedGone(id)) continue;
+      await repo.markLabAttachmentsMissing(id);
       labs.markAttachmentMissing(id);
     }
     assert(n <= max, 'post: labs scanned');
@@ -494,7 +495,7 @@ class _SaludCompletaHomeState extends State<SaludCompletaHome> {
         await widget.controller.repo.deleteLocalDocumentMeta(id);
         widget.controller.labs.markAttachmentMissing(id);
       }
-      widget.controller.markLabsMissingWhenFileGone();
+      await widget.controller.markLabsMissingWhenFileGone();
     }
     if (!mounted) return;
     setState(() {});
