@@ -102,6 +102,41 @@ class HouseholdAuthMemory {
     _loadUsers(raw['users']);
     _loadInvites(raw['invites']);
     _loadResets(raw['resets']);
+    _loadPlanTiers(raw['planTiers']);
+    _loadSessions(raw['sessions']);
+  }
+
+  void _loadSessions(Object? sessions) {
+    if (sessions is! List) return;
+    final limit = _bound(sessions.length, maxAuthRows);
+    for (var i = 0; i < limit; i++) {
+      final map = Map<String, Object?>.from(sessions[i] as Map);
+      final token = '${map['token'] ?? ''}'.trim();
+      if (token.isEmpty) continue;
+      _sessions[token] = HouseholdSession(
+        token: token,
+        userId: UserId('${map['userId'] ?? ''}'),
+        email: EmailAddress('${map['email'] ?? ''}'),
+        householdId: HouseholdId('${map['householdId'] ?? ''}'),
+        isOwner: map['isOwner'] == true,
+      );
+    }
+  }
+
+  void _loadPlanTiers(Object? raw) {
+    if (raw is! Map) return;
+    final entries = raw.entries.toList();
+    final limit = _bound(entries.length, maxAuthRows);
+    for (var i = 0; i < limit; i++) {
+      final id = '${entries[i].key}';
+      final name = '${entries[i].value}';
+      PlanTier? tier;
+      for (final value in PlanTier.values) {
+        if (value.name == name) tier = value;
+      }
+      if (tier == null || id.trim().isEmpty) continue;
+      _householdPlanTiers[id] = tier;
+    }
   }
 
   void _loadUsers(Object? users) {
@@ -153,10 +188,40 @@ class HouseholdAuthMemory {
       'users': _userPayloads(),
       'invites': _invitePayloads(),
       'resets': _resetPayloads(),
+      'planTiers': _planTierPayloads(),
+      'sessions': _sessionPayloads(),
     };
     final file = File(path);
     await file.parent.create(recursive: true);
     await file.writeAsString(jsonEncode(payload));
+  }
+
+  Map<String, String> _planTierPayloads() {
+    final entries = _householdPlanTiers.entries.toList();
+    final limit = _bound(entries.length, maxAuthRows);
+    final out = <String, String>{};
+    for (var i = 0; i < limit; i++) {
+      final entry = entries[i];
+      out[entry.key] = entry.value.name;
+    }
+    return out;
+  }
+
+  List<Map<String, Object?>> _sessionPayloads() {
+    final sessions = _sessions.values.toList();
+    final limit = _bound(sessions.length, maxAuthRows);
+    final out = <Map<String, Object?>>[];
+    for (var i = 0; i < limit; i++) {
+      final session = sessions[i];
+      out.add({
+        'token': session.token,
+        'userId': session.userId.value,
+        'email': session.email.value,
+        'householdId': session.householdId.value,
+        'isOwner': session.isOwner,
+      });
+    }
+    return out;
   }
 
   List<Map<String, Object?>> _userPayloads() {
@@ -308,10 +373,16 @@ class HouseholdAuthMemory {
   }
 
   /// Assign plan tier for seat limits (catalog-backed). REQ-PLAN-001
-  void assignPlanTier(HouseholdId householdId, PlanTier tier) {
+  Future<void> assignPlanTier(HouseholdId householdId, PlanTier tier) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     _householdPlanTiers[householdId.value] = tier;
+    await _persist();
     assert(_householdPlanTiers[householdId.value] == tier, 'post: tier stored');
+  }
+
+  PlanTier planTierFor(HouseholdId householdId) {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    return _householdPlanTiers[householdId.value] ?? PlanTier.free;
   }
 
   int maxSeatsFor(HouseholdId householdId) {
@@ -447,6 +518,35 @@ class HouseholdAuthMemory {
     return _sessions[token];
   }
 
+  /// Removed member loses household file access. OS-12=A / REQ-DOC-009
+  Future<void> detachMember({required EmailAddress email}) async {
+    final row = _byEmail[email.normalized];
+    if (row == null) return;
+    _byEmail[email.normalized] = _UserRow(
+      id: row.id,
+      email: row.email,
+      hash: row.hash,
+      householdId: HouseholdId('detached-${row.id.value}'),
+      isOwner: false,
+    );
+    _sessions.removeWhere((_, session) => session.userId == row.id);
+    await _persist();
+  }
+
+  bool isActiveMember(HouseholdSession session) {
+    const max = 10000;
+    var n = 0;
+    for (final user in _byEmail.values) {
+      if (n >= max) break;
+      assert(n < max, 'pre: users bounded');
+      if (user.id == session.userId) {
+        return user.householdId == session.householdId;
+      }
+      n++;
+    }
+    return false;
+  }
+
   /// Deny-by-default household scope. REQ-AUTH-001
   bool rowAllowedForSession(
     HouseholdSession session, {
@@ -481,6 +581,7 @@ class HouseholdAuthMemory {
       isOwner: row?.isOwner ?? false,
     );
     _sessions[token] = session;
+    await _persist();
     return session;
   }
 
@@ -546,8 +647,19 @@ class HouseholdHttpHandlers {
       'householdId': session.householdId.value,
       'email': session.email.value,
       'isOwner': session.isOwner,
+      'planTier': auth.planTierFor(session.householdId).name,
       if (ownerId != null) 'ownerUserId': ownerId.value,
     };
+  }
+
+  Future<({int status, Map<String, Object?> body})> sessionFromBearer({
+    required String? authorization,
+  }) async {
+    final session = await _sessionFromAuth(authorization);
+    if (session == null) {
+      return (status: 401, body: {'error': 'unauthorized'});
+    }
+    return (status: 200, body: _sessionBody(session));
   }
 
   Future<({int status, Map<String, Object?> body})> register({

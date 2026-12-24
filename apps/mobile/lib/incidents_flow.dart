@@ -3,6 +3,8 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_auth/muru_auth.dart';
+import 'package:muru_mobile/household_file_delete_confirm.dart';
+import 'package:muru_mobile/household_screen_files.dart';
 
 /// Non-layout Incidents controller. REQ-INC-001…005
 class IncidentsController {
@@ -10,11 +12,13 @@ class IncidentsController {
     required this.repo,
     required this.roster,
     required this.actor,
+    this.householdFiles,
   });
 
   final CimientosRepository repo;
   final PetRoster roster;
   final ParticipantId actor;
+  final HouseholdScreenFiles? householdFiles;
 
   final IncidentBook book = IncidentBook();
   final FeedingBook feeding = FeedingBook();
@@ -29,6 +33,7 @@ class IncidentsController {
   String? durationText;
   String? otherNote;
   DocumentId? photoDocumentId;
+  int photoSizeBytes = 1;
   bool feedingPromptVisible = false;
 
   IncidentWriteGate get _gate => IncidentWriteGate(roster: roster);
@@ -52,19 +57,20 @@ class IncidentsController {
 
   Future<void> ensurePet({required bool archived}) async {
     try {
-      final existing = await repo.getHousehold(HouseholdId('h-inc'));
+      final hid = roster.householdId;
+      final existing = await repo.getHousehold(hid);
       if (existing == null) {
         await repo.createHouseholdWithOwner(
           userId: UserId('u-inc'),
           email: EmailAddress('inc@muru.app'),
-          householdId: HouseholdId('h-inc'),
-          participantId: ParticipantId('p-inc'),
-      passwordHash: CaregiverPasswordHasher().hash('demo-password'),
-    );
+          householdId: hid,
+          participantId: actor,
+          passwordHash: CaregiverPasswordHasher().hash('demo-password'),
+        );
       }
       final pet = PetProfile(
         id: PetId('pet-inc'),
-        householdId: HouseholdId('h-inc'),
+        householdId: hid,
         species: SpeciesCode('cat'),
         name: 'Luna',
         physique: '',
@@ -103,21 +109,40 @@ class IncidentsController {
       status = 'need-pet';
       return;
     }
+    if (!await _incidentWritable(petId)) return;
+    if (!_otherNoteReady()) return;
+    final stored = _storeIncidentDraft(petId, kindLabelForBridge);
+    await _persistQuickIncident(petId, stored);
+  }
+
+  Future<bool> _incidentWritable(PetId petId) async {
     try {
       _gate.assertWritable(petId: petId, actor: actor);
+      return true;
     } on ArchivedPetSaludWriteException {
       status = 'incident-readonly';
-      return;
+      return false;
     }
+  }
+
+  bool _otherNoteReady() {
+    if (selectedKind != IncidentKindCode.other) return true;
     final trimmed = otherNote?.trim();
-    if (selectedKind == IncidentKindCode.other &&
-        (trimmed == null || trimmed.isEmpty)) {
+    if (trimmed == null || trimmed.isEmpty) {
       status = 'need-other-note';
-      return;
+      return false;
     }
-    final note = (trimmed == null || trimmed.isEmpty)
-        ? null
-        : IncidentNote(trimmed);
+    return true;
+  }
+
+  IncidentNote? _incidentNote() {
+    final trimmed = otherNote?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return IncidentNote(trimmed);
+  }
+
+  Incident _storeIncidentDraft(PetId petId, String? kindLabelForBridge) {
+    final note = _incidentNote();
     final draft = Incident(
       id: IncidentId('inc-${DateTime.now().microsecondsSinceEpoch}'),
       petId: petId,
@@ -130,29 +155,37 @@ class IncidentsController {
       durationText: advancedOpen ? durationText : null,
       photoDocumentId: advancedOpen ? photoDocumentId : null,
     );
-    final bridgeBody =
-        note?.value ?? kindLabelForBridge ?? draft.kind.wire;
-    final stored = book.addWithOptionalSaludBridge(
+    final bridgeBody = note?.value ?? kindLabelForBridge ?? draft.kind.wire;
+    return book.addWithOptionalSaludBridge(
       incident: draft,
       alsoSaveToSalud: alsoSaveToSalud,
       bridgeBody: bridgeBody,
     );
+  }
+
+  Future<void> _persistQuickIncident(PetId petId, Incident stored) async {
     if (alsoSaveToSalud && stored.clinicalNoteId != null) {
       await repo.saveClinicalNote(book.notes.get(stored.clinicalNoteId!)!);
     }
-    if (stored.photoDocumentId != null) {
-      final doc = LocalDocument(
-        id: stored.photoDocumentId!,
-        petId: petId,
-        mimeType: MimeType.jpeg,
-        path: FilePath('/photos/${stored.photoDocumentId!.value}.jpg'),
-        size: StorageBytes(1),
-        kind: LocalDocKind.petDocument,
-      );
-      await repo.saveLocalDocumentMeta(doc);
-    }
+    await _persistIncidentPhoto(petId, stored);
     await repo.saveIncident(stored);
     status = alsoSaveToSalud ? 'incident-saved-with-salud' : 'incident-saved';
+  }
+
+  Future<void> _persistIncidentPhoto(PetId petId, Incident stored) async {
+    final photoId = stored.photoDocumentId;
+    if (photoId == null) return;
+    final size = photoSizeBytes < 1 ? 1 : photoSizeBytes;
+    await repo.saveLocalDocumentMeta(
+      LocalDocument(
+        id: photoId,
+        petId: petId,
+        mimeType: MimeType.jpeg,
+        path: FilePath('/cache/${photoId.value}'),
+        size: StorageBytes(size),
+        kind: LocalDocKind.petDocument,
+      ),
+    );
   }
 
   void toggleAdvanced() {
@@ -165,6 +198,79 @@ class IncidentsController {
       'photo-${DateTime.now().microsecondsSinceEpoch}',
     );
     status = 'photo-meta-attached';
+  }
+
+  /// Upload incident photo bytes to the household store. REQ-INC-002 / REQ-DOC-005
+  Future<void> attachPhoto() async {
+    final petId = selectedPetId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'incident-readonly';
+      return;
+    }
+    var id = DocumentId('photo-${DateTime.now().microsecondsSinceEpoch}');
+    final bytes = <int>[0xFF, 0xD8, 0xFF, ...List<int>.filled(16, 1)];
+    final files = householdFiles;
+    String? err;
+    if (files != null) {
+      err = await files.addDocument(
+        id: id,
+        petId: petId,
+        mimeType: MimeType.jpeg,
+        bytes: bytes,
+        kind: LocalDocKind.petDocument,
+      );
+      id = files.lastAddedDocumentId ?? id;
+      if (err != null && !householdFileWritePending(err)) {
+        status = err;
+        return;
+      }
+    }
+    photoDocumentId = id;
+    photoSizeBytes = bytes.length;
+    status = err ?? 'photo-meta-attached';
+    assert(photoDocumentId != null, 'post: photo id');
+  }
+
+  /// REQ-DOC-005 / OS-7 — confirmed delete of the incident photo household file
+  Future<void> deletePhoto() async {
+    final petId = selectedPetId;
+    final id = photoDocumentId;
+    if (petId == null) {
+      status = 'need-pet';
+      return;
+    }
+    if (id == null) {
+      status = 'need-doc';
+      return;
+    }
+    try {
+      _gate.assertWritable(petId: petId, actor: actor);
+    } on ArchivedPetSaludWriteException {
+      status = 'incident-readonly';
+      return;
+    }
+    assert(id.value.isNotEmpty, 'pre: id');
+    final files = householdFiles;
+    String? err;
+    if (files != null) {
+      err = await files.deleteDocument(id);
+      if (err != null && !householdFileWritePending(err)) {
+        status = err;
+        return;
+      }
+    }
+    if (err == null || !householdFileWritePending(err)) {
+      await repo.deleteLocalDocumentMeta(id);
+    }
+    photoDocumentId = null;
+    status = err ?? 'photo-deleted';
+    assert(photoDocumentId == null, 'post: photo gone');
   }
 
   Future<void> markDidNotEatFeeding() async {
@@ -201,8 +307,9 @@ class IncidentsController {
       ),
     );
     const prompt = FeedingDidNotEatIncidentPrompt();
-    feedingPromptVisible =
-        prompt.shouldOffer(outcome: FeedingOutcome.didNotEat);
+    feedingPromptVisible = prompt.shouldOffer(
+      outcome: FeedingOutcome.didNotEat,
+    );
     status = feedingPromptVisible ? 'feeding-prompt' : 'feeding-logged';
   }
 
@@ -249,6 +356,28 @@ class IncidentsHome extends StatefulWidget {
 }
 
 class _IncidentsHomeState extends State<IncidentsHome> {
+  @override
+  void initState() {
+    super.initState();
+    _refreshListed();
+  }
+
+  Future<void> _refreshListed() async {
+    final files = widget.controller.householdFiles;
+    await files?.refreshListed();
+    if (files != null) {
+      const max = 10000;
+      var n = 0;
+      for (final id in files.takeFinishedDeletes()) {
+        if (n >= max) break;
+        n++;
+        await widget.controller.repo.deleteLocalDocumentMeta(id);
+      }
+    }
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     await action();
     setState(() {});
@@ -269,7 +398,11 @@ class _IncidentsHomeState extends State<IncidentsHome> {
           ),
           const SizedBox(height: 8),
           _PetButtons(controller: c, l10n: l10n, onRun: _run),
-          _KindChips(controller: c, l10n: l10n, onChanged: () => setState(() {})),
+          _KindChips(
+            controller: c,
+            l10n: l10n,
+            onChanged: () => setState(() {}),
+          ),
           _AdvancedSection(
             controller: c,
             l10n: l10n,
@@ -412,11 +545,18 @@ class _AdvancedSection extends StatelessWidget {
             onChanged: (v) => controller.durationText = v,
           ),
           FilledButton(
-            onPressed: () {
-              controller.attachPhotoMeta();
-              onChanged();
+            onPressed: () async {
+              await onRun(controller.attachPhoto);
             },
             child: Text(l10n.attachPhotoMeta),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final ok = await confirmHouseholdFileDelete(context);
+              if (!ok) return;
+              await onRun(controller.deletePhoto);
+            },
+            child: const Text('Delete household file'),
           ),
         ],
       ],

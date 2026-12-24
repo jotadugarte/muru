@@ -21,7 +21,7 @@ PetProfile _pet({required bool archived}) => PetProfile(
 /// REQ-SAL-007 / REQ-SAL-008 — health vault + archive read-only
 void main() {
   group('Health LocalDocument + archive [REQ-SAL-007][REQ-SAL-008]', () {
-    test('health kind filters vault; shares byte budget', () {
+    test('health kind filters vault; per-file cap applies', () {
       final store = LocalDocumentStore(limit: StorageBytes(1000));
       store.add(
         LocalDocument(
@@ -53,11 +53,11 @@ void main() {
             petId: PetId('a'),
             mimeType: MimeType.pdf,
             path: FilePath('/docs/x.pdf'),
-            size: StorageBytes(800),
+            size: StorageBytes(1100),
             kind: LocalDocKind.health,
           ),
         ),
-        throwsA(isA<StorageLimitExceededException>()),
+        throwsA(isA<FileTooLargeException>()),
       );
     });
 

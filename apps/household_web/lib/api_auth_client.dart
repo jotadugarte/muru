@@ -11,6 +11,7 @@ class ApiAuthResult {
     required this.email,
     required this.isOwner,
     this.ownerUserId,
+    this.planTier = 'free',
   });
   final String token;
   final String userId;
@@ -18,6 +19,7 @@ class ApiAuthResult {
   final String email;
   final bool isOwner;
   final String? ownerUserId;
+  final String planTier;
 }
 
 /// API caregiver auth when `MURU_API_BASE` is set. REQ-AUTH-001 / REQ-AUTH-002 / REQ-INV-001
@@ -126,6 +128,7 @@ class ApiAuthClient {
     final email = map['email'] as String? ?? '';
     final isOwner = map['isOwner'] == true;
     final ownerUserId = map['ownerUserId'] as String?;
+    final planTier = '${map['planTier'] ?? 'free'}';
     if (token == null ||
         userId == null ||
         householdId == null ||
@@ -139,6 +142,7 @@ class ApiAuthClient {
       email: email,
       isOwner: isOwner,
       ownerUserId: ownerUserId,
+      planTier: planTier,
     );
   }
 }

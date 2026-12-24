@@ -23,46 +23,86 @@ void main() {
     await db.close();
   });
 
-  testWidgets('weight + history + notes/labs/plans + health vault', (tester) async {
+  testWidgets('weight + history + notes/labs/plans + health vault', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(home: SaludCompletaHome(controller: controller)),
     );
     expect(find.textContaining('Salud completa'), findsOneWidget);
-    expect(
-      find.textContaining('never diagnoses'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('never diagnoses'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Open active pet'));
     await tester.tap(find.text('Open active pet'));
     await tester.pumpAndSettle();
     expect(controller.status, 'pet-ready');
+    await tester.scrollUntilVisible(
+      find.textContaining('Status: pet-ready'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Status: pet-ready'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Add weight'));
     await tester.tap(find.text('Add weight'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Status: weight-saved'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Status: weight-saved'), findsOneWidget);
     expect(controller.chartPoints(), isNotEmpty);
 
+    await tester.ensureVisible(find.text('Save med history'));
     await tester.tap(find.text('Save med history'));
     await tester.pumpAndSettle();
     expect(controller.activeMeds().length, 1);
 
+    await tester.ensureVisible(find.text('Add clinical note'));
     await tester.tap(find.text('Add clinical note'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Status: note-saved'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Status: note-saved'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Add lab result'));
     await tester.tap(find.text('Add lab result'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Status: lab-saved'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Status: lab-saved'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Add treatment plan'));
     await tester.tap(find.text('Add treatment plan'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Status: plan-saved'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Status: plan-saved'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Add health vault doc'));
     await tester.tap(find.text('Add health vault doc'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Status: health-doc-saved'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Status: health-doc-saved'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Health vault: 1'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Health vault: 1'), findsOneWidget);
   });
 
@@ -79,6 +119,11 @@ void main() {
     await tester.tap(find.text('Add weight'));
     await tester.pumpAndSettle();
     expect(controller.status, 'salud-readonly');
+    await tester.scrollUntilVisible(
+      find.textContaining('Status: salud-readonly'),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Status: salud-readonly'), findsOneWidget);
   });
 }

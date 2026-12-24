@@ -8,11 +8,11 @@
 2. **Sync client** pushes structured rows with each row’s **persisted** `writtenAt` (never mint push-time). Entity types include Primer producto sets plus `weight_entry`, `clinical_note`, `lab_result`, `treatment_plan`, `incident`, and Hogar structured types (`care_task`, `care_task_completion`, `household_currency`, `expense` with embedded shares, `service_contact`, `service_appointment`) (REQ-SYNC-002/003/004/005).
 3. **Dart Frog API** validates the household session, **denies** any household-scoped row the session cannot prove belongs to that household (missing household id is deny), applies **LWW per row** against PostgreSQL using the row's write timestamp/revision, and returns the accepted revision set.
 4. **Pull** returns server rows newer than the client's cursor; Drift upserts winners with atomic LWW (`DoUpdate` / CAS on `writtenAt`). The client advances its pull cursor **only after** a row applies successfully.
-5. **Plan catalog:** Public GET from API returns four configurable tiers from PostgreSQL (`maxSeats`, `maxLocalDocumentBytes`, `maxPets`, closed `features` map). Client stores a snapshot including features. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
+5. **Plan catalog:** Public GET from API returns four configurable tiers from PostgreSQL (`maxSeats`, `maxLocalDocumentBytes`, `maxPets`, closed `features` map, `maxFileSizeBytes`, `uploadPaceFiles`, `uploadPaceWindowMinutes`). Client stores a snapshot including features and household-file caps. If catalog sync fails, client keeps the **last cached** snapshot (FC-C1) — not fail-closed.
 6. **Admin catalog mutate:** Flutter Web `apps/admin` authenticates as AdminUser (email+password) → admin session token → PUT tier flags/limits. Household User/Dueño paths never write the global catalog (REQ-ADMIN-001).
 7. **Soft-gate:** After a successful catalog sync, mobile and household web read cached features; keyed `ai` / `plusPermissions` false ⇒ hide/disable entry and keep data (REQ-PLAN-004). Unkeyed Salud/Incidents stay open.
-8. **Binary document / photo bytes** stay on-device or in that browser and are never pushed (FC-2=B / REQ-DOC-001/002 / REQ-WEB-001). Health vault docs share the same byte budget; only metadata syncs.
-9. **Local document backup/export (Pending #7):** OS backup inclusion keeps bytes on-device for phone restore (REQ-DOC-004). In-app export builds an unencrypted ZIP of local docs (household or per-pet) and egresses via the system share sheet (REQ-DOC-003); missing files are skipped with warn; no in-app import; temp ZIP bytes do not inflate the document store budget.
+8. **Household file bytes** upload over HTTPS to a private object/file store beside the API after household encryption. Download decrypts for a signed-in member of that household. Metadata stays LWW; bytes are not pull/push synced (REQ-DOC-001/005/008, ADR-0003). The phone may keep a local copy; household web always downloads on open. First online after the change uploads leftover local files. Postgres holds `household_file_meta` and `household_file_keys`, not bytes.
+9. **Household document backup/export:** Guidance says files live in Müru on every device; phone OS backup is extra (REQ-DOC-004). ZIP export decrypts readable PDFs/photos for the signed-in member, with the existing share caution (REQ-DOC-003). Phone with internet downloads missing household files into the ZIP; offline phone ZIP uses local files and warns if some are missing. Household web ZIP needs internet. Missing files are skipped with warn; no in-app import; temp ZIP bytes do not inflate a document store budget.
 10. **Caregiver password (D3):** Create/accept account sets a password on app and web (REQ-AUTH-002). Login with email+password issues an opaque household session. Forgot-password emails a single-use token to household web; completing reset writes a new `PasswordHash` (REQ-AUTH-003). Reset/invite secrets travel on the delivery channel only.
 11. **Household web calendar (D3-6′=A′):** Web CalendarEvent CRUD syncs via LWW. Google/Apple one-way push stays on mobile after sync (REQ-CAL-003 / REQ-WEB-001).
 
@@ -57,5 +57,13 @@
 
 1. `apps/household_web` authenticates with caregiver email+password (same User store as mobile; AdminUser stays separate).
 2. Shell menu opens Done caregiver modules; local Drift + same LWW sync API as mobile (REQ-WEB-001).
-3. Document bytes remain in that browser; invite/reset links land on household web HTTPS.
+3. Household files list from metadata; open always downloads from the private store; add/delete/replace need internet; the browser does not keep a durable copy. Invite/reset links land on household web HTTPS.
+
+## Object storage for documents (Pending #9 / MUR-22)
+
+1. Signed-in household member POSTs `/household/files` with document id, pet id, MIME, kind, and bytes. API checks membership, archived-pet view-only, per-plan max file size, MIME/HEIC conversion, and per-person upload pace.
+2. API encrypts with the household key (created once and stored in `household_file_keys`) and writes ciphertext to the private object store. First successful store of the same DocumentId wins.
+3. GET `/household/files` lists that household’s stored files for a signed-in member. GET `/household/files/:id` requires a household session, loads metadata, decrypts, and returns bytes. A member of another household, a removed member, or an AdminUser is denied.
+4. DELETE `/household/files/:id` removes metadata and the object. No Müru trash. Lab rows stay if a lab PDF is deleted. The attachment is marked missing only after a successful household file list no longer includes that file. That mark advances the lab `writtenAt`, so an older sync pull cannot restore the attachment.
+5. Admin edits catalog numbers only.
 

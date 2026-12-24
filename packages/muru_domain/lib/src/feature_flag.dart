@@ -64,17 +64,26 @@ class DomainPlanTierConfig {
     required this.maxSeats,
     required this.maxLocalDocumentBytes,
     required this.maxPets,
+    this.maxFileSizeBytes = 10 * 1024 * 1024,
+    this.uploadPaceFiles = 20,
+    this.uploadPaceWindowMinutes = 10,
     required Map<String, bool> features,
   }) : features = Map<String, bool>.unmodifiable(features) {
     assert(maxSeats > 0, 'pre: maxSeats > 0');
     assert(maxLocalDocumentBytes > 0, 'pre: maxLocalDocumentBytes > 0');
     assert(maxPets > 0, 'pre: maxPets > 0');
+    assert(maxFileSizeBytes > 0, 'pre: maxFileSizeBytes > 0');
+    assert(uploadPaceFiles > 0, 'pre: uploadPaceFiles > 0');
+    assert(uploadPaceWindowMinutes > 0, 'pre: uploadPaceWindowMinutes > 0');
   }
 
   final PlanTier id;
   final int maxSeats;
   final int maxLocalDocumentBytes;
   final int maxPets;
+  final int maxFileSizeBytes;
+  final int uploadPaceFiles;
+  final int uploadPaceWindowMinutes;
   final Map<String, bool> features;
 
   /// Drop non-vocabulary keys (e.g. legacy `pets` stub) for client cache.

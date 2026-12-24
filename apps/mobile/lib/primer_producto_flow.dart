@@ -3,6 +3,8 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 import 'package:muru_auth/muru_auth.dart';
+import 'package:muru_mobile/household_file_delete_confirm.dart';
+import 'package:muru_mobile/household_screen_files.dart';
 
 /// Non-layout Primer producto controller. REQ-PET-002 / REQ-FEED-001 / REQ-CAL-001
 class PrimerProductoController {
@@ -10,15 +12,21 @@ class PrimerProductoController {
     required this.repo,
     required this.calendarPush,
     required this.documentStore,
+    this.householdFiles,
   });
 
   final CimientosRepository repo;
   final ExternalCalendarPushService calendarPush;
   final LocalDocumentStore documentStore;
+  final HouseholdScreenFiles? householdFiles;
 
   String? status;
+  List<int>? openedBytes;
+  DocumentId? lastDocId;
   PetId? selectedPetId;
   CalendarEvent? lastPushedEvent;
+  DocumentId? _pendingReplacePrevious;
+  DocumentId? _pendingReplaceNext;
 
   Future<void> ensureHousehold() async {
     final existing = await repo.getHousehold(HouseholdId('h-pp'));
@@ -37,6 +45,7 @@ class PrimerProductoController {
     required String species,
   }) async {
     await ensureHousehold();
+    final existing = await repo.getPetProfile(PetId('pet-pp'));
     final pet = PetProfile(
       id: PetId('pet-pp'),
       householdId: HouseholdId('h-pp'),
@@ -50,8 +59,9 @@ class PrimerProductoController {
       treatsToysFood: 'kibble',
       careInstructions: 'walk daily',
       medicalNotes: 'none',
-      photo: PhotoRef('/photos/pet-pp.jpg'),
+      photo: existing?.photo ?? PhotoRef(''),
       archived: false,
+      preferredWeightUnit: existing?.preferredWeightUnit ?? WeightUnit.kg,
     );
     await repo.upsertPetProfile(pet, writtenAt: DateTime.now().toUtc());
     selectedPetId = pet.id;
@@ -148,10 +158,40 @@ class PrimerProductoController {
   }
 
   Future<void> addLocalDoc({required int sizeBytes}) async {
+    assert(sizeBytes >= 0, 'pre: sizeBytes');
     final petId = selectedPetId ?? PetId('pet-pp');
+    final profile = await repo.getPetProfile(petId);
+    if (profile?.archived == true) {
+      status = 'archived';
+      return;
+    }
+    var id = DocumentId(
+      'doc-$sizeBytes-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    final bytes = List<int>.filled(sizeBytes < 4 ? 4 : sizeBytes, 1);
+    bytes[0] = 0x25;
+    bytes[1] = 0x50;
+    bytes[2] = 0x44;
+    bytes[3] = 0x46;
+    final files = householdFiles;
+    String? err;
+    if (files != null) {
+      err = await files.addDocument(
+        id: id,
+        petId: petId,
+        mimeType: MimeType.pdf,
+        bytes: bytes,
+        kind: LocalDocKind.petDocument,
+      );
+      id = files.lastAddedDocumentId ?? id;
+      if (err != null && !householdFileWritePending(err)) {
+        status = err;
+        return;
+      }
+    }
     documentStore.add(
       LocalDocument(
-        id: DocumentId('doc-$sizeBytes'),
+        id: id,
         petId: petId,
         mimeType: MimeType.pdf,
         path: FilePath('/docs/$sizeBytes.pdf'),
@@ -159,11 +199,249 @@ class PrimerProductoController {
         kind: LocalDocKind.petDocument,
       ),
     );
-    await repo.saveLocalDocumentMeta(documentStore.documentsFor(petId).last);
-    status = 'doc-saved';
+    lastDocId = id;
+    await _saveAddedDocumentMeta(petId, id);
+    status = err ?? 'doc-saved';
+    assert(status != null, 'post: doc-saved');
   }
 
-  Future<void> archiveExcessKeeping(List<PetId> keep, {required int maxActive}) async {
+  Future<void> _saveAddedDocumentMeta(PetId petId, DocumentId id) async {
+    const max = 100000;
+    var n = 0;
+    for (final doc in documentStore.documentsFor(petId)) {
+      if (n >= max) break;
+      n++;
+      if (doc.id != id) continue;
+      await repo.saveLocalDocumentMeta(doc);
+      return;
+    }
+  }
+
+  /// REQ-DOC-001 / OS-1 / OS-7 — profile photo is a household file; replace deletes the previous one.
+  Future<void> saveProfilePhoto() async {
+    final petId = selectedPetId ?? PetId('pet-pp');
+    final profile = await repo.getPetProfile(petId);
+    if (profile == null) {
+      status = 'need-pet';
+      return;
+    }
+    if (profile.archived) {
+      status = 'archived';
+      return;
+    }
+    final previous = _previousProfilePhotoId(petId);
+    await _storeProfilePhoto(profile, petId);
+    await _replacePreviousPhoto(previous);
+  }
+
+  Future<void> completePendingPhotoReplace() async {
+    final previous = _pendingReplacePrevious;
+    final next = _pendingReplaceNext;
+    if (previous == null || next == null) return;
+    final files = householdFiles;
+    if (files != null && files.isUploadPending(next)) return;
+    if (files != null && !files.hasLocalCopy(next)) {
+      _pendingReplacePrevious = null;
+      _pendingReplaceNext = null;
+      return;
+    }
+    final deleted = await _deleteReplacedProfilePhoto(previous);
+    if (!deleted) return;
+    _pendingReplacePrevious = null;
+    _pendingReplaceNext = null;
+  }
+
+  Future<void> _replacePreviousPhoto(DocumentId? previous) async {
+    if (previous == null) return;
+    final next = lastDocId;
+    final files = householdFiles;
+    if (next != null && files != null && files.isUploadPending(next)) {
+      _pendingReplacePrevious = previous;
+      _pendingReplaceNext = next;
+      return;
+    }
+    if (status == 'photo-saved') {
+      final deleted = await _deleteReplacedProfilePhoto(previous);
+      if (deleted) return;
+    } else if (!_photoReplaceDeferred(status)) {
+      return;
+    }
+    _pendingReplacePrevious = previous;
+    _pendingReplaceNext = next;
+  }
+
+  bool _photoReplaceDeferred(String? value) {
+    if (householdFileWritePending(value)) return true;
+    return value != null && value.contains('Wait');
+  }
+
+  Future<void> _storeProfilePhoto(PetProfile profile, PetId petId) async {
+    var id = DocumentId(
+      'profile-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    final bytes = <int>[0xFF, 0xD8, 0xFF, ...List<int>.filled(16, 1)];
+    final files = householdFiles;
+    String? err;
+    if (files != null) {
+      err = await files.addDocument(
+        id: id,
+        petId: petId,
+        mimeType: MimeType.jpeg,
+        bytes: bytes,
+        kind: LocalDocKind.profilePhoto,
+      );
+      id = files.lastAddedDocumentId ?? id;
+      if (files.isUploadPending(id)) {
+        err ??= 'Upload pending; will retry';
+      } else if (err != null && !_photoReplaceDeferred(err)) {
+        status = err;
+        return;
+      }
+    }
+    final doc = LocalDocument(
+      id: id,
+      petId: petId,
+      mimeType: MimeType.jpeg,
+      path: FilePath('/cache/${id.value}'),
+      size: StorageBytes(bytes.length),
+      kind: LocalDocKind.profilePhoto,
+    );
+    documentStore.rememberStored(doc);
+    await repo.saveLocalDocumentMeta(doc);
+    await _bindProfilePhoto(profile, id);
+    lastDocId = id;
+    status = err ?? 'photo-saved';
+  }
+
+  Future<void> _bindProfilePhoto(PetProfile profile, DocumentId id) async {
+    await repo.upsertPetProfile(
+      PetProfile(
+        id: profile.id,
+        householdId: profile.householdId,
+        species: profile.species,
+        name: profile.name,
+        physique: profile.physique,
+        ageLabel: profile.ageLabel,
+        personality: profile.personality,
+        likes: profile.likes,
+        fears: profile.fears,
+        treatsToysFood: profile.treatsToysFood,
+        careInstructions: profile.careInstructions,
+        medicalNotes: profile.medicalNotes,
+        photo: PhotoRef(''),
+        archived: profile.archived,
+        preferredWeightUnit: profile.preferredWeightUnit,
+      ),
+      writtenAt: DateTime.now().toUtc(),
+    );
+  }
+
+  DocumentId? _previousProfilePhotoId(PetId petId) {
+    const max = 100000;
+    var n = 0;
+    DocumentId? previous;
+    for (final doc in documentStore.allLocalDocuments()) {
+      if (n >= max) break;
+      n++;
+      if (doc.petId != petId || doc.kind != LocalDocKind.profilePhoto) {
+        continue;
+      }
+      previous = doc.id;
+    }
+    return previous;
+  }
+
+  Future<bool> _deleteReplacedProfilePhoto(DocumentId previous) async {
+    final files = householdFiles;
+    if (files != null) {
+      final err = await files.deleteDocument(previous);
+      if (err != null && !householdFileWritePending(err)) {
+        return false;
+      }
+      if (err != null && householdFileWritePending(err)) {
+        documentStore.delete(previous);
+        return false;
+      }
+    }
+    documentStore.delete(previous);
+    await repo.deleteLocalDocumentMeta(previous);
+    return true;
+  }
+
+  Future<void> openHouseholdFile() async {
+    final id = lastDocId ?? DocumentId('doc-20');
+    final petId = selectedPetId ?? PetId('pet-pp');
+    final files = householdFiles;
+    if (files == null) {
+      status = 'doc-open-local';
+      return;
+    }
+    openedBytes = await files.openDocument(
+      id: id,
+      petId: petId,
+      mimeType: MimeType.pdf,
+      kind: LocalDocKind.petDocument,
+    );
+    status = openedBytes == null ? 'doc-open-failed' : 'doc-opened';
+  }
+
+  /// REQ-DOC-005 / OS-7 — confirmed delete removes the household file
+  Future<void> deleteHouseholdFile() async {
+    final id = lastDocId;
+    if (id == null) {
+      status = 'need-doc';
+      return;
+    }
+    assert(id.value.isNotEmpty, 'pre: id');
+    final petId = selectedPetId ?? PetId('pet-pp');
+    final profile = await repo.getPetProfile(petId);
+    if (profile?.archived == true) {
+      status = 'archived';
+      return;
+    }
+    final files = householdFiles;
+    String? err;
+    if (files != null) {
+      err = await files.deleteDocument(id);
+      if (err != null && !householdFileWritePending(err)) {
+        status = err;
+        return;
+      }
+    }
+    documentStore.delete(id);
+    if (err == null || !householdFileWritePending(err)) {
+      await repo.deleteLocalDocumentMeta(id);
+    }
+    lastDocId = null;
+    status = err ?? 'doc-deleted';
+    assert(lastDocId == null, 'post: deleted');
+  }
+
+  Future<void> restoreListedDocumentMeta() async {
+    const max = 100000;
+    var n = 0;
+    for (final doc in documentStore.allLocalDocuments()) {
+      if (n >= max) break;
+      n++;
+      final existing = await repo.documentsFor(doc.petId);
+      var found = false;
+      const innerMax = 100000;
+      var i = 0;
+      for (final row in existing) {
+        if (i >= innerMax) break;
+        i++;
+        if (row.id == doc.id) found = true;
+      }
+      if (found) continue;
+      await repo.saveLocalDocumentMeta(doc);
+      lastDocId ??= doc.id;
+    }
+  }
+
+  Future<void> archiveExcessKeeping(
+    List<PetId> keep, {
+    required int maxActive,
+  }) async {
     await ensureHousehold();
     if (keep.isEmpty) {
       status = 'archive-noop';
@@ -174,42 +452,107 @@ class PrimerProductoController {
       maxActivePets: maxActive > 0 ? maxActive : 1,
     );
     final skeletons = await repo.petsFor(HouseholdId('h-pp'));
+    await _seedArchiveRoster(roster, skeletons);
+    if (roster.activeCount == 0 && skeletons.isEmpty) {
+      status = 'archive-noop';
+      return;
+    }
+    if (!_keepIdsKnown(skeletons, keep)) {
+      status = 'archive-invalid-keep';
+      return;
+    }
+    await _applyArchiveKeep(roster, keep, skeletons, maxActive);
+  }
+
+  Future<void> _seedArchiveRoster(
+    PetRoster roster,
+    List<PetRecord> skeletons,
+  ) async {
+    const max = 1000;
+    var n = 0;
     for (final skeleton in skeletons) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       final profile = await repo.getPetProfile(skeleton.id);
       if (profile != null) {
         roster.seedExisting(profile);
       }
     }
-    if (roster.activeCount == 0 && skeletons.isEmpty) {
-      status = 'archive-noop';
-      return;
+  }
+
+  bool _keepIdsKnown(List<PetRecord> skeletons, List<PetId> keep) {
+    final known = <String>{};
+    const max = 1000;
+    var n = 0;
+    for (final skeleton in skeletons) {
+      if (n >= max) break;
+      n++;
+      known.add(skeleton.id.value);
     }
+    n = 0;
+    for (final id in keep) {
+      if (n >= max) break;
+      n++;
+      if (!known.contains(id.value)) return false;
+    }
+    return true;
+  }
+
+  Future<void> _applyArchiveKeep(
+    PetRoster roster,
+    List<PetId> keep,
+    List<PetRecord> skeletons,
+    int maxActive,
+  ) async {
     final useCase = PlanDowngradeArchiveUseCase(roster: roster);
-    final known = {for (final s in skeletons) s.id.value};
-    if (keep.any((id) => !known.contains(id.value))) {
-      status = 'archive-invalid-keep';
-      return;
-    }
     try {
       useCase.run(
         keepActive: keep,
         newMaxActivePets: maxActive,
         actor: ParticipantId('p-pp'),
       );
-      for (final id in keep) {
-        await repo.setPetArchived(id, archived: false);
-      }
-      for (final skeleton in skeletons) {
-        if (!keep.any((k) => k.value == skeleton.id.value)) {
-          await repo.setPetArchived(skeleton.id, archived: true);
-        }
-      }
+      await _unarchiveKept(keep);
+      await _archiveUnkept(skeletons, keep);
       status = 'archive-applied';
     } on PetQuotaExceededException {
       status = 'archive-quota-error';
     } on ArgumentError {
       status = 'archive-invalid-keep';
     }
+  }
+
+  Future<void> _unarchiveKept(List<PetId> keep) async {
+    const max = 1000;
+    var n = 0;
+    for (final id in keep) {
+      if (n >= max) break;
+      n++;
+      await repo.setPetArchived(id, archived: false);
+    }
+  }
+
+  Future<void> _archiveUnkept(List<PetRecord> skeletons, List<PetId> keep) async {
+    const max = 1000;
+    var n = 0;
+    for (final skeleton in skeletons) {
+      if (n >= max) break;
+      n++;
+      if (!_keepContains(keep, skeleton.id)) {
+        await repo.setPetArchived(skeleton.id, archived: true);
+      }
+    }
+  }
+
+  bool _keepContains(List<PetId> keep, PetId id) {
+    const max = 1000;
+    var n = 0;
+    for (final item in keep) {
+      if (n >= max) break;
+      n++;
+      if (item.value == id.value) return true;
+    }
+    return false;
   }
 }
 
@@ -226,6 +569,30 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
   final _name = TextEditingController(text: 'Michi');
 
   @override
+  void initState() {
+    super.initState();
+    _refreshListed();
+  }
+
+  Future<void> _refreshListed() async {
+    final files = widget.controller.householdFiles;
+    await files?.refreshListed();
+    if (files != null) {
+      const max = 10000;
+      var n = 0;
+      for (final id in files.takeFinishedDeletes()) {
+        if (n >= max) break;
+        n++;
+        await widget.controller.repo.deleteLocalDocumentMeta(id);
+      }
+    }
+    await widget.controller.restoreListedDocumentMeta();
+    await widget.controller.completePendingPhotoReplace();
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     super.dispose();
@@ -233,7 +600,7 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
 
   Future<void> _run(Future<void> Function() action) async {
     await action();
-    setState(() {});
+    await _refreshListed();
   }
 
   @override
@@ -255,9 +622,8 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
           ),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: () => _run(
-              () => c.saveFullProfile(name: _name.text, species: 'cat'),
-            ),
+            onPressed: () =>
+                _run(() => c.saveFullProfile(name: _name.text, species: 'cat')),
             child: const Text('Save profile'),
           ),
           FilledButton(
@@ -282,15 +648,37 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
             onPressed: () => _run(c.addMinimalSalud),
             child: const Text('Save minimal Salud'),
           ),
-          FilledButton(
-            onPressed: () => _run(() => c.addLocalDoc(sizeBytes: 20)),
-            child: const Text('Add local PDF'),
-          ),
           if (c.status != null) Text('Status: ${c.status}'),
           if (c.lastPushedEvent?.externalGoogleId != null)
             Text('Google id: ${c.lastPushedEvent!.externalGoogleId}'),
+          ..._householdFileActions(c),
         ],
       ),
     );
+  }
+
+  List<Widget> _householdFileActions(PrimerProductoController c) {
+    return [
+      FilledButton(
+        onPressed: () => _run(c.saveProfilePhoto),
+        child: const Text('Save profile photo'),
+      ),
+      FilledButton(
+        onPressed: () => _run(() => c.addLocalDoc(sizeBytes: 20)),
+        child: const Text('Add local PDF'),
+      ),
+      FilledButton(
+        onPressed: () => _run(c.openHouseholdFile),
+        child: const Text('Open household file'),
+      ),
+      FilledButton(
+        onPressed: () => _run(() async {
+          final ok = await confirmHouseholdFileDelete(context);
+          if (!ok) return;
+          await c.deleteHouseholdFile();
+        }),
+        child: const Text('Delete household file'),
+      ),
+    ];
   }
 }

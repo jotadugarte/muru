@@ -50,7 +50,7 @@
   "handoffErrorPlaceholder": "Estado de error — no se pudo completar la acción.",
   "appTitleDocumentsBackup": "Müru · Documentos",
   "appTitleSettings": "Müru · Ajustes",
-  "osBackupGuidance": "Tus archivos viven en este teléfono. Activa el respaldo de iCloud o Google para no perderlos. Müru no sube estos archivos a la nube.",
+  "osBackupGuidance": "Los archivos del hogar viven en Müru y se ven en cada dispositivo. Los archivos están cifrados. Activa el respaldo de iCloud o Google para que este teléfono conserve una copia extra.",
   "exportCareWarning": "Comparte el ZIP solo con quien confíes.",
   "exportHousehold": "Exportar todos los documentos del hogar",
   "exportPet": "Exportar esta mascota",

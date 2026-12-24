@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -398,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @osBackupGuidance.
   ///
   /// In en, this message translates to:
-  /// **'Your files live on this phone. Turn on iCloud or Google backup so you do not lose them. Müru does not upload these files to the cloud.'**
+  /// **'Household files live in Müru and show on every device. Files are encrypted. Turn on iCloud or Google backup so this phone keeps an extra copy.'**
   String get osBackupGuidance;
 
   /// No description provided for @exportCareWarning.

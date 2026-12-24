@@ -182,6 +182,7 @@ class LabResultRows extends Table {
   TextColumn get clinic => text().nullable()();
   TextColumn get analytesJson => text()();
   TextColumn get attachmentId => text().nullable()();
+  BoolColumn get attachmentMissing => boolean().withDefault(const Constant(false))();
   DateTimeColumn get writtenAt => dateTime()();
 
   @override
@@ -217,6 +218,15 @@ class LocalDocumentRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Tombstones so a deleted document meta row can sync. REQ-DOC-005 / schema 12
+class DocumentMetaDeleteRows extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class InviteRows extends Table {
   TextColumn get id => text()();
   TextColumn get householdId => text()();
@@ -235,6 +245,12 @@ class PlanCatalogCache extends Table {
   IntColumn get maxPets => integer().withDefault(const Constant(2))();
   TextColumn get featuresJson =>
       text().withDefault(const Constant('{}'))();
+  IntColumn get maxFileSizeBytes =>
+      integer().withDefault(const Constant(10485760))();
+  IntColumn get uploadPaceFiles =>
+      integer().withDefault(const Constant(20))();
+  IntColumn get uploadPaceWindowMinutes =>
+      integer().withDefault(const Constant(10))();
   DateTimeColumn get cachedAt => dateTime()();
 
   @override

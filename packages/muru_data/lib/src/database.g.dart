@@ -99,6 +99,10 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {email},
+  ];
+  @override
   User map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return User(
@@ -2537,6 +2541,42 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _maxFileSizeBytesMeta = const VerificationMeta(
+    'maxFileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> maxFileSizeBytes = GeneratedColumn<int>(
+    'max_file_size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10485760),
+  );
+  static const VerificationMeta _uploadPaceFilesMeta = const VerificationMeta(
+    'uploadPaceFiles',
+  );
+  @override
+  late final GeneratedColumn<int> uploadPaceFiles = GeneratedColumn<int>(
+    'upload_pace_files',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(20),
+  );
+  static const VerificationMeta _uploadPaceWindowMinutesMeta =
+      const VerificationMeta('uploadPaceWindowMinutes');
+  @override
+  late final GeneratedColumn<int> uploadPaceWindowMinutes =
+      GeneratedColumn<int>(
+        'upload_pace_window_minutes',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(10),
+      );
   static const VerificationMeta _cachedAtMeta = const VerificationMeta(
     'cachedAt',
   );
@@ -2555,6 +2595,9 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
     maxLocalDocumentBytes,
     maxPets,
     featuresJson,
+    maxFileSizeBytes,
+    uploadPaceFiles,
+    uploadPaceWindowMinutes,
     cachedAt,
   ];
   @override
@@ -2609,6 +2652,33 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
         ),
       );
     }
+    if (data.containsKey('max_file_size_bytes')) {
+      context.handle(
+        _maxFileSizeBytesMeta,
+        maxFileSizeBytes.isAcceptableOrUnknown(
+          data['max_file_size_bytes']!,
+          _maxFileSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('upload_pace_files')) {
+      context.handle(
+        _uploadPaceFilesMeta,
+        uploadPaceFiles.isAcceptableOrUnknown(
+          data['upload_pace_files']!,
+          _uploadPaceFilesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('upload_pace_window_minutes')) {
+      context.handle(
+        _uploadPaceWindowMinutesMeta,
+        uploadPaceWindowMinutes.isAcceptableOrUnknown(
+          data['upload_pace_window_minutes']!,
+          _uploadPaceWindowMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('cached_at')) {
       context.handle(
         _cachedAtMeta,
@@ -2646,6 +2716,18 @@ class $PlanCatalogCacheTable extends PlanCatalogCache
         DriftSqlType.string,
         data['${effectivePrefix}features_json'],
       )!,
+      maxFileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_file_size_bytes'],
+      )!,
+      uploadPaceFiles: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upload_pace_files'],
+      )!,
+      uploadPaceWindowMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upload_pace_window_minutes'],
+      )!,
       cachedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}cached_at'],
@@ -2666,6 +2748,9 @@ class PlanCatalogCacheData extends DataClass
   final int maxLocalDocumentBytes;
   final int maxPets;
   final String featuresJson;
+  final int maxFileSizeBytes;
+  final int uploadPaceFiles;
+  final int uploadPaceWindowMinutes;
   final DateTime cachedAt;
   const PlanCatalogCacheData({
     required this.tier,
@@ -2673,6 +2758,9 @@ class PlanCatalogCacheData extends DataClass
     required this.maxLocalDocumentBytes,
     required this.maxPets,
     required this.featuresJson,
+    required this.maxFileSizeBytes,
+    required this.uploadPaceFiles,
+    required this.uploadPaceWindowMinutes,
     required this.cachedAt,
   });
   @override
@@ -2683,6 +2771,9 @@ class PlanCatalogCacheData extends DataClass
     map['max_local_document_bytes'] = Variable<int>(maxLocalDocumentBytes);
     map['max_pets'] = Variable<int>(maxPets);
     map['features_json'] = Variable<String>(featuresJson);
+    map['max_file_size_bytes'] = Variable<int>(maxFileSizeBytes);
+    map['upload_pace_files'] = Variable<int>(uploadPaceFiles);
+    map['upload_pace_window_minutes'] = Variable<int>(uploadPaceWindowMinutes);
     map['cached_at'] = Variable<DateTime>(cachedAt);
     return map;
   }
@@ -2694,6 +2785,9 @@ class PlanCatalogCacheData extends DataClass
       maxLocalDocumentBytes: Value(maxLocalDocumentBytes),
       maxPets: Value(maxPets),
       featuresJson: Value(featuresJson),
+      maxFileSizeBytes: Value(maxFileSizeBytes),
+      uploadPaceFiles: Value(uploadPaceFiles),
+      uploadPaceWindowMinutes: Value(uploadPaceWindowMinutes),
       cachedAt: Value(cachedAt),
     );
   }
@@ -2711,6 +2805,11 @@ class PlanCatalogCacheData extends DataClass
       ),
       maxPets: serializer.fromJson<int>(json['maxPets']),
       featuresJson: serializer.fromJson<String>(json['featuresJson']),
+      maxFileSizeBytes: serializer.fromJson<int>(json['maxFileSizeBytes']),
+      uploadPaceFiles: serializer.fromJson<int>(json['uploadPaceFiles']),
+      uploadPaceWindowMinutes: serializer.fromJson<int>(
+        json['uploadPaceWindowMinutes'],
+      ),
       cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
     );
   }
@@ -2723,6 +2822,11 @@ class PlanCatalogCacheData extends DataClass
       'maxLocalDocumentBytes': serializer.toJson<int>(maxLocalDocumentBytes),
       'maxPets': serializer.toJson<int>(maxPets),
       'featuresJson': serializer.toJson<String>(featuresJson),
+      'maxFileSizeBytes': serializer.toJson<int>(maxFileSizeBytes),
+      'uploadPaceFiles': serializer.toJson<int>(uploadPaceFiles),
+      'uploadPaceWindowMinutes': serializer.toJson<int>(
+        uploadPaceWindowMinutes,
+      ),
       'cachedAt': serializer.toJson<DateTime>(cachedAt),
     };
   }
@@ -2733,6 +2837,9 @@ class PlanCatalogCacheData extends DataClass
     int? maxLocalDocumentBytes,
     int? maxPets,
     String? featuresJson,
+    int? maxFileSizeBytes,
+    int? uploadPaceFiles,
+    int? uploadPaceWindowMinutes,
     DateTime? cachedAt,
   }) => PlanCatalogCacheData(
     tier: tier ?? this.tier,
@@ -2740,6 +2847,10 @@ class PlanCatalogCacheData extends DataClass
     maxLocalDocumentBytes: maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
     maxPets: maxPets ?? this.maxPets,
     featuresJson: featuresJson ?? this.featuresJson,
+    maxFileSizeBytes: maxFileSizeBytes ?? this.maxFileSizeBytes,
+    uploadPaceFiles: uploadPaceFiles ?? this.uploadPaceFiles,
+    uploadPaceWindowMinutes:
+        uploadPaceWindowMinutes ?? this.uploadPaceWindowMinutes,
     cachedAt: cachedAt ?? this.cachedAt,
   );
   PlanCatalogCacheData copyWithCompanion(PlanCatalogCacheCompanion data) {
@@ -2753,6 +2864,15 @@ class PlanCatalogCacheData extends DataClass
       featuresJson: data.featuresJson.present
           ? data.featuresJson.value
           : this.featuresJson,
+      maxFileSizeBytes: data.maxFileSizeBytes.present
+          ? data.maxFileSizeBytes.value
+          : this.maxFileSizeBytes,
+      uploadPaceFiles: data.uploadPaceFiles.present
+          ? data.uploadPaceFiles.value
+          : this.uploadPaceFiles,
+      uploadPaceWindowMinutes: data.uploadPaceWindowMinutes.present
+          ? data.uploadPaceWindowMinutes.value
+          : this.uploadPaceWindowMinutes,
       cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
     );
   }
@@ -2765,6 +2885,9 @@ class PlanCatalogCacheData extends DataClass
           ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
           ..write('maxPets: $maxPets, ')
           ..write('featuresJson: $featuresJson, ')
+          ..write('maxFileSizeBytes: $maxFileSizeBytes, ')
+          ..write('uploadPaceFiles: $uploadPaceFiles, ')
+          ..write('uploadPaceWindowMinutes: $uploadPaceWindowMinutes, ')
           ..write('cachedAt: $cachedAt')
           ..write(')'))
         .toString();
@@ -2777,6 +2900,9 @@ class PlanCatalogCacheData extends DataClass
     maxLocalDocumentBytes,
     maxPets,
     featuresJson,
+    maxFileSizeBytes,
+    uploadPaceFiles,
+    uploadPaceWindowMinutes,
     cachedAt,
   );
   @override
@@ -2788,6 +2914,9 @@ class PlanCatalogCacheData extends DataClass
           other.maxLocalDocumentBytes == this.maxLocalDocumentBytes &&
           other.maxPets == this.maxPets &&
           other.featuresJson == this.featuresJson &&
+          other.maxFileSizeBytes == this.maxFileSizeBytes &&
+          other.uploadPaceFiles == this.uploadPaceFiles &&
+          other.uploadPaceWindowMinutes == this.uploadPaceWindowMinutes &&
           other.cachedAt == this.cachedAt);
 }
 
@@ -2797,6 +2926,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
   final Value<int> maxLocalDocumentBytes;
   final Value<int> maxPets;
   final Value<String> featuresJson;
+  final Value<int> maxFileSizeBytes;
+  final Value<int> uploadPaceFiles;
+  final Value<int> uploadPaceWindowMinutes;
   final Value<DateTime> cachedAt;
   final Value<int> rowid;
   const PlanCatalogCacheCompanion({
@@ -2805,6 +2937,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     this.maxLocalDocumentBytes = const Value.absent(),
     this.maxPets = const Value.absent(),
     this.featuresJson = const Value.absent(),
+    this.maxFileSizeBytes = const Value.absent(),
+    this.uploadPaceFiles = const Value.absent(),
+    this.uploadPaceWindowMinutes = const Value.absent(),
     this.cachedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2814,6 +2949,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     this.maxLocalDocumentBytes = const Value.absent(),
     this.maxPets = const Value.absent(),
     this.featuresJson = const Value.absent(),
+    this.maxFileSizeBytes = const Value.absent(),
+    this.uploadPaceFiles = const Value.absent(),
+    this.uploadPaceWindowMinutes = const Value.absent(),
     required DateTime cachedAt,
     this.rowid = const Value.absent(),
   }) : tier = Value(tier),
@@ -2825,6 +2963,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     Expression<int>? maxLocalDocumentBytes,
     Expression<int>? maxPets,
     Expression<String>? featuresJson,
+    Expression<int>? maxFileSizeBytes,
+    Expression<int>? uploadPaceFiles,
+    Expression<int>? uploadPaceWindowMinutes,
     Expression<DateTime>? cachedAt,
     Expression<int>? rowid,
   }) {
@@ -2835,6 +2976,10 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
         'max_local_document_bytes': maxLocalDocumentBytes,
       if (maxPets != null) 'max_pets': maxPets,
       if (featuresJson != null) 'features_json': featuresJson,
+      if (maxFileSizeBytes != null) 'max_file_size_bytes': maxFileSizeBytes,
+      if (uploadPaceFiles != null) 'upload_pace_files': uploadPaceFiles,
+      if (uploadPaceWindowMinutes != null)
+        'upload_pace_window_minutes': uploadPaceWindowMinutes,
       if (cachedAt != null) 'cached_at': cachedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2846,6 +2991,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     Value<int>? maxLocalDocumentBytes,
     Value<int>? maxPets,
     Value<String>? featuresJson,
+    Value<int>? maxFileSizeBytes,
+    Value<int>? uploadPaceFiles,
+    Value<int>? uploadPaceWindowMinutes,
     Value<DateTime>? cachedAt,
     Value<int>? rowid,
   }) {
@@ -2856,6 +3004,10 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
           maxLocalDocumentBytes ?? this.maxLocalDocumentBytes,
       maxPets: maxPets ?? this.maxPets,
       featuresJson: featuresJson ?? this.featuresJson,
+      maxFileSizeBytes: maxFileSizeBytes ?? this.maxFileSizeBytes,
+      uploadPaceFiles: uploadPaceFiles ?? this.uploadPaceFiles,
+      uploadPaceWindowMinutes:
+          uploadPaceWindowMinutes ?? this.uploadPaceWindowMinutes,
       cachedAt: cachedAt ?? this.cachedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2881,6 +3033,17 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
     if (featuresJson.present) {
       map['features_json'] = Variable<String>(featuresJson.value);
     }
+    if (maxFileSizeBytes.present) {
+      map['max_file_size_bytes'] = Variable<int>(maxFileSizeBytes.value);
+    }
+    if (uploadPaceFiles.present) {
+      map['upload_pace_files'] = Variable<int>(uploadPaceFiles.value);
+    }
+    if (uploadPaceWindowMinutes.present) {
+      map['upload_pace_window_minutes'] = Variable<int>(
+        uploadPaceWindowMinutes.value,
+      );
+    }
     if (cachedAt.present) {
       map['cached_at'] = Variable<DateTime>(cachedAt.value);
     }
@@ -2898,6 +3061,9 @@ class PlanCatalogCacheCompanion extends UpdateCompanion<PlanCatalogCacheData> {
           ..write('maxLocalDocumentBytes: $maxLocalDocumentBytes, ')
           ..write('maxPets: $maxPets, ')
           ..write('featuresJson: $featuresJson, ')
+          ..write('maxFileSizeBytes: $maxFileSizeBytes, ')
+          ..write('uploadPaceFiles: $uploadPaceFiles, ')
+          ..write('uploadPaceWindowMinutes: $uploadPaceWindowMinutes, ')
           ..write('cachedAt: $cachedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6027,6 +6193,223 @@ class LocalDocumentRowsCompanion extends UpdateCompanion<LocalDocumentRow> {
   }
 }
 
+class $DocumentMetaDeleteRowsTable extends DocumentMetaDeleteRows
+    with TableInfo<$DocumentMetaDeleteRowsTable, DocumentMetaDeleteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DocumentMetaDeleteRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenAtMeta = const VerificationMeta(
+    'writtenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> writtenAt = GeneratedColumn<DateTime>(
+    'written_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, writtenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'document_meta_delete_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DocumentMetaDeleteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('written_at')) {
+      context.handle(
+        _writtenAtMeta,
+        writtenAt.isAcceptableOrUnknown(data['written_at']!, _writtenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DocumentMetaDeleteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DocumentMetaDeleteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      writtenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}written_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DocumentMetaDeleteRowsTable createAlias(String alias) {
+    return $DocumentMetaDeleteRowsTable(attachedDatabase, alias);
+  }
+}
+
+class DocumentMetaDeleteRow extends DataClass
+    implements Insertable<DocumentMetaDeleteRow> {
+  final String id;
+  final DateTime writtenAt;
+  const DocumentMetaDeleteRow({required this.id, required this.writtenAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['written_at'] = Variable<DateTime>(writtenAt);
+    return map;
+  }
+
+  DocumentMetaDeleteRowsCompanion toCompanion(bool nullToAbsent) {
+    return DocumentMetaDeleteRowsCompanion(
+      id: Value(id),
+      writtenAt: Value(writtenAt),
+    );
+  }
+
+  factory DocumentMetaDeleteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DocumentMetaDeleteRow(
+      id: serializer.fromJson<String>(json['id']),
+      writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'writtenAt': serializer.toJson<DateTime>(writtenAt),
+    };
+  }
+
+  DocumentMetaDeleteRow copyWith({String? id, DateTime? writtenAt}) =>
+      DocumentMetaDeleteRow(
+        id: id ?? this.id,
+        writtenAt: writtenAt ?? this.writtenAt,
+      );
+  DocumentMetaDeleteRow copyWithCompanion(
+    DocumentMetaDeleteRowsCompanion data,
+  ) {
+    return DocumentMetaDeleteRow(
+      id: data.id.present ? data.id.value : this.id,
+      writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentMetaDeleteRow(')
+          ..write('id: $id, ')
+          ..write('writtenAt: $writtenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, writtenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DocumentMetaDeleteRow &&
+          other.id == this.id &&
+          other.writtenAt == this.writtenAt);
+}
+
+class DocumentMetaDeleteRowsCompanion
+    extends UpdateCompanion<DocumentMetaDeleteRow> {
+  final Value<String> id;
+  final Value<DateTime> writtenAt;
+  final Value<int> rowid;
+  const DocumentMetaDeleteRowsCompanion({
+    this.id = const Value.absent(),
+    this.writtenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DocumentMetaDeleteRowsCompanion.insert({
+    required String id,
+    required DateTime writtenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       writtenAt = Value(writtenAt);
+  static Insertable<DocumentMetaDeleteRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? writtenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (writtenAt != null) 'written_at': writtenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DocumentMetaDeleteRowsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? writtenAt,
+    Value<int>? rowid,
+  }) {
+    return DocumentMetaDeleteRowsCompanion(
+      id: id ?? this.id,
+      writtenAt: writtenAt ?? this.writtenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (writtenAt.present) {
+      map['written_at'] = Variable<DateTime>(writtenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentMetaDeleteRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('writtenAt: $writtenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $WeightEntryRowsTable extends WeightEntryRows
     with TableInfo<$WeightEntryRowsTable, WeightEntryRow> {
   @override
@@ -7130,6 +7513,21 @@ class $LabResultRowsTable extends LabResultRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _attachmentMissingMeta = const VerificationMeta(
+    'attachmentMissing',
+  );
+  @override
+  late final GeneratedColumn<bool> attachmentMissing = GeneratedColumn<bool>(
+    'attachment_missing',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("attachment_missing" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _writtenAtMeta = const VerificationMeta(
     'writtenAt',
   );
@@ -7150,6 +7548,7 @@ class $LabResultRowsTable extends LabResultRows
     clinic,
     analytesJson,
     attachmentId,
+    attachmentMissing,
     writtenAt,
   ];
   @override
@@ -7219,6 +7618,15 @@ class $LabResultRowsTable extends LabResultRows
         ),
       );
     }
+    if (data.containsKey('attachment_missing')) {
+      context.handle(
+        _attachmentMissingMeta,
+        attachmentMissing.isAcceptableOrUnknown(
+          data['attachment_missing']!,
+          _attachmentMissingMeta,
+        ),
+      );
+    }
     if (data.containsKey('written_at')) {
       context.handle(
         _writtenAtMeta,
@@ -7264,6 +7672,10 @@ class $LabResultRowsTable extends LabResultRows
         DriftSqlType.string,
         data['${effectivePrefix}attachment_id'],
       ),
+      attachmentMissing: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}attachment_missing'],
+      )!,
       writtenAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}written_at'],
@@ -7285,6 +7697,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
   final String? clinic;
   final String analytesJson;
   final String? attachmentId;
+  final bool attachmentMissing;
   final DateTime writtenAt;
   const LabResultRow({
     required this.id,
@@ -7294,6 +7707,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     this.clinic,
     required this.analytesJson,
     this.attachmentId,
+    required this.attachmentMissing,
     required this.writtenAt,
   });
   @override
@@ -7310,6 +7724,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     if (!nullToAbsent || attachmentId != null) {
       map['attachment_id'] = Variable<String>(attachmentId);
     }
+    map['attachment_missing'] = Variable<bool>(attachmentMissing);
     map['written_at'] = Variable<DateTime>(writtenAt);
     return map;
   }
@@ -7327,6 +7742,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       attachmentId: attachmentId == null && nullToAbsent
           ? const Value.absent()
           : Value(attachmentId),
+      attachmentMissing: Value(attachmentMissing),
       writtenAt: Value(writtenAt),
     );
   }
@@ -7344,6 +7760,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       clinic: serializer.fromJson<String?>(json['clinic']),
       analytesJson: serializer.fromJson<String>(json['analytesJson']),
       attachmentId: serializer.fromJson<String?>(json['attachmentId']),
+      attachmentMissing: serializer.fromJson<bool>(json['attachmentMissing']),
       writtenAt: serializer.fromJson<DateTime>(json['writtenAt']),
     );
   }
@@ -7358,6 +7775,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       'clinic': serializer.toJson<String?>(clinic),
       'analytesJson': serializer.toJson<String>(analytesJson),
       'attachmentId': serializer.toJson<String?>(attachmentId),
+      'attachmentMissing': serializer.toJson<bool>(attachmentMissing),
       'writtenAt': serializer.toJson<DateTime>(writtenAt),
     };
   }
@@ -7370,6 +7788,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     Value<String?> clinic = const Value.absent(),
     String? analytesJson,
     Value<String?> attachmentId = const Value.absent(),
+    bool? attachmentMissing,
     DateTime? writtenAt,
   }) => LabResultRow(
     id: id ?? this.id,
@@ -7379,6 +7798,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     clinic: clinic.present ? clinic.value : this.clinic,
     analytesJson: analytesJson ?? this.analytesJson,
     attachmentId: attachmentId.present ? attachmentId.value : this.attachmentId,
+    attachmentMissing: attachmentMissing ?? this.attachmentMissing,
     writtenAt: writtenAt ?? this.writtenAt,
   );
   LabResultRow copyWithCompanion(LabResultRowsCompanion data) {
@@ -7396,6 +7816,9 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
       attachmentId: data.attachmentId.present
           ? data.attachmentId.value
           : this.attachmentId,
+      attachmentMissing: data.attachmentMissing.present
+          ? data.attachmentMissing.value
+          : this.attachmentMissing,
       writtenAt: data.writtenAt.present ? data.writtenAt.value : this.writtenAt,
     );
   }
@@ -7410,6 +7833,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
           ..write('clinic: $clinic, ')
           ..write('analytesJson: $analytesJson, ')
           ..write('attachmentId: $attachmentId, ')
+          ..write('attachmentMissing: $attachmentMissing, ')
           ..write('writtenAt: $writtenAt')
           ..write(')'))
         .toString();
@@ -7424,6 +7848,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
     clinic,
     analytesJson,
     attachmentId,
+    attachmentMissing,
     writtenAt,
   );
   @override
@@ -7437,6 +7862,7 @@ class LabResultRow extends DataClass implements Insertable<LabResultRow> {
           other.clinic == this.clinic &&
           other.analytesJson == this.analytesJson &&
           other.attachmentId == this.attachmentId &&
+          other.attachmentMissing == this.attachmentMissing &&
           other.writtenAt == this.writtenAt);
 }
 
@@ -7448,6 +7874,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
   final Value<String?> clinic;
   final Value<String> analytesJson;
   final Value<String?> attachmentId;
+  final Value<bool> attachmentMissing;
   final Value<DateTime> writtenAt;
   final Value<int> rowid;
   const LabResultRowsCompanion({
@@ -7458,6 +7885,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     this.clinic = const Value.absent(),
     this.analytesJson = const Value.absent(),
     this.attachmentId = const Value.absent(),
+    this.attachmentMissing = const Value.absent(),
     this.writtenAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -7469,6 +7897,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     this.clinic = const Value.absent(),
     required String analytesJson,
     this.attachmentId = const Value.absent(),
+    this.attachmentMissing = const Value.absent(),
     required DateTime writtenAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -7485,6 +7914,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     Expression<String>? clinic,
     Expression<String>? analytesJson,
     Expression<String>? attachmentId,
+    Expression<bool>? attachmentMissing,
     Expression<DateTime>? writtenAt,
     Expression<int>? rowid,
   }) {
@@ -7496,6 +7926,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
       if (clinic != null) 'clinic': clinic,
       if (analytesJson != null) 'analytes_json': analytesJson,
       if (attachmentId != null) 'attachment_id': attachmentId,
+      if (attachmentMissing != null) 'attachment_missing': attachmentMissing,
       if (writtenAt != null) 'written_at': writtenAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -7509,6 +7940,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     Value<String?>? clinic,
     Value<String>? analytesJson,
     Value<String?>? attachmentId,
+    Value<bool>? attachmentMissing,
     Value<DateTime>? writtenAt,
     Value<int>? rowid,
   }) {
@@ -7520,6 +7952,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
       clinic: clinic ?? this.clinic,
       analytesJson: analytesJson ?? this.analytesJson,
       attachmentId: attachmentId ?? this.attachmentId,
+      attachmentMissing: attachmentMissing ?? this.attachmentMissing,
       writtenAt: writtenAt ?? this.writtenAt,
       rowid: rowid ?? this.rowid,
     );
@@ -7549,6 +7982,9 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
     if (attachmentId.present) {
       map['attachment_id'] = Variable<String>(attachmentId.value);
     }
+    if (attachmentMissing.present) {
+      map['attachment_missing'] = Variable<bool>(attachmentMissing.value);
+    }
     if (writtenAt.present) {
       map['written_at'] = Variable<DateTime>(writtenAt.value);
     }
@@ -7568,6 +8004,7 @@ class LabResultRowsCompanion extends UpdateCompanion<LabResultRow> {
           ..write('clinic: $clinic, ')
           ..write('analytesJson: $analytesJson, ')
           ..write('attachmentId: $attachmentId, ')
+          ..write('attachmentMissing: $attachmentMissing, ')
           ..write('writtenAt: $writtenAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -12107,6 +12544,8 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
   late final $VaccinesTable vaccines = $VaccinesTable(this);
   late final $LocalDocumentRowsTable localDocumentRows =
       $LocalDocumentRowsTable(this);
+  late final $DocumentMetaDeleteRowsTable documentMetaDeleteRows =
+      $DocumentMetaDeleteRowsTable(this);
   late final $WeightEntryRowsTable weightEntryRows = $WeightEntryRowsTable(
     this,
   );
@@ -12148,6 +12587,7 @@ abstract class _$MuruDatabase extends GeneratedDatabase {
     medications,
     vaccines,
     localDocumentRows,
+    documentMetaDeleteRows,
     weightEntryRows,
     clinicalNoteRows,
     labResultRows,
@@ -13496,6 +13936,9 @@ typedef $$PlanCatalogCacheTableCreateCompanionBuilder =
       Value<int> maxLocalDocumentBytes,
       Value<int> maxPets,
       Value<String> featuresJson,
+      Value<int> maxFileSizeBytes,
+      Value<int> uploadPaceFiles,
+      Value<int> uploadPaceWindowMinutes,
       required DateTime cachedAt,
       Value<int> rowid,
     });
@@ -13506,6 +13949,9 @@ typedef $$PlanCatalogCacheTableUpdateCompanionBuilder =
       Value<int> maxLocalDocumentBytes,
       Value<int> maxPets,
       Value<String> featuresJson,
+      Value<int> maxFileSizeBytes,
+      Value<int> uploadPaceFiles,
+      Value<int> uploadPaceWindowMinutes,
       Value<DateTime> cachedAt,
       Value<int> rowid,
     });
@@ -13541,6 +13987,21 @@ class $$PlanCatalogCacheTableFilterComposer
 
   ColumnFilters<String> get featuresJson => $composableBuilder(
     column: $table.featuresJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxFileSizeBytes => $composableBuilder(
+    column: $table.maxFileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get uploadPaceFiles => $composableBuilder(
+    column: $table.uploadPaceFiles,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get uploadPaceWindowMinutes => $composableBuilder(
+    column: $table.uploadPaceWindowMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13584,6 +14045,21 @@ class $$PlanCatalogCacheTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get maxFileSizeBytes => $composableBuilder(
+    column: $table.maxFileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get uploadPaceFiles => $composableBuilder(
+    column: $table.uploadPaceFiles,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get uploadPaceWindowMinutes => $composableBuilder(
+    column: $table.uploadPaceWindowMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
     column: $table.cachedAt,
     builder: (column) => ColumnOrderings(column),
@@ -13615,6 +14091,21 @@ class $$PlanCatalogCacheTableAnnotationComposer
 
   GeneratedColumn<String> get featuresJson => $composableBuilder(
     column: $table.featuresJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxFileSizeBytes => $composableBuilder(
+    column: $table.maxFileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get uploadPaceFiles => $composableBuilder(
+    column: $table.uploadPaceFiles,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get uploadPaceWindowMinutes => $composableBuilder(
+    column: $table.uploadPaceWindowMinutes,
     builder: (column) => column,
   );
 
@@ -13664,6 +14155,9 @@ class $$PlanCatalogCacheTableTableManager
                 Value<int> maxLocalDocumentBytes = const Value.absent(),
                 Value<int> maxPets = const Value.absent(),
                 Value<String> featuresJson = const Value.absent(),
+                Value<int> maxFileSizeBytes = const Value.absent(),
+                Value<int> uploadPaceFiles = const Value.absent(),
+                Value<int> uploadPaceWindowMinutes = const Value.absent(),
                 Value<DateTime> cachedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion(
@@ -13672,6 +14166,9 @@ class $$PlanCatalogCacheTableTableManager
                 maxLocalDocumentBytes: maxLocalDocumentBytes,
                 maxPets: maxPets,
                 featuresJson: featuresJson,
+                maxFileSizeBytes: maxFileSizeBytes,
+                uploadPaceFiles: uploadPaceFiles,
+                uploadPaceWindowMinutes: uploadPaceWindowMinutes,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),
@@ -13682,6 +14179,9 @@ class $$PlanCatalogCacheTableTableManager
                 Value<int> maxLocalDocumentBytes = const Value.absent(),
                 Value<int> maxPets = const Value.absent(),
                 Value<String> featuresJson = const Value.absent(),
+                Value<int> maxFileSizeBytes = const Value.absent(),
+                Value<int> uploadPaceFiles = const Value.absent(),
+                Value<int> uploadPaceWindowMinutes = const Value.absent(),
                 required DateTime cachedAt,
                 Value<int> rowid = const Value.absent(),
               }) => PlanCatalogCacheCompanion.insert(
@@ -13690,6 +14190,9 @@ class $$PlanCatalogCacheTableTableManager
                 maxLocalDocumentBytes: maxLocalDocumentBytes,
                 maxPets: maxPets,
                 featuresJson: featuresJson,
+                maxFileSizeBytes: maxFileSizeBytes,
+                uploadPaceFiles: uploadPaceFiles,
+                uploadPaceWindowMinutes: uploadPaceWindowMinutes,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),
@@ -15339,6 +15842,168 @@ typedef $$LocalDocumentRowsTableProcessedTableManager =
       LocalDocumentRow,
       PrefetchHooks Function()
     >;
+typedef $$DocumentMetaDeleteRowsTableCreateCompanionBuilder =
+    DocumentMetaDeleteRowsCompanion Function({
+      required String id,
+      required DateTime writtenAt,
+      Value<int> rowid,
+    });
+typedef $$DocumentMetaDeleteRowsTableUpdateCompanionBuilder =
+    DocumentMetaDeleteRowsCompanion Function({
+      Value<String> id,
+      Value<DateTime> writtenAt,
+      Value<int> rowid,
+    });
+
+class $$DocumentMetaDeleteRowsTableFilterComposer
+    extends Composer<_$MuruDatabase, $DocumentMetaDeleteRowsTable> {
+  $$DocumentMetaDeleteRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DocumentMetaDeleteRowsTableOrderingComposer
+    extends Composer<_$MuruDatabase, $DocumentMetaDeleteRowsTable> {
+  $$DocumentMetaDeleteRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
+    column: $table.writtenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DocumentMetaDeleteRowsTableAnnotationComposer
+    extends Composer<_$MuruDatabase, $DocumentMetaDeleteRowsTable> {
+  $$DocumentMetaDeleteRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get writtenAt =>
+      $composableBuilder(column: $table.writtenAt, builder: (column) => column);
+}
+
+class $$DocumentMetaDeleteRowsTableTableManager
+    extends
+        RootTableManager<
+          _$MuruDatabase,
+          $DocumentMetaDeleteRowsTable,
+          DocumentMetaDeleteRow,
+          $$DocumentMetaDeleteRowsTableFilterComposer,
+          $$DocumentMetaDeleteRowsTableOrderingComposer,
+          $$DocumentMetaDeleteRowsTableAnnotationComposer,
+          $$DocumentMetaDeleteRowsTableCreateCompanionBuilder,
+          $$DocumentMetaDeleteRowsTableUpdateCompanionBuilder,
+          (
+            DocumentMetaDeleteRow,
+            BaseReferences<
+              _$MuruDatabase,
+              $DocumentMetaDeleteRowsTable,
+              DocumentMetaDeleteRow
+            >,
+          ),
+          DocumentMetaDeleteRow,
+          PrefetchHooks Function()
+        > {
+  $$DocumentMetaDeleteRowsTableTableManager(
+    _$MuruDatabase db,
+    $DocumentMetaDeleteRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DocumentMetaDeleteRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DocumentMetaDeleteRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DocumentMetaDeleteRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> writtenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentMetaDeleteRowsCompanion(
+                id: id,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime writtenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentMetaDeleteRowsCompanion.insert(
+                id: id,
+                writtenAt: writtenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DocumentMetaDeleteRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MuruDatabase,
+      $DocumentMetaDeleteRowsTable,
+      DocumentMetaDeleteRow,
+      $$DocumentMetaDeleteRowsTableFilterComposer,
+      $$DocumentMetaDeleteRowsTableOrderingComposer,
+      $$DocumentMetaDeleteRowsTableAnnotationComposer,
+      $$DocumentMetaDeleteRowsTableCreateCompanionBuilder,
+      $$DocumentMetaDeleteRowsTableUpdateCompanionBuilder,
+      (
+        DocumentMetaDeleteRow,
+        BaseReferences<
+          _$MuruDatabase,
+          $DocumentMetaDeleteRowsTable,
+          DocumentMetaDeleteRow
+        >,
+      ),
+      DocumentMetaDeleteRow,
+      PrefetchHooks Function()
+    >;
 typedef $$WeightEntryRowsTableCreateCompanionBuilder =
     WeightEntryRowsCompanion Function({
       required String id,
@@ -15882,6 +16547,7 @@ typedef $$LabResultRowsTableCreateCompanionBuilder =
       Value<String?> clinic,
       required String analytesJson,
       Value<String?> attachmentId,
+      Value<bool> attachmentMissing,
       required DateTime writtenAt,
       Value<int> rowid,
     });
@@ -15894,6 +16560,7 @@ typedef $$LabResultRowsTableUpdateCompanionBuilder =
       Value<String?> clinic,
       Value<String> analytesJson,
       Value<String?> attachmentId,
+      Value<bool> attachmentMissing,
       Value<DateTime> writtenAt,
       Value<int> rowid,
     });
@@ -15939,6 +16606,11 @@ class $$LabResultRowsTableFilterComposer
 
   ColumnFilters<String> get attachmentId => $composableBuilder(
     column: $table.attachmentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get attachmentMissing => $composableBuilder(
+    column: $table.attachmentMissing,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15992,6 +16664,11 @@ class $$LabResultRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get attachmentMissing => $composableBuilder(
+    column: $table.attachmentMissing,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get writtenAt => $composableBuilder(
     column: $table.writtenAt,
     builder: (column) => ColumnOrderings(column),
@@ -16031,6 +16708,11 @@ class $$LabResultRowsTableAnnotationComposer
 
   GeneratedColumn<String> get attachmentId => $composableBuilder(
     column: $table.attachmentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get attachmentMissing => $composableBuilder(
+    column: $table.attachmentMissing,
     builder: (column) => column,
   );
 
@@ -16076,6 +16758,7 @@ class $$LabResultRowsTableTableManager
                 Value<String?> clinic = const Value.absent(),
                 Value<String> analytesJson = const Value.absent(),
                 Value<String?> attachmentId = const Value.absent(),
+                Value<bool> attachmentMissing = const Value.absent(),
                 Value<DateTime> writtenAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LabResultRowsCompanion(
@@ -16086,6 +16769,7 @@ class $$LabResultRowsTableTableManager
                 clinic: clinic,
                 analytesJson: analytesJson,
                 attachmentId: attachmentId,
+                attachmentMissing: attachmentMissing,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),
@@ -16098,6 +16782,7 @@ class $$LabResultRowsTableTableManager
                 Value<String?> clinic = const Value.absent(),
                 required String analytesJson,
                 Value<String?> attachmentId = const Value.absent(),
+                Value<bool> attachmentMissing = const Value.absent(),
                 required DateTime writtenAt,
                 Value<int> rowid = const Value.absent(),
               }) => LabResultRowsCompanion.insert(
@@ -16108,6 +16793,7 @@ class $$LabResultRowsTableTableManager
                 clinic: clinic,
                 analytesJson: analytesJson,
                 attachmentId: attachmentId,
+                attachmentMissing: attachmentMissing,
                 writtenAt: writtenAt,
                 rowid: rowid,
               ),
@@ -18552,6 +19238,11 @@ class $MuruDatabaseManager {
       $$VaccinesTableTableManager(_db, _db.vaccines);
   $$LocalDocumentRowsTableTableManager get localDocumentRows =>
       $$LocalDocumentRowsTableTableManager(_db, _db.localDocumentRows);
+  $$DocumentMetaDeleteRowsTableTableManager get documentMetaDeleteRows =>
+      $$DocumentMetaDeleteRowsTableTableManager(
+        _db,
+        _db.documentMetaDeleteRows,
+      );
   $$WeightEntryRowsTableTableManager get weightEntryRows =>
       $$WeightEntryRowsTableTableManager(_db, _db.weightEntryRows);
   $$ClinicalNoteRowsTableTableManager get clinicalNoteRows =>

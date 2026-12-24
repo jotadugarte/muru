@@ -58,7 +58,7 @@ void main() {
       expect(roster.isArchived(a), isFalse);
     });
 
-    test('doc ceiling semantics unchanged when catalog limit shrinks', () {
+    test('max file size shrink keeps old files; new oversize uploads fail', () {
       final store = LocalDocumentStore(limit: StorageBytes(100));
       store.add(
         LocalDocument(
@@ -70,6 +70,8 @@ void main() {
           kind: LocalDocKind.petDocument,
         ),
       );
+      store.applyPlanMaxFileSize(StorageBytes(50));
+      expect(store.metadataForSync().length, 1);
       expect(
         () => store.add(
           LocalDocument(
@@ -77,13 +79,12 @@ void main() {
             petId: PetId('p1'),
             mimeType: MimeType.pdf,
             path: FilePath('/tmp/b.pdf'),
-            size: StorageBytes(30),
+            size: StorageBytes(80),
             kind: LocalDocKind.petDocument,
           ),
         ),
-        throwsA(isA<StorageLimitExceededException>()),
+        throwsA(isA<FileTooLargeException>()),
       );
-      expect(store.metadataForSync().length, 1);
     });
   });
 }

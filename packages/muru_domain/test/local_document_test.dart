@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
@@ -27,7 +29,7 @@ void main() {
       expect(store.totalBytes.value, 150);
     });
 
-    test('plan byte limit blocks new adds without forced delete', () {
+    test('plan max file size blocks a new oversize add without forced delete', () {
       final store = LocalDocumentStore(limit: StorageBytes(100));
       store.add(
         LocalDocument(
@@ -46,11 +48,11 @@ void main() {
             petId: PetId('a'),
             mimeType: MimeType.png,
             path: FilePath('/d2.png'),
-            size: StorageBytes(30),
+            size: StorageBytes(130),
             kind: LocalDocKind.petDocument,
           ),
         ),
-        throwsA(isA<StorageLimitExceededException>()),
+        throwsA(isA<FileTooLargeException>()),
       );
       expect(store.documentsFor(PetId('a')).length, 1);
     });
@@ -69,6 +71,31 @@ void main() {
       );
       expect(store.syncableBinaryPayloads(), isEmpty);
       expect(store.metadataForSync().single.id, DocumentId('d1'));
+    });
+
+    test('already stored larger files can be remembered after the cap shrinks',
+        () {
+      final store = LocalDocumentStore(limit: StorageBytes(100));
+      store.applyPlanMaxFileSize(StorageBytes(10));
+      store.rememberStored(
+        LocalDocument(
+          id: DocumentId('kept-big'),
+          petId: PetId('a'),
+          mimeType: MimeType.pdf,
+          path: FilePath('/cache/kept-big'),
+          size: StorageBytes(80),
+          kind: LocalDocKind.petDocument,
+        ),
+      );
+      expect(store.documentsFor(PetId('a')).single.id.value, 'kept-big');
+    });
+
+    test('allLocalDocuments loop has a hard upper bound', () {
+      final src = File('lib/src/local_document.dart').readAsStringSync();
+      final start = src.indexOf('List<LocalDocument> allLocalDocuments()');
+      expect(start, greaterThanOrEqualTo(0));
+      final body = src.substring(start, src.indexOf('List<Never> syncableBinaryPayloads'));
+      expect(body, contains('if (n >= max) break;'));
     });
   });
 }

@@ -111,7 +111,15 @@ class _AuthGateState extends State<AuthGate> {
       ownerUserId: remote.ownerUserId != null
           ? UserId(remote.ownerUserId!)
           : null,
+      planTier: _planTierFromWire(remote.planTier),
     );
+  }
+
+  PlanTier _planTierFromWire(String raw) {
+    for (final tier in PlanTier.values) {
+      if (tier.name == raw) return tier;
+    }
+    return PlanTier.free;
   }
 
   Future<void> _login() async {

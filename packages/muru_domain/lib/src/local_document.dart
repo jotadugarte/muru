@@ -1,7 +1,25 @@
 import 'exceptions.dart';
 import 'value_objects.dart';
 
-enum MimeType { pdf, jpeg, png }
+enum MimeType {
+  pdf,
+  jpeg,
+  png,
+  heic;
+
+  bool get isUploadAllowed =>
+      this == pdf || this == jpeg || this == png || this == heic;
+
+  bool get isStoredHouseholdType =>
+      this == pdf || this == jpeg || this == png;
+
+  static MimeType fromWire(String raw) {
+    for (final value in MimeType.values) {
+      if (value.name == raw) return value;
+    }
+    throw UnsupportedDocumentTypeException();
+  }
+}
 
 /// SC-2=A / REQ-SAL-007 — `petDocument` = general; `health` = vault filter.
 enum LocalDocKind { petDocument, health, profilePhoto }
@@ -51,30 +69,75 @@ class LocalDocument {
   final LocalDocKind kind;
 }
 
-/// Device-local docs/photos; binary never synced (FC-2=B). REQ-DOC-001
+/// Household file metadata + optional local copy. REQ-DOC-001 / REQ-DOC-007
 class LocalDocumentStore {
-  LocalDocumentStore({required this.limit});
-  final StorageBytes limit;
+  LocalDocumentStore({required StorageBytes limit}) : _maxFileSize = limit;
+  StorageBytes _maxFileSize;
+  StorageBytes get limit => _maxFileSize;
+
+  void applyLimit(StorageBytes limit) {
+    assert(limit.value > 0, 'pre: limit');
+    _maxFileSize = limit;
+    assert(_maxFileSize.value == limit.value, 'post: limit applied');
+  }
   final Map<String, LocalDocument> _docs = {};
   final Map<String, LocalDocument> _photos = {};
-  static const int _maxDocs = 5000;
+  static const int _maxDocs = 100000;
 
   StorageBytes get totalBytes {
     var sum = 0;
+    const max = 100000;
+    var n = 0;
     for (final d in _docs.values) {
+      if (n >= max) break;
       sum += d.size.value;
+      n++;
     }
     for (final p in _photos.values) {
+      if (n >= max) break;
       sum += p.size.value;
+      n++;
     }
     return StorageBytes(sum);
   }
 
   void add(LocalDocument doc) {
     assert(_docs.length < _maxDocs, 'pre: docs bounded');
-    _ensureFits(doc.size);
+    if (_docs.containsKey(doc.id.value)) {
+      return; // OS-FC-2=A first successful store wins
+    }
+    _ensureFileFits(doc.size);
+    if (!doc.mimeType.isStoredHouseholdType) {
+      throw UnsupportedDocumentTypeException();
+    }
     _docs[doc.id.value] = doc;
     assert(_docs.containsKey(doc.id.value), 'post: added');
+  }
+
+  /// Already stored household files stay listable/openable after a cap shrink.
+  /// REQ-DOC-007
+  void rememberStored(LocalDocument doc) {
+    assert(_docs.length < _maxDocs, 'pre: docs bounded');
+    if (_docs.containsKey(doc.id.value)) return;
+    if (!doc.mimeType.isStoredHouseholdType) {
+      throw UnsupportedDocumentTypeException();
+    }
+    _docs[doc.id.value] = doc;
+    assert(_docs.containsKey(doc.id.value), 'post: remembered');
+  }
+
+  void delete(DocumentId id) {
+    assert(id.value.isNotEmpty, 'pre: id');
+    _docs.remove(id.value);
+    _photos.removeWhere((_, photo) => photo.id == id);
+    assert(!_docs.containsKey(id.value), 'post: deleted');
+  }
+
+  /// Lowering the plan cap keeps already stored larger files. OS-FC-4=A
+  void applyPlanMaxFileSize(StorageBytes next) {
+    assert(next.value > 0, 'pre: max > 0');
+    _maxFileSize = next;
+    assert(_maxFileSize.value == next.value, 'post: cap updated');
   }
 
   void setProfilePhoto({
@@ -83,11 +146,7 @@ class LocalDocumentStore {
     required StorageBytes size,
     required MimeType mimeType,
   }) {
-    final existing = _photos[petId.value];
-    final delta = StorageBytes(
-      size.value - (existing?.size.value ?? 0),
-    );
-    if (delta.value > 0) _ensureFits(delta);
+    _ensureFileFits(size);
     _photos[petId.value] = LocalDocument(
       id: DocumentId('photo-${petId.value}'),
       petId: petId,
@@ -111,14 +170,16 @@ class LocalDocumentStore {
   /// All on-device docs including profile photos (REQ-DOC-003 export).
   List<LocalDocument> allLocalDocuments() {
     final out = <LocalDocument>[];
-    const max = 5000;
+    const max = 100000;
     var n = 0;
     for (final d in _docs.values) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       out.add(d);
       n++;
     }
     for (final p in _photos.values) {
+      if (n >= max) break;
       assert(n < max, 'pre: bounded');
       out.add(p);
       n++;
@@ -126,14 +187,14 @@ class LocalDocumentStore {
     return out;
   }
 
-  /// Binary payloads are never syncable (FC-2=B).
+  /// Binary payloads are never LWW-synced; bytes use household upload. REQ-SYNC-002
   List<Never> syncableBinaryPayloads() => const [];
 
   List<LocalDocument> metadataForSync() => _docs.values.toList();
 
-  void _ensureFits(StorageBytes incoming) {
-    if (totalBytes.value + incoming.value > limit.value) {
-      throw StorageLimitExceededException();
+  void _ensureFileFits(StorageBytes incoming) {
+    if (incoming.value > _maxFileSize.value) {
+      throw FileTooLargeException();
     }
   }
 }

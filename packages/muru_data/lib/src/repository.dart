@@ -4,12 +4,21 @@ import 'package:muru_domain/muru_domain.dart';
 
 import 'database.dart' hide Invite;
 
+class DocumentMetaDelete {
+  DocumentMetaDelete({required this.id, required this.writtenAt});
+  final DocumentId id;
+  final DateTime writtenAt;
+}
+
 class CachedPlanTier {
   CachedPlanTier({
     required this.tier,
     required this.maxSeats,
     this.maxLocalDocumentBytes = 5 * 1024 * 1024,
     this.maxPets = 2,
+    this.maxFileSizeBytes = 10 * 1024 * 1024,
+    this.uploadPaceFiles = 20,
+    this.uploadPaceWindowMinutes = 10,
     Map<String, bool>? features,
   }) : features = Map<String, bool>.unmodifiable(features ?? const {});
   final PlanTier tier;
@@ -20,6 +29,11 @@ class CachedPlanTier {
 
   /// Remote active-pet quota (REQ-PLAN-002 / RISK-MAXPETS).
   final int maxPets;
+
+  /// Per-file household upload cap. REQ-DOC-007
+  final int maxFileSizeBytes;
+  final int uploadPaceFiles;
+  final int uploadPaceWindowMinutes;
 
   /// Closed feature map from catalog (REQ-PLAN-003).
   final Map<String, bool> features;
@@ -59,6 +73,11 @@ class PetRecord {
 class CimientosRepository {
   CimientosRepository(this.db);
   final MuruDatabase db;
+  PlanTier assignedHouseholdPlan = PlanTier.free;
+
+  void assignHouseholdPlan(PlanTier tier) {
+    assignedHouseholdPlan = tier;
+  }
 
   Future<HouseholdRecord> createHouseholdWithOwner({
     required UserId userId,
@@ -533,20 +552,16 @@ class CimientosRepository {
     final rows = await (db.select(db.localDocumentRows)
           ..where((t) => t.petId.equals(petId.value)))
         .get();
-    return [
-      for (final row in rows)
-        (
-          doc: LocalDocument(
-            id: DocumentId(row.id),
-            petId: PetId(row.petId),
-            mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
-            path: FilePath(row.path),
-            size: StorageBytes(row.sizeBytes),
-            kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
-          ),
-          writtenAt: row.writtenAt.toUtc(),
-        ),
-    ];
+    final out = <({LocalDocument doc, DateTime writtenAt})>[];
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add((doc: _documentFromRow(row), writtenAt: row.writtenAt.toUtc()));
+    }
+    return out;
   }
 
   Future<List<({CalendarEvent event, DateTime writtenAt})>> calendarEventsWithWrittenAt(
@@ -714,12 +729,18 @@ class CimientosRepository {
     LocalDocument doc, {
     DateTime? writtenAt,
   }) async {
+    assert(doc.id.value.isNotEmpty, 'pre: id');
+    assert(doc.petId.value.isNotEmpty, 'pre: petId');
     final at = (writtenAt ?? DateTime.now()).toUtc();
+    final tomb = await (db.select(db.documentMetaDeleteRows)
+          ..where((t) => t.id.equals(doc.id.value)))
+        .getSingleOrNull();
+    if (tomb != null && !tomb.writtenAt.toUtc().isBefore(at)) return;
     final row = LocalDocumentRowsCompanion.insert(
       id: doc.id.value,
       petId: doc.petId.value,
       mimeType: doc.mimeType.name,
-      path: doc.path.value,
+      path: _persistDocumentPath(doc.path.value),
       sizeBytes: doc.size.value,
       kind: doc.kind.name,
       writtenAt: at,
@@ -731,23 +752,155 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    final stored = await (db.select(db.localDocumentRows)
+          ..where((t) => t.id.equals(doc.id.value)))
+        .getSingleOrNull();
+    assert(stored != null, 'post: meta stored');
+  }
+
+  /// REQ-DOC-005 / OS-7 — confirmed delete removes metadata household-wide
+  Future<void> deleteLocalDocumentMeta(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    final at = DateTime.now().toUtc();
+    await db.into(db.documentMetaDeleteRows).insert(
+          DocumentMetaDeleteRowsCompanion.insert(id: id.value, writtenAt: at),
+          onConflict: DoUpdate(
+            (_) => DocumentMetaDeleteRowsCompanion.insert(
+              id: id.value,
+              writtenAt: at,
+            ),
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
+        .go();
+    await markLabAttachmentsMissing(id);
+    assert(
+      (await (db.select(db.localDocumentRows)
+                ..where((t) => t.id.equals(id.value)))
+              .get())
+          .isEmpty,
+      'post: meta deleted',
+    );
+  }
+
+  Future<List<DocumentMetaDelete>> documentMetaDeletes() async {
+    final rows = await db.select(db.documentMetaDeleteRows).get();
+    final out = <DocumentMetaDelete>[];
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(
+        DocumentMetaDelete(
+          id: DocumentId(row.id),
+          writtenAt: row.writtenAt.toUtc(),
+        ),
+      );
+    }
+    return out;
+  }
+
+  Future<void> applyDocumentMetaDelete(DocumentId id, DateTime writtenAt) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    final at = writtenAt.toUtc();
+    await db.into(db.documentMetaDeleteRows).insert(
+          DocumentMetaDeleteRowsCompanion.insert(id: id.value, writtenAt: at),
+          onConflict: DoUpdate(
+            (_) => DocumentMetaDeleteRowsCompanion.insert(
+              id: id.value,
+              writtenAt: at,
+            ),
+            where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
+          ),
+        );
+    final existing = await (db.select(db.localDocumentRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    if (existing != null && existing.writtenAt.toUtc().isAfter(at)) return;
+    await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
+        .go();
+    await markLabAttachmentsMissing(id);
+    assert(
+      (await (db.select(db.localDocumentRows)
+                ..where((t) => t.id.equals(id.value)))
+              .get())
+          .isEmpty,
+      'post: meta deleted',
+    );
+  }
+
+  Future<bool> _documentTombstoned(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    final row = await (db.select(db.documentMetaDeleteRows)
+          ..where((t) => t.id.equals(id.value)))
+        .getSingleOrNull();
+    return row != null;
+  }
+
+  /// Persist a missing lab attachment with a newer LWW clock. REQ-SAL-005
+  Future<void> markLabAttachmentsMissing(DocumentId id) async {
+    assert(id.value.isNotEmpty, 'pre: id');
+    final rows = await (db.select(db.labResultRows)
+          ..where((t) => t.attachmentId.equals(id.value)))
+        .get();
+    const max = 5000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      await _writeLabAttachmentMissing(row);
+    }
+    assert(n <= max, 'post: labs marked');
+  }
+
+  Future<void> _writeLabAttachmentMissing(LabResultRow row) async {
+    final next = _laterWrittenAt(row.writtenAt.toUtc());
+    await (db.update(db.labResultRows)..where((t) => t.id.equals(row.id))).write(
+      LabResultRowsCompanion(
+        attachmentId: const Value(null),
+        attachmentMissing: const Value(true),
+        writtenAt: Value(next),
+      ),
+    );
+  }
+
+  DateTime _laterWrittenAt(DateTime previous) {
+    final now = DateTime.now().toUtc();
+    final prior = previous.toUtc();
+    // Drift stores writtenAt as unix seconds; a same-second bump must still win.
+    if (now.difference(prior).inSeconds >= 1) return now;
+    return prior.add(const Duration(seconds: 1));
   }
 
   Future<List<LocalDocument>> documentsFor(PetId petId) async {
     final rows = await (db.select(db.localDocumentRows)
           ..where((t) => t.petId.equals(petId.value)))
         .get();
-    return [
-      for (final row in rows)
-        LocalDocument(
-          id: DocumentId(row.id),
-          petId: PetId(row.petId),
-          mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
-          path: FilePath(row.path),
-          size: StorageBytes(row.sizeBytes),
-          kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
-        ),
-    ];
+    final out = <LocalDocument>[];
+    const max = 100000;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(_documentFromRow(row));
+    }
+    return out;
+  }
+
+  LocalDocument _documentFromRow(LocalDocumentRow row) {
+    return LocalDocument(
+      id: DocumentId(row.id),
+      petId: PetId(row.petId),
+      mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
+      path: _localDocumentPath(row.id, row.path),
+      size: StorageBytes(row.sizeBytes),
+      kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
+    );
   }
 
   Future<List<PetRecord>> petsFor(HouseholdId householdId) async {
@@ -788,11 +941,17 @@ class CimientosRepository {
   }
 
   Future<void> cachePlanCatalog(List<CachedPlanTier> tiers) async {
-    assert(tiers.length <= 16, 'pre: tier bound');
+    const max = 16;
+    final count = tiers.length > max ? max : tiers.length;
+    assert(count <= max, 'pre: tier bound');
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
       await db.delete(db.planCatalogCache).go();
+      var n = 0;
       for (final t in tiers) {
+        if (n >= max) break;
+        assert(n < max, 'pre: bounded');
+        n++;
         await db.into(db.planCatalogCache).insert(
               PlanCatalogCacheCompanion.insert(
                 tier: t.tier.name,
@@ -800,25 +959,40 @@ class CimientosRepository {
                 maxLocalDocumentBytes: Value(t.maxLocalDocumentBytes),
                 maxPets: Value(t.maxPets),
                 featuresJson: Value(jsonEncode(t.features)),
+                maxFileSizeBytes: Value(t.maxFileSizeBytes),
+                uploadPaceFiles: Value(t.uploadPaceFiles),
+                uploadPaceWindowMinutes: Value(t.uploadPaceWindowMinutes),
                 cachedAt: now,
               ),
             );
       }
     });
+    assert((await cachedPlanCatalog()).length == count, 'post: catalog cached');
   }
 
   Future<List<CachedPlanTier>> cachedPlanCatalog() async {
     final rows = await db.select(db.planCatalogCache).get();
-    return [
-      for (final row in rows)
+    final out = <CachedPlanTier>[];
+    const max = 16;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add(
         CachedPlanTier(
           tier: PlanTier.values.firstWhere((e) => e.name == row.tier),
           maxSeats: row.maxSeats,
           maxLocalDocumentBytes: row.maxLocalDocumentBytes,
           maxPets: row.maxPets,
+          maxFileSizeBytes: row.maxFileSizeBytes,
+          uploadPaceFiles: row.uploadPaceFiles,
+          uploadPaceWindowMinutes: row.uploadPaceWindowMinutes,
           features: _decodeFeatures(row.featuresJson),
         ),
-    ];
+      );
+    }
+    return out;
   }
 
   Map<String, bool> _decodeFeatures(String raw) {
@@ -830,12 +1004,14 @@ class CimientosRepository {
     };
   }
 
-  /// Local document byte limit from cached Free tier (FC-C1). REQ-DOC-001
-  Future<int> localDocumentByteLimit({int fallback = 5 * 1024 * 1024}) async {
+  /// Household per-file max from cached catalog. REQ-DOC-007
+  Future<int> localDocumentByteLimit({int fallback = 10 * 1024 * 1024}) async {
     final cached = await cachedPlanCatalog();
+    final match = cached.where((t) => t.tier == assignedHouseholdPlan);
+    if (match.isNotEmpty) return match.first.maxFileSizeBytes;
     final free = cached.where((t) => t.tier == PlanTier.free);
-    if (free.isNotEmpty) return free.first.maxLocalDocumentBytes;
-    if (cached.isNotEmpty) return cached.first.maxLocalDocumentBytes;
+    if (free.isNotEmpty) return free.first.maxFileSizeBytes;
+    if (cached.isNotEmpty) return cached.first.maxFileSizeBytes;
     return fallback;
   }
 
@@ -1164,12 +1340,16 @@ class CimientosRepository {
     Map<String, Object?> payload,
     DateTime writtenAt,
   ) async {
+    if (payload['deleted'] == true) {
+      await applyDocumentMetaDelete(DocumentId(entityId), writtenAt);
+      return;
+    }
     await saveLocalDocumentMeta(
       LocalDocument(
         id: DocumentId(entityId),
         petId: PetId(payload['petId']! as String),
         mimeType: MimeType.values.firstWhere((e) => e.name == payload['mimeType']),
-        path: FilePath(payload['path']! as String),
+        path: _syncedDocumentPath(entityId, payload['path']),
         size: StorageBytes(payload['sizeBytes']! as int),
         kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
       ),
@@ -1327,16 +1507,23 @@ class CimientosRepository {
   }
 
   Future<void> saveLabResult(LabResult lab, {DateTime? writtenAt}) async {
+    assert(lab.id.value.isNotEmpty, 'pre: lab id');
+    assert(lab.petId.value.isNotEmpty, 'pre: petId');
     final at = (writtenAt ?? DateTime.now()).toUtc();
-    final analytes = [
-      for (final a in lab.analytes)
-        {
-          'name': a.name,
-          'valueText': a.valueText,
-          'unitText': a.unitText,
-          'note': a.note,
-        },
-    ];
+    final analytes = <Map<String, Object?>>[];
+    const max = 500;
+    var n = 0;
+    for (final a in lab.analytes) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      analytes.add({
+        'name': a.name,
+        'valueText': a.valueText,
+        'unitText': a.unitText,
+        'note': a.note,
+      });
+    }
     final row = LabResultRowsCompanion.insert(
       id: lab.id.value,
       petId: lab.petId.value,
@@ -1345,6 +1532,7 @@ class CimientosRepository {
       clinic: Value(lab.clinic),
       analytesJson: jsonEncode(analytes),
       attachmentId: Value(lab.attachmentId?.value),
+      attachmentMissing: Value(lab.attachmentMissing),
       writtenAt: at,
     );
     await db.into(db.labResultRows).insert(
@@ -1354,6 +1542,10 @@ class CimientosRepository {
             where: (old) => old.writtenAt.isSmallerOrEqualValue(at),
           ),
         );
+    final stored = await (db.select(db.labResultRows)
+          ..where((t) => t.id.equals(lab.id.value)))
+        .getSingleOrNull();
+    assert(stored != null, 'post: lab stored');
   }
 
   Future<List<LabResult>> labResultsFor(PetId petId) async {
@@ -1398,6 +1590,7 @@ class CimientosRepository {
       analytes: analytes,
       attachmentId:
           row.attachmentId == null ? null : DocumentId(row.attachmentId!),
+      attachmentMissing: row.attachmentMissing,
     );
   }
 
@@ -1574,6 +1767,14 @@ class CimientosRepository {
         ),
       );
     }
+    final attachmentRaw = payload['attachmentId'];
+    var attachmentId =
+        attachmentRaw == null ? null : DocumentId(attachmentRaw as String);
+    var missing = payload['attachmentMissing'] == true;
+    if (attachmentId != null && await _documentTombstoned(attachmentId)) {
+      attachmentId = null;
+      missing = true;
+    }
     await saveLabResult(
       LabResult(
         id: LabResultId(entityId),
@@ -1582,9 +1783,8 @@ class CimientosRepository {
         recordedAt: DateTime.parse(payload['recordedAt']! as String),
         clinic: payload['clinic'] as String?,
         analytes: analytes,
-        attachmentId: payload['attachmentId'] == null
-            ? null
-            : DocumentId(payload['attachmentId']! as String),
+        attachmentId: attachmentId,
+        attachmentMissing: missing,
       ),
       writtenAt: writtenAt,
     );
@@ -2286,4 +2486,25 @@ class CimientosRepository {
       writtenAt: writtenAt,
     );
   }
+}
+
+FilePath _syncedDocumentPath(String entityId, Object? raw) {
+  if (raw is String && raw.trim().isNotEmpty) return FilePath(raw);
+  return _localDocumentPath(entityId, '');
+}
+
+FilePath _localDocumentPath(String entityId, String path) {
+  if (path.trim().isNotEmpty) return FilePath(path);
+  return FilePath('/cache/$entityId');
+}
+
+String _persistDocumentPath(String path) {
+  if (path.startsWith('/cache/') ||
+      path.startsWith('/listed/') ||
+      path.startsWith('/zip/') ||
+      path.startsWith('/photos/') ||
+      path.startsWith('/docs/')) {
+    return '';
+  }
+  return path;
 }

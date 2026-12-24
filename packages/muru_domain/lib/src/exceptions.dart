@@ -51,6 +51,58 @@ class StorageLimitExceededException implements Exception {
   String toString() => 'StorageLimitExceededException: $message';
 }
 
+class FileTooLargeException implements Exception {
+  FileTooLargeException([this.message = 'File exceeds plan max size']);
+  final String message;
+  @override
+  String toString() => 'FileTooLargeException: $message';
+}
+
+class UnsupportedDocumentTypeException implements Exception {
+  UnsupportedDocumentTypeException([
+    this.message = 'File type is not allowed',
+  ]);
+  final String message;
+  @override
+  String toString() => 'UnsupportedDocumentTypeException: $message';
+}
+
+class HeicConversionFailedException implements Exception {
+  HeicConversionFailedException([
+    this.message = 'Could not convert HEIC to JPG',
+  ]);
+  final String message;
+  @override
+  String toString() => 'HeicConversionFailedException: $message';
+}
+
+class HouseholdFileDecryptException implements Exception {
+  HouseholdFileDecryptException([
+    this.message = 'Household file could not be decrypted',
+  ]);
+  final String message;
+  @override
+  String toString() => 'HouseholdFileDecryptException: $message';
+}
+
+class HouseholdFileAccessDeniedException implements Exception {
+  HouseholdFileAccessDeniedException([
+    this.message = 'Household file access denied',
+  ]);
+  final String message;
+  @override
+  String toString() => 'HouseholdFileAccessDeniedException: $message';
+}
+
+class ArchivedPetDocumentWriteException implements Exception {
+  ArchivedPetDocumentWriteException([
+    this.message = 'Archived pets are document read-only until restore',
+  ]);
+  final String message;
+  @override
+  String toString() => 'ArchivedPetDocumentWriteException: $message';
+}
+
 class ArchivedPetSaludWriteException implements Exception {
   ArchivedPetSaludWriteException([
     this.message = 'Archived pets are Salud read-only until restore',

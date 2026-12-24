@@ -29,6 +29,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Production HEIC conversion shells out to heif-convert (libheif-examples).
+      # tiny.heic is HEVC, which needs the libde265 decoder plugin.
+      - name: Install HEIC converter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libheif-examples libheif-plugin-libde265
+
       # household_web lockfile requires Dart >=3.14; Flutter 3.50.4 ships Dart 3.14.4
       - uses: subosito/flutter-action@v2
         with:

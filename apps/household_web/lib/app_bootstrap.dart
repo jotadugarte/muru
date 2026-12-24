@@ -10,10 +10,16 @@ import 'package:muru_mobile/incidents_flow.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_mobile/salud_completa_flow.dart';
 import 'package:muru_mobile/services_flow.dart';
+import 'package:muru_mobile/household_file_sync.dart';
+import 'package:muru_mobile/http_household_file_api.dart';
+import 'package:muru_mobile/production_heic_converter.dart';
 import 'package:muru_sync/muru_sync.dart';
 
 import 'browser_document_store.dart';
+import 'household_web_files.dart';
+import 'household_web_zip.dart';
 import 'web_calendar_bridge.dart';
+import 'web_household_screen_files.dart';
 
 /// Compile-time API origin from `--dart-define=MURU_API_BASE=...`.
 const String kMuruApiBase = String.fromEnvironment('MURU_API_BASE');
@@ -27,8 +33,22 @@ class HouseholdWebBootstrap {
     AuthSession? session,
     HouseholdId? householdId,
     ParticipantId? participantId,
+    HouseholdFileApi? fileApi,
   })  : db = database ?? MuruDatabase.memory(),
         session = session {
+    _wireCore(syncApi: syncApi, apiBase: apiBase, fileApi: fileApi);
+    _wireFlows(
+      householdId: householdId,
+      participantId: participantId,
+      apiBase: apiBase,
+    );
+  }
+
+  void _wireCore({
+    SyncApi? syncApi,
+    String? apiBase,
+    HouseholdFileApi? fileApi,
+  }) {
     repo = CimientosRepository(db);
     email = FakeEmailDelivery();
     sms = FakeSmsDelivery();
@@ -42,14 +62,45 @@ class HouseholdWebBootstrap {
             : HttpSyncApi(baseUrl: base, authToken: token));
     sync = SyncClient(repo: repo, api: api);
     docs = BrowserLocalDocumentStore(limit: StorageBytes(5 * 1024 * 1024));
+    final filesApi = fileApi ??
+        (base.isEmpty
+            ? FakeHouseholdFileApi()
+            : HttpHouseholdFileApi(baseUrl: base, authToken: token));
+    webFiles = HouseholdWebFileClient(
+      api: filesApi,
+      upload: HouseholdDocumentUpload(
+        maxFileSizeBytes: StorageBytes(10 * 1024 * 1024),
+        heicConverter: ProductionHeicConverter(),
+      ),
+      documentStore: docs,
+    );
+    screenFiles = WebHouseholdScreenFiles(
+      webFiles,
+      beforeWrite: pushSessionPets,
+      applyCatalogCap: applyCatalogCap,
+      petArchived: (petId) async =>
+          (await repo.getPetProfile(petId))?.archived ?? false,
+    );
+    zip = HouseholdWebZipExporter(
+      files: webFiles,
+      api: filesApi,
+      beforeWrite: pushSessionPets,
+    );
     calendarPush = WebNoExternalPushService();
+  }
 
+  void _wireFlows({
+    HouseholdId? householdId,
+    ParticipantId? participantId,
+    String? apiBase,
+  }) {
     final hid = householdId ?? HouseholdId('h-web');
     final actor = participantId ?? ParticipantId('p-web');
     final owner = session?.userId ?? UserId('u-owner');
     final ownerEmail = session?.email ?? EmailAddress('owner@muru.app');
     final roster = PetRoster(householdId: hid, maxActivePets: 4);
-
+    final base = (apiBase ?? kMuruApiBase).trim();
+    final token = session?.token;
     cimientos = CimientosFlowController(
       repo: repo,
       invites: invites,
@@ -66,19 +117,31 @@ class HouseholdWebBootstrap {
       repo: repo,
       calendarPush: calendarPush,
       documentStore: docs,
+      householdFiles: screenFiles,
     );
+    screenFiles.afterRefresh = primer.completePendingPhotoReplace;
     salud = SaludCompletaController(
       repo: repo,
       documentStore: docs,
       roster: roster,
       actor: actor,
+      householdFiles: screenFiles,
     );
-    incidents = IncidentsController(repo: repo, roster: roster, actor: actor);
+    incidents = IncidentsController(
+      repo: repo,
+      roster: roster,
+      actor: actor,
+      householdFiles: screenFiles,
+    );
     careTasks = CareTasksController(repo: repo, roster: roster, actor: actor);
     history = HistoryController(feed: HouseholdHistoryFeed());
     expenses = ExpensesController(repo: repo, actor: actor);
     services = ServicesController(repo: repo, actor: actor);
-    softGate = FeatureSoftGateController(repo: repo, sync: sync);
+    softGate = FeatureSoftGateController(
+      repo: repo,
+      sync: sync,
+      afterCatalogSync: applyCatalogCap,
+    );
   }
 
   /// After auth: ensure household for the session user, bind IDs + bearer. REQ-AUTH-001
@@ -94,13 +157,50 @@ class HouseholdWebBootstrap {
       participantId: participantId,
     );
     assert(householdId.value.isNotEmpty, 'post: householdId');
-    return HouseholdWebBootstrap(
+    final rebound = HouseholdWebBootstrap(
       database: prior.db,
       apiBase: kMuruApiBase,
       session: session,
       householdId: householdId,
       participantId: participantId,
     );
+    rebound.repo.assignHouseholdPlan(session.planTier ?? PlanTier.free);
+    return rebound;
+  }
+
+  /// Catalog file cap for browser store and upload. REQ-DOC-007 / REQ-PLAN-004
+  Future<void> applyCatalogCap() async {
+    final bytes = await repo.localDocumentByteLimit();
+    docs.applyLimit(StorageBytes(bytes));
+    webFiles.upload.applyMaxFileSizeBytes(StorageBytes(bytes));
+    assert(docs.limit.value == bytes, 'post: catalog limit');
+  }
+
+  /// Catalog file cap for browser store and upload. REQ-DOC-007
+  Future<void> applyCatalogLimits() async {
+    await applyCatalogCap();
+    var flushWrites = true;
+    try {
+      await pushSessionPets();
+    } catch (_) {
+      flushWrites = false;
+    }
+    await webFiles.refreshListed(flushWrites: flushWrites);
+  }
+
+  Future<void> pushSessionPets() async {
+    final hid = cimientos.householdId;
+    await sync.pushLocalPetsToRemote(
+      localHouseholdIds: [
+        HouseholdId('h-pp'),
+        HouseholdId('h-sc'),
+        HouseholdId('h-inc'),
+      ],
+      remoteHouseholdId: hid,
+    );
+    await sync.pushPrimerProducto(hid);
+    await sync.pushSaludCompleta(hid);
+    await sync.pushIncidents(hid);
   }
 
   static Future<HouseholdId> _resolveHouseholdId({
@@ -246,6 +346,9 @@ class HouseholdWebBootstrap {
   late final CaregiverAuthService auth;
   late final SyncClient sync;
   late final BrowserLocalDocumentStore docs;
+  late final HouseholdWebFileClient webFiles;
+  late final WebHouseholdScreenFiles screenFiles;
+  late final HouseholdWebZipExporter zip;
   late final WebNoExternalPushService calendarPush;
   late final CimientosFlowController cimientos;
   late final PrimerProductoController primer;

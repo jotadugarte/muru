@@ -5,12 +5,18 @@ class PlanTierConfig {
     required this.maxSeats,
     required this.maxLocalDocumentBytes,
     required this.maxPets,
+    this.maxFileSizeBytes = 10 * 1024 * 1024,
+    this.uploadPaceFiles = 20,
+    this.uploadPaceWindowMinutes = 10,
     required this.features,
   });
   final String id;
   final int maxSeats;
   final int maxLocalDocumentBytes;
   final int maxPets;
+  final int maxFileSizeBytes;
+  final int uploadPaceFiles;
+  final int uploadPaceWindowMinutes;
   final Map<String, bool> features;
 
   Map<String, Object?> toJson() => {
@@ -18,6 +24,9 @@ class PlanTierConfig {
         'maxSeats': maxSeats,
         'maxLocalDocumentBytes': maxLocalDocumentBytes,
         'maxPets': maxPets,
+        'maxFileSizeBytes': maxFileSizeBytes,
+        'uploadPaceFiles': uploadPaceFiles,
+        'uploadPaceWindowMinutes': uploadPaceWindowMinutes,
         'features': features,
       };
 }

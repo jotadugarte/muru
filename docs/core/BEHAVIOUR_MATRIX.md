@@ -81,4 +81,13 @@
 | BM-075 | Owner issues invite | Email/SMS body | Copy includes open-in-browser household web URL | auth | REQ-INV-001; REQ-WEB-001 | packages/muru_auth/test/invite_auth_test.dart | automated |
 | BM-076 | Signed-in household web | Open shell | Navigation rail lists all Done modules | household_web | REQ-WEB-001; D3-5=A | apps/household_web/test/household_web_smoke_test.dart | automated |
 | BM-077 | Web calendar save | Push path | Google/Apple ports not invoked; in-app event retained | household_web | REQ-WEB-001; D3-6′=A′ | apps/household_web/test/household_web_smoke_test.dart | automated |
-| BM-078 | Browser local docs | Read guidance | States files stay in this browser only | household_web | REQ-WEB-001; D3-4=A; FC-2=B | apps/household_web/test/household_web_smoke_test.dart | automated |
+| BM-078 | Household web docs | Read guidance | States files live in Müru on every device; browser keeps no copy; files are encrypted | household_web | REQ-WEB-001; OS-3; OS-11 | apps/household_web/test/household_web_smoke_test.dart | automated |
+| BM-079 | Household member; active pet | Upload PDF/JPG/PNG/HEIC | Stored as household file; HEIC becomes JPG | domain / api | REQ-DOC-001; REQ-DOC-006 | packages/muru_domain/test/household_document_rules_test.dart | automated |
+| BM-080 | New file over plan max size | Upload | Notice; no upload; no crop | domain / api | REQ-DOC-007 | packages/muru_domain/test/household_document_rules_test.dart | automated |
+| BM-081 | Same DocumentId uploaded twice | Second upload | First store wins; no duplicate | domain / api | REQ-DOC-001 | packages/muru_domain/test/household_document_rules_test.dart | automated |
+| BM-082 | Household file stored | Download as member of another household / admin | Denied | api | REQ-DOC-005; REQ-ADMIN-002 | apps/api/test/household_files_test.dart | automated |
+| BM-083 | Confirmed delete | Delete household file | Object removed; lab row stays if it was a lab PDF | domain / api | REQ-DOC-005; REQ-SAL-005 | packages/muru_domain/test/household_document_rules_test.dart | automated |
+| BM-084 | Phone offline | Add or delete file | Pending; syncs when online | mobile | REQ-DOC-005 | apps/mobile/test/household_file_sync_test.dart | automated |
+| BM-085 | Household web | Open / add file | Open downloads; add needs internet; no browser copy | household_web | REQ-WEB-001 | apps/household_web/test/household_web_files_test.dart | automated |
+| BM-086 | Signed-in member | Export ZIP | Readable PDFs/JPG; encryption notice; honest copy | domain / mobile / web | REQ-DOC-003; REQ-DOC-008 | packages/muru_domain/test/household_zip_copy_test.dart | automated |
+| BM-087 | Admin catalog | Edit max file size and pace | Saved per plan; admin cannot download files | api / admin | REQ-PLAN-002; REQ-ADMIN-002 | apps/admin/test/admin_no_file_viewer_test.dart | automated |

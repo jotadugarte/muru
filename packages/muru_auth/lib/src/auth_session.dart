@@ -11,6 +11,7 @@ class AuthSession {
     this.householdId,
     this.isOwner,
     this.ownerUserId,
+    this.planTier,
   });
   final UserId userId;
   final EmailAddress email;
@@ -18,6 +19,7 @@ class AuthSession {
   final HouseholdId? householdId;
   final bool? isOwner;
   final UserId? ownerUserId;
+  final PlanTier? planTier;
 }
 
 /// REQ-AUTH-001 — opaque `hh-…` tokens (24 secure bytes), never admin-shaped.

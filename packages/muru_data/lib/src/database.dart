@@ -19,6 +19,7 @@ part 'database.g.dart';
   Medications,
   Vaccines,
   LocalDocumentRows,
+  DocumentMetaDeleteRows,
   WeightEntryRows,
   ClinicalNoteRows,
   LabResultRows,
@@ -39,7 +40,7 @@ class MuruDatabase extends _$MuruDatabase {
   MuruDatabase.memory() : super(openConnection());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -50,82 +51,120 @@ class MuruDatabase extends _$MuruDatabase {
       );
 
   Future<void> _onUpgrade(Migrator m, int from, int to) async {
-    if (from < 2) await _upgradeToV2(m);
-    if (from < 3) await _upgradeToV3(m);
-    if (from < 4) await _upgradeToV4(m);
-    if (from < 5) await _upgradeToV5(m);
-    if (from < 6) await _upgradeToV6(m);
-    if (from < 7) await _upgradeToV7(m);
-    if (from < 8) await _upgradeToV8(m);
-    if (from < 9) await _upgradeToV9();
+    await _upgradeThrough(m, from, 2, 7);
+    await _upgradeThrough(m, from, 8, 12);
+  }
+
+  Future<void> _upgradeThrough(
+    Migrator m,
+    int from,
+    int start,
+    int end,
+  ) async {
+    const maxVersion = 12;
+    var version = start;
+    var steps = 0;
+    while (version <= end && steps < maxVersion) {
+      steps++;
+      if (from < version) await _runUpgrade(m, version);
+      version++;
+    }
+  }
+
+  Future<void> _runUpgrade(Migrator m, int version) async {
+    if (version <= 7) return _runUpgradeEarly(m, version);
+    return _runUpgradeLate(m, version);
+  }
+
+  Future<void> _runUpgradeEarly(Migrator m, int version) async {
+    if (version == 2) return _upgradeToV2(m);
+    if (version == 3) return _upgradeToV3(m);
+    if (version == 4) return _upgradeToV4(m);
+    if (version == 5) return _upgradeToV5(m);
+    if (version == 6) return _upgradeToV6(m);
+    if (version == 7) return _upgradeToV7(m);
+  }
+
+  Future<void> _runUpgradeLate(Migrator m, int version) async {
+    if (version == 8) return _upgradeToV8(m);
+    if (version == 9) return _upgradeToV9();
+    if (version == 10) return _upgradeToV10(m);
+    if (version == 11) return _upgradeToV11(m);
+    if (version == 12) return _upgradeToV12(m);
   }
 
   Future<void> _upgradeToV2(Migrator m) async {
-    await m.addColumn(pets, pets.physique);
-    await m.addColumn(pets, pets.ageLabel);
-    await m.addColumn(pets, pets.personality);
-    await m.addColumn(pets, pets.likes);
-    await m.addColumn(pets, pets.fears);
-    await m.addColumn(pets, pets.treatsToysFood);
-    await m.addColumn(pets, pets.careInstructions);
-    await m.addColumn(pets, pets.medicalNotes);
-    await m.addColumn(pets, pets.photoPath);
-    await m.addColumn(pets, pets.archived);
-    await m.createTable(feedingScheduleRows);
-    await m.createTable(feedingLogRows);
-    await m.createTable(calendarEventRows);
-    await m.createTable(medications);
-    await m.createTable(vaccines);
-    await m.createTable(localDocumentRows);
+    await _addColumnIfMissing(m, pets, pets.physique);
+    await _addColumnIfMissing(m, pets, pets.ageLabel);
+    await _addColumnIfMissing(m, pets, pets.personality);
+    await _addColumnIfMissing(m, pets, pets.likes);
+    await _addColumnIfMissing(m, pets, pets.fears);
+    await _addColumnIfMissing(m, pets, pets.treatsToysFood);
+    await _addColumnIfMissing(m, pets, pets.careInstructions);
+    await _addColumnIfMissing(m, pets, pets.medicalNotes);
+    await _addColumnIfMissing(m, pets, pets.photoPath);
+    await _addColumnIfMissing(m, pets, pets.archived);
+    await _createTableIfMissing(m, feedingScheduleRows);
+    await _createTableIfMissing(m, feedingLogRows);
+    await _createTableIfMissing(m, calendarEventRows);
+    await _createTableIfMissing(m, medications);
+    await _createTableIfMissing(m, vaccines);
+    await _createTableIfMissing(m, localDocumentRows);
   }
 
   Future<void> _upgradeToV3(Migrator m) async {
-    await m.addColumn(
+    await _addColumnIfMissing(
+      m,
       planCatalogCache,
       planCatalogCache.maxLocalDocumentBytes,
     );
   }
 
   Future<void> _upgradeToV4(Migrator m) async {
-    await m.addColumn(pets, pets.preferredWeightUnit);
-    await m.addColumn(medications, medications.status);
-    await m.addColumn(medications, medications.startedAt);
-    await m.addColumn(medications, medications.endedAt);
-    await m.addColumn(medications, medications.note);
-    await m.addColumn(vaccines, vaccines.status);
-    await m.addColumn(vaccines, vaccines.appliedAt);
-    await m.addColumn(
+    await _addColumnIfMissing(m, pets, pets.preferredWeightUnit);
+    await _addColumnIfMissing(m, medications, medications.status);
+    await _addColumnIfMissing(m, medications, medications.startedAt);
+    await _addColumnIfMissing(m, medications, medications.endedAt);
+    await _addColumnIfMissing(m, medications, medications.note);
+    await _addColumnIfMissing(m, vaccines, vaccines.status);
+    await _addColumnIfMissing(m, vaccines, vaccines.appliedAt);
+    await _addColumnIfMissing(
+      m,
       calendarEventRows,
       calendarEventRows.linkedTreatmentPlanId,
     );
-    await m.createTable(weightEntryRows);
-    await m.createTable(clinicalNoteRows);
-    await m.createTable(labResultRows);
-    await m.createTable(treatmentPlanRows);
+    await _createTableIfMissing(m, weightEntryRows);
+    await _createTableIfMissing(m, clinicalNoteRows);
+    await _createTableIfMissing(m, labResultRows);
+    await _createTableIfMissing(m, treatmentPlanRows);
   }
 
   Future<void> _upgradeToV5(Migrator m) async {
-    await m.createTable(incidentRows);
+    await _createTableIfMissing(m, incidentRows);
   }
 
   Future<void> _upgradeToV6(Migrator m) async {
-    await m.addColumn(planCatalogCache, planCatalogCache.maxPets);
-    await m.addColumn(planCatalogCache, planCatalogCache.featuresJson);
+    await _addColumnIfMissing(m, planCatalogCache, planCatalogCache.maxPets);
+    await _addColumnIfMissing(
+      m,
+      planCatalogCache,
+      planCatalogCache.featuresJson,
+    );
   }
 
   Future<void> _upgradeToV7(Migrator m) async {
-    await m.createTable(careTaskRows);
-    await m.createTable(careTaskCompletionRows);
-    await m.createTable(householdCurrencyRows);
-    await m.createTable(expenseRows);
-    await m.createTable(expenseShareRows);
-    await m.createTable(serviceContactRows);
-    await m.createTable(serviceAppointmentRows);
+    await _createTableIfMissing(m, careTaskRows);
+    await _createTableIfMissing(m, careTaskCompletionRows);
+    await _createTableIfMissing(m, householdCurrencyRows);
+    await _createTableIfMissing(m, expenseRows);
+    await _createTableIfMissing(m, expenseShareRows);
+    await _createTableIfMissing(m, serviceContactRows);
+    await _createTableIfMissing(m, serviceAppointmentRows);
   }
 
   Future<void> _upgradeToV8(Migrator m) async {
-    await m.addColumn(users, users.passwordHash);
-    await m.createTable(passwordResetRows);
+    await _addColumnIfMissing(m, users, users.passwordHash);
+    await _createTableIfMissing(m, passwordResetRows);
   }
 
   Future<void> _upgradeToV9() async {
@@ -133,5 +172,73 @@ class MuruDatabase extends _$MuruDatabase {
     await customStatement(
       'CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (email)',
     );
+  }
+
+  Future<void> _upgradeToV10(Migrator m) async {
+    await _addColumnIfMissing(
+      m,
+      planCatalogCache,
+      planCatalogCache.maxFileSizeBytes,
+    );
+    await _addColumnIfMissing(
+      m,
+      planCatalogCache,
+      planCatalogCache.uploadPaceFiles,
+    );
+    await _addColumnIfMissing(
+      m,
+      planCatalogCache,
+      planCatalogCache.uploadPaceWindowMinutes,
+    );
+  }
+
+  Future<void> _upgradeToV11(Migrator m) async {
+    // v4 createTable uses the current lab columns, including this one.
+    await _addColumnIfMissing(m, labResultRows, labResultRows.attachmentMissing);
+  }
+
+  Future<void> _upgradeToV12(Migrator m) async {
+    await _createTableIfMissing(m, documentMetaDeleteRows);
+  }
+
+  /// Historical upgrades may already have a column from a later createTable.
+  Future<void> _addColumnIfMissing(
+    Migrator m,
+    TableInfo table,
+    GeneratedColumn column,
+  ) async {
+    assert(table.actualTableName.isNotEmpty, 'pre: table');
+    assert(column.name.isNotEmpty, 'pre: column');
+    if (await _columnExists(table.actualTableName, column.name)) return;
+    await m.addColumn(table, column);
+  }
+
+  Future<void> _createTableIfMissing(Migrator m, TableInfo table) async {
+    assert(table.actualTableName.isNotEmpty, 'pre: table');
+    if (await _tableExists(table.actualTableName)) return;
+    await m.createTable(table);
+  }
+
+  Future<bool> _columnExists(String table, String column) async {
+    assert(table.isNotEmpty, 'pre: table');
+    final rows = await customSelect('PRAGMA table_info($table)').get();
+    const max = 256;
+    var n = 0;
+    for (final row in rows) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      if (row.read<String>('name') == column) return true;
+    }
+    return false;
+  }
+
+  Future<bool> _tableExists(String table) async {
+    assert(table.isNotEmpty, 'pre: table');
+    final rows = await customSelect(
+      'SELECT name FROM sqlite_master WHERE type = ? AND name = ?',
+      variables: [Variable<String>('table'), Variable<String>(table)],
+    ).get();
+    return rows.isNotEmpty;
   }
 }

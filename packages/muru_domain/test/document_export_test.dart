@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
@@ -96,13 +98,22 @@ void main() {
       expect(pkg.isEmpty, isTrue);
       expect(pkg.warnings.length, 3);
     });
+
+    test('export plan loop has a hard upper bound', () {
+      final src = File('lib/src/document_export.dart').readAsStringSync();
+      final start = src.indexOf('static ExportPackage plan(');
+      expect(start, greaterThanOrEqualTo(0));
+      final body = src.substring(start, src.indexOf('static List<LocalDocument> _select'));
+      expect(body, contains('if (i >= max) break;'));
+    });
   });
 
   group('OsBackupGuidance [REQ-DOC-004]', () {
-    test('never implies server binary sync', () {
+    test('says household files live in Müru; phone backup is extra', () {
       const g = OsBackupGuidance(includeDocumentsInOsBackup: true);
       expect(g.includeDocumentsInOsBackup, isTrue);
-      expect(g.impliesServerBinarySync, isFalse);
+      expect(g.householdFilesLiveInMuru, isTrue);
+      expect(g.phoneBackupIsExtra, isTrue);
     });
   });
 }

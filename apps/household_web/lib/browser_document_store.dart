@@ -6,5 +6,5 @@ class BrowserLocalDocumentStore extends LocalDocumentStore {
   BrowserLocalDocumentStore({required super.limit});
 
   static const guidance =
-      'Files stay in this browser only — they do not sync to your phone.';
+      'Household files live in Müru and show on every device. This browser always downloads a file when you open it and does not keep a copy. Files are encrypted.';
 }

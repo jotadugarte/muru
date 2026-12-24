@@ -197,12 +197,18 @@ class PlanCatalogJsonParser {
           'catalog tier $id missing maxSeats/maxLocalDocumentBytes/maxPets',
         );
       }
+      final maxFile = map['maxFileSizeBytes'];
+      final paceFiles = map['uploadPaceFiles'];
+      final paceWindow = map['uploadPaceWindowMinutes'];
       out.add(
         CachedPlanTier(
           tier: PlanTier.values.firstWhere((e) => e.name == id),
           maxSeats: maxSeats,
           maxLocalDocumentBytes: maxBytes,
           maxPets: maxPets,
+          maxFileSizeBytes: maxFile is int ? maxFile : 10 * 1024 * 1024,
+          uploadPaceFiles: paceFiles is int ? paceFiles : 20,
+          uploadPaceWindowMinutes: paceWindow is int ? paceWindow : 10,
           features: features,
         ),
       );
@@ -315,33 +321,105 @@ class SyncClient {
     }
   }
 
+  /// Push local smoke-household pets under the signed-in household. REQ-DOC-005
+  Future<void> pushLocalPetsToRemote({
+    required List<HouseholdId> localHouseholdIds,
+    required HouseholdId remoteHouseholdId,
+  }) async {
+    assert(remoteHouseholdId.value.isNotEmpty, 'pre: remote household');
+    final rows = <Map<String, Object?>>[];
+    const maxHouseholds = 16;
+    const maxPets = 1000;
+    var n = 0;
+    var p = 0;
+    for (final localId in localHouseholdIds) {
+      if (n >= maxHouseholds) break;
+      n++;
+      for (final skeleton in await repo.petsFor(localId)) {
+        if (p >= maxPets) break;
+        p++;
+        rows.addAll(await _pushRowsForPet(skeleton.id));
+      }
+    }
+    await _pushChunked(remoteHouseholdId, rows);
+  }
+
+  Future<void> _pushChunked(
+    HouseholdId householdId,
+    List<Map<String, Object?>> rows,
+  ) async {
+    const maxPushRows = 1000;
+    const maxChunks = 1000;
+    var offset = 0;
+    var chunks = 0;
+    while (offset < rows.length && chunks < maxChunks) {
+      final end = offset + maxPushRows > rows.length
+          ? rows.length
+          : offset + maxPushRows;
+      await api.push(_scopedPushRows(householdId, rows.sublist(offset, end)));
+      offset = end;
+      chunks++;
+    }
+  }
+
   /// Push Primer producto structured entities for a household. REQ-SYNC-002
   Future<void> pushPrimerProducto(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final rows = <Map<String, Object?>>[];
+    const maxPets = 1000;
+    var p = 0;
     for (final skeleton in await repo.petsFor(householdId)) {
+      if (p >= maxPets) break;
+      assert(p < maxPets, 'pre: pets bounded');
+      p++;
       rows.addAll(await _pushRowsForPet(skeleton.id));
     }
     rows.addAll(await _pushCalendarRows(householdId));
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
-    }
+    rows.addAll(await _documentMetaDeletePushRows());
+    await _pushChunked(householdId, rows);
   }
 
   /// Push Salud completa structured entities (incl. extended Salud). REQ-SYNC-003
   Future<void> pushSaludCompleta(HouseholdId householdId) async {
     assert(householdId.value.isNotEmpty, 'pre: householdId');
     final rows = <Map<String, Object?>>[];
+    const maxPets = 1000;
+    var p = 0;
     for (final skeleton in await repo.petsFor(householdId)) {
+      if (p >= maxPets) break;
+      assert(p < maxPets, 'pre: pets bounded');
+      p++;
       rows.addAll(await _pushRowsForPet(skeleton.id));
       rows.addAll(await _saludCompletaPushRows(skeleton.id));
     }
     rows.addAll(await _pushCalendarRows(householdId));
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
+    rows.addAll(await _documentMetaDeletePushRows());
+    await _pushChunked(householdId, rows);
+  }
+
+  /// Push document-delete tombs for a signed-in household. REQ-SYNC-002
+  Future<void> pushDocumentMetaDeletes(HouseholdId householdId) async {
+    assert(householdId.value.isNotEmpty, 'pre: householdId');
+    final rows = await _documentMetaDeletePushRows();
+    if (rows.isEmpty) return;
+    await _pushChunked(householdId, rows);
+  }
+
+  Future<List<Map<String, Object?>>> _documentMetaDeletePushRows() async {
+    final rows = <Map<String, Object?>>[];
+    final tombs = await repo.documentMetaDeletes();
+    const maxTombs = 100000;
+    final limit = tombs.length < maxTombs ? tombs.length : maxTombs;
+    for (var i = 0; i < limit; i++) {
+      final tomb = tombs[i];
+      rows.add({
+        'entityType': SyncEntityTypes.localDocumentMeta,
+        'entityId': tomb.id.value,
+        'payload': {'deleted': true},
+        'writtenAt': tomb.writtenAt.toIso8601String(),
+      });
     }
+    return rows;
   }
 
   /// Push Incidents structured entities (+ optional clinical note). REQ-SYNC-004
@@ -352,10 +430,7 @@ class SyncClient {
       rows.addAll(await _incidentPushRows(skeleton.id));
       rows.addAll(await _clinicalNotePushRows(skeleton.id));
     }
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
-    }
+    await _pushChunked(householdId, rows);
   }
 
   /// Push Hogar structured entities. REQ-SYNC-005
@@ -368,10 +443,7 @@ class SyncClient {
       ...await _hogarExpensePushRows(householdId),
       ...await _hogarServicePushRows(householdId),
     ];
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
-    }
+    await _pushChunked(householdId, rows);
   }
 
   Future<List<Map<String, Object?>>> _hogarCurrencyPushRows(
@@ -587,8 +659,21 @@ class SyncClient {
   }
 
   Future<List<Map<String, Object?>>> _saludAndDocPushRows(PetId petId) async {
+    return [
+      ...await _medicationPushRows(petId),
+      ...await _vaccinePushRows(petId),
+      ...await _documentMetaPushRows(petId),
+    ];
+  }
+
+  Future<List<Map<String, Object?>>> _medicationPushRows(PetId petId) async {
     final rows = <Map<String, Object?>>[];
+    const max = 100000;
+    var n = 0;
     for (final item in await repo.medicationsWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.medication,
         'entityId': item.med.id.value,
@@ -604,7 +689,17 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _vaccinePushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    const max = 100000;
+    var n = 0;
     for (final item in await repo.vaccinesWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.vaccine,
         'entityId': item.vaccine.id.value,
@@ -618,14 +713,25 @@ class SyncClient {
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
+    return rows;
+  }
+
+  Future<List<Map<String, Object?>>> _documentMetaPushRows(PetId petId) async {
+    final rows = <Map<String, Object?>>[];
+    const max = 100000;
+    var n = 0;
     for (final item in await repo.documentsWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.localDocumentMeta,
         'entityId': item.doc.id.value,
         'payload': {
           'petId': item.doc.petId.value,
           'mimeType': item.doc.mimeType.name,
-          'path': item.doc.path.value,
+          if (!_deviceLocalDocPath(item.doc.path.value))
+            'path': item.doc.path.value,
           'sizeBytes': item.doc.size.value,
           'kind': item.doc.kind.name,
         },
@@ -710,7 +816,12 @@ class SyncClient {
 
   Future<List<Map<String, Object?>>> _labResultPushRows(PetId petId) async {
     final rows = <Map<String, Object?>>[];
+    const max = 5000;
+    var n = 0;
     for (final item in await repo.labResultsWithWrittenAt(petId)) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
       rows.add({
         'entityType': SyncEntityTypes.labResult,
         'entityId': item.lab.id.value,
@@ -719,21 +830,32 @@ class SyncClient {
           'title': item.lab.title,
           'recordedAt': item.lab.recordedAt.toIso8601String(),
           'clinic': item.lab.clinic,
-          'analytes': [
-            for (final a in item.lab.analytes)
-              {
-                'name': a.name,
-                'valueText': a.valueText,
-                'unitText': a.unitText,
-                'note': a.note,
-              },
-          ],
+          'analytes': _labAnalytePayload(item.lab.analytes),
           'attachmentId': item.lab.attachmentId?.value,
+          'attachmentMissing': item.lab.attachmentMissing,
         },
         'writtenAt': item.writtenAt.toIso8601String(),
       });
     }
     return rows;
+  }
+
+  List<Map<String, Object?>> _labAnalytePayload(List<LabAnalyte> analytes) {
+    final out = <Map<String, Object?>>[];
+    const max = 500;
+    var n = 0;
+    for (final a in analytes) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      out.add({
+        'name': a.name,
+        'valueText': a.valueText,
+        'unitText': a.unitText,
+        'note': a.note,
+      });
+    }
+    return out;
   }
 
   Future<List<Map<String, Object?>>> _treatmentPlanPushRows(PetId petId) async {
@@ -804,4 +926,12 @@ class SyncClient {
       assert(cached.isNotEmpty || cached.isEmpty, 'post: cache untouched');
     }
   }
+}
+
+bool _deviceLocalDocPath(String path) {
+  return path.startsWith('/cache/') ||
+      path.startsWith('/listed/') ||
+      path.startsWith('/zip/') ||
+      path.startsWith('/photos/') ||
+      path.startsWith('/docs/');
 }

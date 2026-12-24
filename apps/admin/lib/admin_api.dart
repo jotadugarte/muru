@@ -9,6 +9,9 @@ class AdminTierDraft {
     required this.maxSeats,
     required this.maxLocalDocumentBytes,
     required this.maxPets,
+    this.maxFileSizeBytes = 10 * 1024 * 1024,
+    this.uploadPaceFiles = 20,
+    this.uploadPaceWindowMinutes = 10,
     required this.ai,
     required this.plusPermissions,
   });
@@ -17,6 +20,9 @@ class AdminTierDraft {
   int maxSeats;
   int maxLocalDocumentBytes;
   int maxPets;
+  int maxFileSizeBytes;
+  int uploadPaceFiles;
+  int uploadPaceWindowMinutes;
   bool ai;
   bool plusPermissions;
 
@@ -24,6 +30,9 @@ class AdminTierDraft {
         'maxSeats': maxSeats,
         'maxLocalDocumentBytes': maxLocalDocumentBytes,
         'maxPets': maxPets,
+        'maxFileSizeBytes': maxFileSizeBytes,
+        'uploadPaceFiles': uploadPaceFiles,
+        'uploadPaceWindowMinutes': uploadPaceWindowMinutes,
         'features': {
           'ai': ai,
           'plusPermissions': plusPermissions,
@@ -39,6 +48,14 @@ class AdminTierDraft {
       maxSeats: json['maxSeats']! as int,
       maxLocalDocumentBytes: json['maxLocalDocumentBytes']! as int,
       maxPets: json['maxPets']! as int,
+      maxFileSizeBytes: json['maxFileSizeBytes'] is int
+          ? json['maxFileSizeBytes']! as int
+          : 10 * 1024 * 1024,
+      uploadPaceFiles:
+          json['uploadPaceFiles'] is int ? json['uploadPaceFiles']! as int : 20,
+      uploadPaceWindowMinutes: json['uploadPaceWindowMinutes'] is int
+          ? json['uploadPaceWindowMinutes']! as int
+          : 10,
       ai: features['ai'] == true,
       plusPermissions: features['plusPermissions'] == true,
     );
