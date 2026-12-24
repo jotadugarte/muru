@@ -198,6 +198,10 @@ class HouseholdWebFileClient {
     required List<int> bytes,
     LocalDocKind kind = LocalDocKind.petDocument,
   }) async {
+    if (canRetry && _retry?.kind == 'add') {
+      await retry();
+      return;
+    }
     if (!_allowWrite(id, petId, mimeType, bytes, 'add', docKind: kind)) return;
     await _uploadNow(id, petId, mimeType, bytes, kind, retry: false);
   }

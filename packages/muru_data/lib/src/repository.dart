@@ -559,7 +559,7 @@ class CimientosRepository {
             id: DocumentId(row.id),
             petId: PetId(row.petId),
             mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
-            path: FilePath(row.path),
+            path: _localDocumentPath(row.id, row.path),
             size: StorageBytes(row.sizeBytes),
             kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
           ),
@@ -742,7 +742,7 @@ class CimientosRepository {
       id: doc.id.value,
       petId: doc.petId.value,
       mimeType: doc.mimeType.name,
-      path: doc.path.value,
+      path: _persistDocumentPath(doc.path.value),
       sizeBytes: doc.size.value,
       kind: doc.kind.name,
       writtenAt: at,
@@ -772,7 +772,7 @@ class CimientosRepository {
         );
     await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
         .go();
-    await _markLabAttachmentsMissing(id, at);
+    await _markLabAttachmentsMissing(id);
     assert(
       (await (db.select(db.localDocumentRows)
                 ..where((t) => t.id.equals(id.value)))
@@ -812,10 +812,10 @@ class CimientosRepository {
     if (existing != null && existing.writtenAt.toUtc().isAfter(at)) return;
     await (db.delete(db.localDocumentRows)..where((t) => t.id.equals(id.value)))
         .go();
-    await _markLabAttachmentsMissing(id, at);
+    await _markLabAttachmentsMissing(id);
   }
 
-  Future<void> _markLabAttachmentsMissing(DocumentId id, DateTime at) async {
+  Future<void> _markLabAttachmentsMissing(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
     await (db.update(db.labResultRows)
           ..where((t) => t.attachmentId.equals(id.value)))
@@ -823,7 +823,6 @@ class CimientosRepository {
       LabResultRowsCompanion(
         attachmentId: const Value(null),
         attachmentMissing: const Value(true),
-        writtenAt: Value(at),
       ),
     );
   }
@@ -838,7 +837,7 @@ class CimientosRepository {
           id: DocumentId(row.id),
           petId: PetId(row.petId),
           mimeType: MimeType.values.firstWhere((e) => e.name == row.mimeType),
-          path: FilePath(row.path),
+          path: _localDocumentPath(row.id, row.path),
           size: StorageBytes(row.sizeBytes),
           kind: LocalDocKind.values.firstWhere((e) => e.name == row.kind),
         ),
@@ -2400,5 +2399,19 @@ class CimientosRepository {
 
 FilePath _syncedDocumentPath(String entityId, Object? raw) {
   if (raw is String && raw.trim().isNotEmpty) return FilePath(raw);
+  return _localDocumentPath(entityId, '');
+}
+
+FilePath _localDocumentPath(String entityId, String path) {
+  if (path.trim().isNotEmpty) return FilePath(path);
   return FilePath('/cache/$entityId');
+}
+
+String _persistDocumentPath(String path) {
+  if (path.startsWith('/cache/') ||
+      path.startsWith('/listed/') ||
+      path.startsWith('/zip/')) {
+    return '';
+  }
+  return path;
 }

@@ -307,10 +307,18 @@ class HouseholdFileMobileClient {
       return;
     }
     if (warning != null) return;
+    await _hydrateHeicJpeg(id, petId, kind);
+  }
+
+  Future<void> _hydrateHeicJpeg(
+    DocumentId id,
+    PetId petId,
+    LocalDocKind kind,
+  ) async {
     try {
       final jpeg = await api.download(id);
       rememberLocalBytes(id, jpeg);
-      store.add(
+      store.rememberStored(
         LocalDocument(
           id: id,
           petId: petId,
@@ -414,7 +422,13 @@ class HouseholdFileMobileClient {
       n++;
       listed.add(row.id.value);
       if (pendingDeletes.contains(row.id.value)) continue;
-      if (_stored(row.id)) continue;
+      if (_stored(row.id)) {
+        final cached = _local[row.id.value];
+        if (cached != null && _looksLikeHeic(cached)) {
+          await _hydrateHeicJpeg(row.id, row.petId, row.kind);
+        }
+        continue;
+      }
       try {
         await openRemote(
           id: row.id,
@@ -486,22 +500,26 @@ class HouseholdFileMobileClient {
       if (present != false) continue;
       final bytes = _local[doc.id.value];
       if (bytes == null) continue;
+      final mime = _looksLikeHeic(bytes) ? MimeType.heic : doc.mimeType;
       try {
         await api.upload(
           id: doc.id,
           bytes: bytes,
-          mimeType: doc.mimeType,
+          mimeType: mime,
           petId: doc.petId,
           kind: doc.kind,
           retry: true,
         );
         _knownRemote.add(doc.id.value);
+        if (mime == MimeType.heic) {
+          await _hydrateHeicJpeg(doc.id, doc.petId, doc.kind);
+        }
       } on HouseholdFileRejectedException catch (rejected) {
         warning = householdUploadRejectNotice(
           rejected,
           upload.maxFileSizeBytes,
         );
-        if (rejected.error == 'deleted') _dropLocal(doc.id);
+        if (_dropRejectedUpload(rejected.error)) _dropLocal(doc.id);
       } catch (_) {
         if (await _uploadLanded(doc.id) == true) {
           _knownRemote.add(doc.id.value);
@@ -511,7 +529,7 @@ class HouseholdFileMobileClient {
           _PendingUpload(
             id: doc.id,
             petId: doc.petId,
-            mimeType: doc.mimeType,
+            mimeType: mime,
             bytes: bytes,
             kind: doc.kind,
           ),
@@ -539,15 +557,21 @@ class HouseholdFileMobileClient {
         retry: retry,
       );
       _knownRemote.add(pending.id.value);
+      if (pending.mimeType == MimeType.heic) {
+        await _hydrateHeicJpeg(pending.id, pending.petId, pending.kind);
+      }
     } on HouseholdFileRejectedException catch (rejected) {
       warning = householdUploadRejectNotice(
         rejected,
         upload.maxFileSizeBytes,
       );
-      if (rejected.error == 'deleted') _dropLocal(pending.id);
+      if (_dropRejectedUpload(rejected.error)) _dropLocal(pending.id);
     } catch (_) {
       if (await _uploadLanded(pending.id) == true) {
         _knownRemote.add(pending.id.value);
+        if (pending.mimeType == MimeType.heic) {
+          await _hydrateHeicJpeg(pending.id, pending.petId, pending.kind);
+        }
         return;
       }
       _queue(pending);
@@ -561,6 +585,21 @@ class HouseholdFileMobileClient {
     } catch (_) {
       return null;
     }
+  }
+
+  bool _dropRejectedUpload(String error) {
+    return error == 'deleted' ||
+        error == 'heic_conversion_failed' ||
+        error == 'unsupported_type' ||
+        error == 'file_too_large';
+  }
+
+  bool _looksLikeHeic(List<int> bytes) {
+    if (bytes.length < 12) return false;
+    return bytes[4] == 0x66 &&
+        bytes[5] == 0x74 &&
+        bytes[6] == 0x79 &&
+        bytes[7] == 0x70;
   }
 
   void _dropLocal(DocumentId id) {
@@ -587,6 +626,9 @@ class HouseholdFileMobileClient {
       final landed = await _uploadLanded(pending.id);
       if (landed == true) {
         _knownRemote.add(pending.id.value);
+        if (pending.mimeType == MimeType.heic) {
+          await _hydrateHeicJpeg(pending.id, pending.petId, pending.kind);
+        }
         continue;
       }
       if (landed == null) {

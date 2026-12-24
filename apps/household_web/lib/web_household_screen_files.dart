@@ -34,6 +34,10 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
       return 'Could not confirm household session; retry';
     }
     await _syncArchived(petId);
+    if (client.canRetry) {
+      await client.retry();
+      return client.error;
+    }
     await client.add(
       id: id,
       petId: petId,
