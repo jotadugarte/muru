@@ -181,16 +181,24 @@ WHERE i.indrelid = 'household_file_meta'::regclass AND i.indisprimary
     });
   }
 
-  Future<void> releasePaceHit({required String userId}) async {
+  Future<void> releasePaceHit({
+    required String userId,
+    required DateTime hitAt,
+  }) async {
     assert(userId.isNotEmpty, 'pre: userId');
-    await _conn.execute(
-      Sql.named(
-        'DELETE FROM household_upload_pace '
-        'WHERE user_id = @u AND hit_at = ('
-        'SELECT MAX(hit_at) FROM household_upload_pace WHERE user_id = @u)',
-      ),
-      parameters: {'u': userId},
-    );
+    await _conn.runTx((tx) async {
+      await tx.execute(
+        Sql.named('SELECT pg_advisory_xact_lock(hashtext(@u))'),
+        parameters: {'u': userId},
+      );
+      await tx.execute(
+        Sql.named(
+          'DELETE FROM household_upload_pace '
+          'WHERE user_id = @u AND hit_at = @t',
+        ),
+        parameters: {'u': userId, 't': hitAt.toUtc()},
+      );
+    });
   }
 
   Future<HouseholdFileKey?> readKey(HouseholdId householdId) async {

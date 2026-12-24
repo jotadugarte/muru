@@ -194,8 +194,114 @@ class PrimerProductoController {
       ),
     );
     lastDocId = id;
-    await repo.saveLocalDocumentMeta(documentStore.documentsFor(petId).last);
+    await _saveAddedDocumentMeta(petId, id);
     status = err ?? 'doc-saved';
+  }
+
+  Future<void> _saveAddedDocumentMeta(PetId petId, DocumentId id) async {
+    const max = 100000;
+    var n = 0;
+    for (final doc in documentStore.documentsFor(petId)) {
+      if (n >= max) break;
+      n++;
+      if (doc.id != id) continue;
+      await repo.saveLocalDocumentMeta(doc);
+      return;
+    }
+  }
+
+  /// REQ-DOC-001 / OS-1 / OS-7 — profile photo is a household file; replace deletes the previous one.
+  Future<void> saveProfilePhoto() async {
+    final petId = selectedPetId ?? PetId('pet-pp');
+    final profile = await repo.getPetProfile(petId);
+    if (profile == null) {
+      status = 'need-pet';
+      return;
+    }
+    if (profile.archived) {
+      status = 'archived';
+      return;
+    }
+    await _replacePreviousProfilePhoto(petId);
+    await _storeProfilePhoto(profile, petId);
+  }
+
+  Future<void> _storeProfilePhoto(PetProfile profile, PetId petId) async {
+    final id = DocumentId(
+      'profile-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    final bytes = <int>[0xFF, 0xD8, 0xFF, ...List<int>.filled(16, 1)];
+    final files = householdFiles;
+    String? err;
+    if (files != null) {
+      err = await files.addDocument(
+        id: id,
+        petId: petId,
+        mimeType: MimeType.jpeg,
+        bytes: bytes,
+        kind: LocalDocKind.profilePhoto,
+      );
+      if (err != null && !householdFileWritePending(err)) {
+        status = err;
+        return;
+      }
+    }
+    final doc = LocalDocument(
+      id: id,
+      petId: petId,
+      mimeType: MimeType.jpeg,
+      path: FilePath('/photos/${id.value}.jpg'),
+      size: StorageBytes(bytes.length),
+      kind: LocalDocKind.profilePhoto,
+    );
+    documentStore.rememberStored(doc);
+    await repo.saveLocalDocumentMeta(doc);
+    await _bindProfilePhoto(profile, id);
+    lastDocId = id;
+    status = err ?? 'photo-saved';
+  }
+
+  Future<void> _bindProfilePhoto(PetProfile profile, DocumentId id) async {
+    await repo.upsertPetProfile(
+      PetProfile(
+        id: profile.id,
+        householdId: profile.householdId,
+        species: profile.species,
+        name: profile.name,
+        physique: profile.physique,
+        ageLabel: profile.ageLabel,
+        personality: profile.personality,
+        likes: profile.likes,
+        fears: profile.fears,
+        treatsToysFood: profile.treatsToysFood,
+        careInstructions: profile.careInstructions,
+        medicalNotes: profile.medicalNotes,
+        photo: PhotoRef('/photos/${id.value}.jpg'),
+        archived: profile.archived,
+      ),
+      writtenAt: DateTime.now().toUtc(),
+    );
+  }
+
+  Future<void> _replacePreviousProfilePhoto(PetId petId) async {
+    const max = 100000;
+    var n = 0;
+    DocumentId? previous;
+    for (final doc in documentStore.allLocalDocuments()) {
+      if (n >= max) break;
+      n++;
+      if (doc.petId != petId || doc.kind != LocalDocKind.profilePhoto) {
+        continue;
+      }
+      previous = doc.id;
+    }
+    if (previous == null) return;
+    final files = householdFiles;
+    if (files != null) {
+      await files.deleteDocument(previous);
+    }
+    documentStore.delete(previous);
+    await repo.deleteLocalDocumentMeta(previous);
   }
 
   Future<void> openHouseholdFile() async {
@@ -263,10 +369,7 @@ class PrimerProductoController {
         if (row.id == doc.id) found = true;
       }
       if (found) continue;
-      await repo.saveLocalDocumentMeta(
-        doc,
-        writtenAt: DateTime.now().toUtc().add(const Duration(milliseconds: 1)),
-      );
+      await repo.saveLocalDocumentMeta(doc);
       lastDocId ??= doc.id;
     }
   }
@@ -415,10 +518,10 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
             onPressed: () => _run(c.addMinimalSalud),
             child: const Text('Save minimal Salud'),
           ),
-          ..._householdFileActions(c),
           if (c.status != null) Text('Status: ${c.status}'),
           if (c.lastPushedEvent?.externalGoogleId != null)
             Text('Google id: ${c.lastPushedEvent!.externalGoogleId}'),
+          ..._householdFileActions(c),
         ],
       ),
     );
@@ -426,6 +529,10 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
 
   List<Widget> _householdFileActions(PrimerProductoController c) {
     return [
+      FilledButton(
+        onPressed: () => _run(c.saveProfilePhoto),
+        child: const Text('Save profile photo'),
+      ),
       FilledButton(
         onPressed: () => _run(() => c.addLocalDoc(sizeBytes: 20)),
         child: const Text('Add local PDF'),

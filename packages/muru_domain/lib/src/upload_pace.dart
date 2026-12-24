@@ -44,6 +44,12 @@ class UploadPaceBook {
     hits.removeLast();
   }
 
+  void releaseHit({required UserId userId, required DateTime hitAt}) {
+    final hits = _hits[userId.value];
+    if (hits == null || hits.isEmpty) return;
+    hits.remove(hitAt.toUtc());
+  }
+
   void assertAllowed({required UserId userId, required DateTime now}) {
     if (!allow(userId: userId, now: now)) {
       throw UploadPaceExceededException();

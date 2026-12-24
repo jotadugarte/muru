@@ -41,11 +41,13 @@ class HouseholdFileListing {
     required this.petId,
     required this.mimeType,
     this.kind = LocalDocKind.petDocument,
+    this.sizeBytes = 1,
   });
   final DocumentId id;
   final PetId petId;
   final MimeType mimeType;
   final LocalDocKind kind;
+  final int sizeBytes;
 }
 
 abstract class HouseholdFileApi {
@@ -151,6 +153,7 @@ class FakeHouseholdFileApi implements HouseholdFileApi {
           petId: petId,
           mimeType: remoteMimes[id] ?? MimeType.pdf,
           kind: remoteKinds[id] ?? LocalDocKind.petDocument,
+          sizeBytes: remote[id]?.length ?? 1,
         ),
       );
     }

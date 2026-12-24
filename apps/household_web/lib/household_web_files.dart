@@ -46,6 +46,7 @@ class HouseholdWebFileClient {
   bool archived = false;
   String? error;
   bool get canRetry => _retry != null;
+  bool get canRetryAdd => _retry?.kind == 'add';
   final List<_ListedFile> _listed = [];
   _Retryable? _retry;
   static const int _maxListed = 100000;
@@ -55,17 +56,18 @@ class HouseholdWebFileClient {
     PetId petId, {
     MimeType mimeType = MimeType.pdf,
     LocalDocKind kind = LocalDocKind.petDocument,
+    int sizeBytes = 1,
   }) {
     assert(id.value.isNotEmpty, 'pre: id');
     assert(_listed.length < _maxListed, 'pre: listed bounded');
     if (listedIds.contains(id)) {
-      _rememberInStore(id, petId, mimeType, kind);
+      _rememberInStore(id, petId, mimeType, kind, sizeBytes);
       return;
     }
     _listed.add(
       _ListedFile(id: id, petId: petId, mimeType: mimeType, kind: kind),
     );
-    _rememberInStore(id, petId, mimeType, kind);
+    _rememberInStore(id, petId, mimeType, kind, sizeBytes);
     assert(_listed.isNotEmpty, 'post: listed');
   }
 
@@ -74,16 +76,18 @@ class HouseholdWebFileClient {
     PetId petId,
     MimeType mimeType,
     LocalDocKind kind,
+    int sizeBytes,
   ) {
     final store = documentStore;
     if (store == null) return;
+    store.delete(id);
     store.rememberStored(
       LocalDocument(
         id: id,
         petId: petId,
         mimeType: mimeType,
         path: FilePath('/listed/${id.value}'),
-        size: StorageBytes(1),
+        size: StorageBytes(sizeBytes < 1 ? 1 : sizeBytes),
         kind: kind,
       ),
     );
@@ -114,6 +118,7 @@ class HouseholdWebFileClient {
           row.petId,
           mimeType: row.mimeType,
           kind: row.kind,
+          sizeBytes: row.sizeBytes,
         );
       }
       _dropUnlistedFromStore();
@@ -329,7 +334,13 @@ class HouseholdWebFileClient {
     } catch (_) {
       try {
         if (await api.exists(id)) {
-          rememberListed(id, petId, mimeType: mimeType, kind: kind);
+          rememberListed(
+            id,
+            petId,
+            mimeType: mimeType,
+            kind: kind,
+            sizeBytes: bytes.length,
+          );
           error = null;
           _retry = null;
           return;
@@ -354,7 +365,13 @@ class HouseholdWebFileClient {
       kind: kind,
       retry: retry,
     );
-    rememberListed(id, petId, mimeType: prepared.mimeType, kind: kind);
+    rememberListed(
+      id,
+      petId,
+      mimeType: prepared.mimeType,
+      kind: kind,
+      sizeBytes: prepared.bytes.length,
+    );
     error = null;
     _retry = null;
     assert(await api.exists(id), 'post: uploaded');
@@ -377,7 +394,13 @@ class HouseholdWebFileClient {
         kind: kind,
         retry: retry,
       );
-      rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
+      rememberListed(
+        id,
+        petId,
+        mimeType: MimeType.jpeg,
+        kind: kind,
+        sizeBytes: bytes.length,
+      );
       error = null;
       _retry = null;
     } on HouseholdFileRejectedException catch (rejected) {
@@ -386,7 +409,13 @@ class HouseholdWebFileClient {
     } catch (_) {
       try {
         if (await api.exists(id)) {
-          rememberListed(id, petId, mimeType: MimeType.jpeg, kind: kind);
+          rememberListed(
+            id,
+            petId,
+            mimeType: MimeType.jpeg,
+            kind: kind,
+            sizeBytes: bytes.length,
+          );
           error = null;
           _retry = null;
           return;

@@ -153,9 +153,16 @@ class HttpHouseholdFileApi implements HouseholdFileApi {
           petId: PetId(petId),
           mimeType: MimeType.fromWire('${row['mimeType'] ?? 'pdf'}'),
           kind: localDocKindFromWire('${row['kind'] ?? 'petDocument'}'),
+          sizeBytes: _listedSize(row['sizeBytes']),
         ),
       );
     }
     return out;
   }
+}
+
+int _listedSize(Object? raw) {
+  if (raw is int && raw > 0) return raw;
+  if (raw is num && raw > 0) return raw.toInt();
+  return 1;
 }

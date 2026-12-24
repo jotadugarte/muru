@@ -75,8 +75,19 @@ class HouseholdMobileZipExporter {
       if (n >= _maxDocs) break;
       assert(n < _maxDocs, 'pre: bounded');
       n++;
-      if (doc.path.value == path.value) return files.localBytes(doc.id);
+      if (doc.path.value != path.value) continue;
+      final bytes = files.localBytes(doc.id);
+      if (bytes != null && _looksLikeHeic(bytes)) return null;
+      return bytes;
     }
     return null;
+  }
+
+  bool _looksLikeHeic(List<int> bytes) {
+    if (bytes.length < 12) return false;
+    return bytes[4] == 0x66 &&
+        bytes[5] == 0x74 &&
+        bytes[6] == 0x79 &&
+        bytes[7] == 0x70;
   }
 }

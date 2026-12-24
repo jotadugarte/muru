@@ -190,6 +190,7 @@ void main() {
     FakeHouseholdFileApi api,
   ) async {
     await tester.ensureVisible(find.text('Delete household file'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete household file'));
     await tester.pumpAndSettle();
     expect(find.text('Confirm delete'), findsOneWidget);

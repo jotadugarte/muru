@@ -279,6 +279,7 @@ class HouseholdFileHandlers {
   final Set<String> _putting = {};
   final Set<String> _deleted = {};
   static const int _maxMeta = 100000;
+  static const int _maxReclaim = 8;
 
   Future<({int status, Map<String, Object?> body, List<int>? bytes})> upload({
     required String? bearerToken,
@@ -357,6 +358,7 @@ class HouseholdFileHandlers {
       prepared: prepared.file!,
       tier: tier,
       kind: kind,
+      reclaim: 0,
     );
     if (stored != null) return stored;
     return (
@@ -366,8 +368,11 @@ class HouseholdFileHandlers {
     );
   }
 
-  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
-      _claimPace(
+  Future<
+      ({
+        ({int status, Map<String, Object?> body, List<int>? bytes})? error,
+        DateTime? hitAt
+      })> _claimPace(
     HouseholdSession session,
     PlanTierConfig tier,
   ) async {
@@ -383,28 +388,38 @@ class HouseholdFileHandlers {
         maxFiles: maxFiles,
       );
       if (!claimed) {
-        return (status: 429, body: {'error': 'upload_pace'}, bytes: null);
+        return (
+          error: (status: 429, body: {'error': 'upload_pace'}, bytes: null),
+          hitAt: null,
+        );
       }
-      return null;
+      return (error: null, hitAt: now);
     }
     final book = _paceFor(session, tier);
     if (!book.allow(userId: session.userId, now: now)) {
-      return (status: 429, body: {'error': 'upload_pace'}, bytes: null);
+      return (
+        error: (status: 429, body: {'error': 'upload_pace'}, bytes: null),
+        hitAt: null,
+      );
     }
     book.record(userId: session.userId, now: now);
-    return null;
+    return (error: null, hitAt: now);
   }
 
   Future<void> _releasePace(
     HouseholdSession session,
     PlanTierConfig tier,
+    DateTime hitAt,
   ) async {
     final persisted = metaStore;
     if (persisted != null) {
-      await persisted.releasePaceHit(userId: session.userId.value);
+      await persisted.releasePaceHit(
+        userId: session.userId.value,
+        hitAt: hitAt,
+      );
       return;
     }
-    _paceFor(session, tier).releaseLast(userId: session.userId);
+    _paceFor(session, tier).releaseHit(userId: session.userId, hitAt: hitAt);
   }
 
   Future<
@@ -460,6 +475,7 @@ class HouseholdFileHandlers {
     required PreparedHouseholdFile prepared,
     required PlanTierConfig tier,
     required String kind,
+    required int reclaim,
   }) async {
     final meta = _FileMeta(
       householdId: session.householdId,
@@ -477,6 +493,7 @@ class HouseholdFileHandlers {
         prepared: prepared,
         tier: tier,
         kind: kind,
+        reclaim: reclaim,
       );
     }
     return _putClaimed(
@@ -493,6 +510,7 @@ class HouseholdFileHandlers {
     required PreparedHouseholdFile prepared,
     required PlanTierConfig tier,
     required String kind,
+    required int reclaim,
   }) async {
     final existing = await _readMeta(session.householdId, prepared.id.value);
     final resumed = await _resumeExisting(
@@ -501,12 +519,16 @@ class HouseholdFileHandlers {
     );
     if (resumed != null) return resumed;
     if (await _readMeta(session.householdId, prepared.id.value) == null) {
+      if (reclaim >= _maxReclaim) {
+        return (status: 409, body: {'error': 'deleted'}, bytes: null);
+      }
       return _persistPrepared(
         session: session,
         petId: petId,
         prepared: prepared,
         tier: tier,
         kind: kind,
+        reclaim: reclaim + 1,
       );
     }
     return _putClaimed(
@@ -524,14 +546,14 @@ class HouseholdFileHandlers {
     required PlanTierConfig tier,
     bool alreadyReserved = false,
   }) async {
-    var claimedPace = false;
+    DateTime? claimedAt;
     if (!alreadyReserved) {
       final paced = await _claimPace(session, tier);
-      if (paced != null) {
+      if (paced.error != null) {
         await _deleteMeta(session.householdId, prepared.id.value);
-        return paced;
+        return paced.error;
       }
-      claimedPace = true;
+      claimedAt = paced.hitAt;
     }
     if (await _objectPresent(session.householdId, prepared.id.value)) {
       return null;
@@ -564,7 +586,7 @@ class HouseholdFileHandlers {
       }
     } catch (_) {
       await _deleteMeta(session.householdId, prepared.id.value);
-      if (claimedPace) await _releasePace(session, tier);
+      if (claimedAt != null) await _releasePace(session, tier, claimedAt);
       rethrow;
     } finally {
       _putting.remove(puttingKey);
@@ -752,6 +774,7 @@ class HouseholdFileHandlers {
           'petId': petId,
           'mimeType': row.meta.mimeType.name,
           'kind': row.meta.kind,
+          'sizeBytes': row.meta.sizeBytes,
         });
       }
       return out;
@@ -776,6 +799,7 @@ class HouseholdFileHandlers {
         'petId': petId,
         'mimeType': entry.value.mimeType.name,
         'kind': entry.value.kind,
+        'sizeBytes': entry.value.sizeBytes,
       });
     }
     return out;

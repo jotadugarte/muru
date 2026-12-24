@@ -129,6 +129,8 @@ void main() {
       await tester.tap(find.text('Add local PDF'));
       await tester.pumpAndSettle();
       expect(api.remote, isNotEmpty);
+      await tester.ensureVisible(find.text('Delete household file'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete household file'));
       await tester.pumpAndSettle();
       expect(find.text('Confirm delete'), findsOneWidget);
