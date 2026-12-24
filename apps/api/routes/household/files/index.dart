@@ -3,10 +3,9 @@ import 'dart:io';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/household_auth.dart';
 import 'package:muru_api/src/household_files.dart';
-import 'package:muru_api/src/sync_store.dart';
 import 'package:muru_api/src/production_heic_converter.dart';
+import 'package:muru_api/src/sync_http.dart';
 import 'package:muru_domain/muru_domain.dart';
-import 'package:postgres/postgres.dart';
 
 HouseholdFileHandlers? _handlers;
 
@@ -16,16 +15,7 @@ Future<HouseholdFileHandlers> householdFileHandlers(
   final existing = _handlers;
   if (existing != null) return existing;
   final dir = objectStoreDirFromEnv(Platform.environment);
-  final store = await SyncStore.connect(
-    endpoint: Platform.environment['MURU_PG_HOST'] ?? 'localhost',
-    port: int.parse(Platform.environment['MURU_PG_PORT'] ?? '5432'),
-    database: Platform.environment['MURU_PG_DB'] ?? 'muru',
-    username: Platform.environment['MURU_PG_USER'] ?? 'muru',
-    password: Platform.environment['MURU_PG_PASSWORD'] ?? 'muru',
-    sslMode: Platform.environment['MURU_PG_SSL'] == 'disable'
-        ? SslMode.disable
-        : SslMode.require,
-  );
+  final store = await connectSyncStoreFromEnv();
   final created = HouseholdFileHandlers(
     auth: auth,
     catalog: store.planCatalog,

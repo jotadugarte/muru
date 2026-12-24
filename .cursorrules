@@ -131,7 +131,7 @@ These additions sit after the unchanged agentic:guild block. They do not replace
 ### Drift, SQLite, and PostgreSQL
 
 - Device/browser schema source of truth is `packages/muru_data/lib/src/tables.dart`, with `schemaVersion` and stepwise upgrades in `packages/muru_data/lib/src/database.dart`. `docs/core/SCHEMA_REFERENCE.md` is the human map, not the raw schema.
-- Server tables are created in API stores (`sync_store.dart`, `admin_auth.dart`, `plan_catalog_store.dart`). There is no `schema.rb`.
+- Server tables are created in API stores (`sync_store.dart`, `admin_auth.dart`, `plan_catalog_store.dart`, `apps/api/lib/src/household_file_meta_store.dart`). There is no `schema.rb`.
 - Raw SQL uses bound parameters. Never interpolate user text, sort direction, or booleans into SQL. Compare PostgreSQL booleans as booleans, never as `1`/`0`.
 - Do not `LIKE` a JSON/JSONB column. Filter in Dart or with a JSON operator that both engines actually support.
 - A new filter, join, or sort column gets an index in the same change when sibling columns on that table are already indexed.
@@ -194,7 +194,7 @@ These additions sit after the unchanged agentic:guild block. They do not replace
 
 ### Config, packages, and docs
 
-- Production secrets, Postgres settings that would silently mis-point the API, and public base URLs must fail when missing. A documented local default is allowed only for local/test. Current route files still fall back with `?? 'localhost'`; a future apply of this rule should close that gap.
+- Production secrets, Postgres settings that would silently mis-point the API, and public base URLs must fail when missing. A documented local default is allowed only for local/test (`MURU_ENV=local` or `MURU_ENV=test`). Production API startup requires `MURU_PG_HOST`; a missing host must not fall back to localhost.
 - Postgres TLS stays required outside explicit local/test (`SYSTEM_ARCHITECTURE.md`).
 - Security bumps in `pubspec.yaml` keep the same major and require at least the safe patch.
 - Once a package is required, remove optional-load guards so a missing package fails at startup.
