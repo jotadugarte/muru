@@ -103,10 +103,10 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('health-listed'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-health'),
       archived: false,
-      kind: 'health',
+      kind: LocalDocKind.health,
     );
     expect(up.status, 200);
     final listed = await files.list(bearerToken: a['token'] as String);
@@ -136,7 +136,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('same-id'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: firstBytes,
       archived: false,
     );
@@ -145,7 +145,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('same-id'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: secondBytes,
       archived: false,
     );
@@ -180,7 +180,7 @@ void main() {
         bearerToken: token,
         documentId: DocumentId('pace-a'),
         petId: PetId('luna'),
-        mimeType: 'pdf',
+        mimeType: MimeType.pdf,
         bytes: utf8.encode('%PDF-a'),
         archived: false,
       ),
@@ -188,7 +188,7 @@ void main() {
         bearerToken: token,
         documentId: DocumentId('pace-b'),
         petId: PetId('luna'),
-        mimeType: 'pdf',
+        mimeType: MimeType.pdf,
         bytes: utf8.encode('%PDF-b'),
         archived: false,
       ),
@@ -233,7 +233,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('reserved-1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: retryBytes,
       archived: false,
     );

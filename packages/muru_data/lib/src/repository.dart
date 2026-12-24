@@ -1276,7 +1276,7 @@ class CimientosRepository {
         id: DocumentId(entityId),
         petId: PetId(payload['petId']! as String),
         mimeType: MimeType.values.firstWhere((e) => e.name == payload['mimeType']),
-        path: FilePath(payload['path']! as String),
+        path: _syncedDocumentPath(entityId, payload['path']),
         size: StorageBytes(payload['sizeBytes']! as int),
         kind: LocalDocKind.values.firstWhere((e) => e.name == payload['kind']),
       ),
@@ -2396,4 +2396,9 @@ class CimientosRepository {
       writtenAt: writtenAt,
     );
   }
+}
+
+FilePath _syncedDocumentPath(String entityId, Object? raw) {
+  if (raw is String && raw.trim().isNotEmpty) return FilePath(raw);
+  return FilePath('/cache/$entityId');
 }

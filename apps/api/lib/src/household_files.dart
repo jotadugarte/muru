@@ -207,6 +207,14 @@ String householdFileKindFromWire(String raw) {
   return 'petDocument';
 }
 
+LocalDocKind householdFileKind(String raw) {
+  final wire = householdFileKindFromWire(raw);
+  for (final kind in LocalDocKind.values) {
+    if (kind.name == wire) return kind;
+  }
+  return LocalDocKind.petDocument;
+}
+
 /// Parse POST /household/files JSON. Malformed input is 400, never 500.
 ({int status, Map<String, Object?> body}) parseHouseholdFileUploadBody(
   String raw,
@@ -276,10 +284,10 @@ class HouseholdFileHandlers {
     required String? bearerToken,
     required DocumentId documentId,
     required PetId petId,
-    required String mimeType,
+    required MimeType mimeType,
     required List<int> bytes,
     required bool archived,
-    String kind = 'petDocument',
+    LocalDocKind kind = LocalDocKind.petDocument,
     bool retry = false,
   }) async {
     // Client archived is ignored; synced pet row is the source of truth.
@@ -301,7 +309,8 @@ class HouseholdFileHandlers {
     if (petBlock != null) {
       return (status: 403, body: {'error': petBlock}, bytes: null);
     }
-    if (retry && await _isDeleted(session.householdId, documentKey)) {
+    final deletedAtStart = await _isDeleted(session.householdId, documentKey);
+    if (retry && deletedAtStart) {
       return (status: 409, body: {'error': 'deleted'}, bytes: null);
     }
     final existing = await _readMeta(session.householdId, documentKey);
@@ -313,9 +322,10 @@ class HouseholdFileHandlers {
       session: session,
       documentId: documentKey,
       petId: petKey,
-      mimeType: mimeType,
+      mimeType: mimeType.name,
       bytes: bytes,
-      kind: householdFileKindFromWire(kind),
+      kind: kind.name,
+      deletedAtStart: deletedAtStart,
     );
   }
 
@@ -326,6 +336,7 @@ class HouseholdFileHandlers {
     required String mimeType,
     required List<int> bytes,
     required String kind,
+    required bool deletedAtStart,
   }) async {
     final tier = await _tierFor(session.householdId);
     final prepared = await _prepareUpload(
@@ -336,6 +347,10 @@ class HouseholdFileHandlers {
       tier: tier,
     );
     if (prepared.error != null) return prepared.error!;
+    if (!deletedAtStart &&
+        await _isDeleted(session.householdId, documentId)) {
+      return (status: 409, body: {'error': 'deleted'}, bytes: null);
+    }
     final stored = await _persistPrepared(
       session: session,
       petId: petId,
@@ -378,6 +393,18 @@ class HouseholdFileHandlers {
     }
     book.record(userId: session.userId, now: now);
     return null;
+  }
+
+  Future<void> _releasePace(
+    HouseholdSession session,
+    PlanTierConfig tier,
+  ) async {
+    final persisted = metaStore;
+    if (persisted != null) {
+      await persisted.releasePaceHit(userId: session.userId.value);
+      return;
+    }
+    _paceFor(session, tier).releaseLast(userId: session.userId);
   }
 
   Future<
@@ -497,12 +524,14 @@ class HouseholdFileHandlers {
     required PlanTierConfig tier,
     bool alreadyReserved = false,
   }) async {
+    var claimedPace = false;
     if (!alreadyReserved) {
       final paced = await _claimPace(session, tier);
       if (paced != null) {
         await _deleteMeta(session.householdId, prepared.id.value);
         return paced;
       }
+      claimedPace = true;
     }
     if (await _objectPresent(session.householdId, prepared.id.value)) {
       return null;
@@ -535,6 +564,7 @@ class HouseholdFileHandlers {
       }
     } catch (_) {
       await _deleteMeta(session.householdId, prepared.id.value);
+      if (claimedPace) await _releasePace(session, tier);
       rethrow;
     } finally {
       _putting.remove(puttingKey);
@@ -651,6 +681,13 @@ class HouseholdFileHandlers {
     }
     final meta = await _readMeta(session.householdId, documentKey);
     if (meta == null) {
+      await _markDeleted(session.householdId, documentKey);
+      await objects.delete(
+        ObjectKey.forDocument(
+          householdId: session.householdId,
+          documentId: documentId,
+        ),
+      );
       return (status: 404, body: {'error': 'not_found'});
     }
     var petId = meta.petId.trim();

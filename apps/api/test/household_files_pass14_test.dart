@@ -104,7 +104,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-del'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: firstBytes,
       archived: false,
     );
@@ -132,7 +132,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-del'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-new'),
       archived: false,
     );

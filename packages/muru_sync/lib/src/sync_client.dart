@@ -339,16 +339,26 @@ class SyncClient {
         if (p >= maxPets) break;
         p++;
         rows.addAll(await _pushRowsForPet(skeleton.id));
-        if (rows.length > 1000) {
-          throw StateError('push batch bound');
-        }
       }
     }
-    if (rows.length > 1000) {
-      throw StateError('push batch bound');
-    }
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(remoteHouseholdId, rows));
+    await _pushChunked(remoteHouseholdId, rows);
+  }
+
+  Future<void> _pushChunked(
+    HouseholdId householdId,
+    List<Map<String, Object?>> rows,
+  ) async {
+    const maxPushRows = 1000;
+    const maxChunks = 1000;
+    var offset = 0;
+    var chunks = 0;
+    while (offset < rows.length && chunks < maxChunks) {
+      final end = offset + maxPushRows > rows.length
+          ? rows.length
+          : offset + maxPushRows;
+      await api.push(_scopedPushRows(householdId, rows.sublist(offset, end)));
+      offset = end;
+      chunks++;
     }
   }
 
@@ -361,10 +371,7 @@ class SyncClient {
     }
     rows.addAll(await _pushCalendarRows(householdId));
     rows.addAll(await _documentMetaDeletePushRows());
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
-    }
+    await _pushChunked(householdId, rows);
   }
 
   /// Push Salud completa structured entities (incl. extended Salud). REQ-SYNC-003
@@ -377,10 +384,7 @@ class SyncClient {
     }
     rows.addAll(await _pushCalendarRows(householdId));
     rows.addAll(await _documentMetaDeletePushRows());
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
-    }
+    await _pushChunked(householdId, rows);
   }
 
   /// Push document-delete tombs for a signed-in household. REQ-SYNC-002
@@ -415,10 +419,7 @@ class SyncClient {
       rows.addAll(await _incidentPushRows(skeleton.id));
       rows.addAll(await _clinicalNotePushRows(skeleton.id));
     }
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
-    }
+    await _pushChunked(householdId, rows);
   }
 
   /// Push Hogar structured entities. REQ-SYNC-005
@@ -431,10 +432,7 @@ class SyncClient {
       ...await _hogarExpensePushRows(householdId),
       ...await _hogarServicePushRows(householdId),
     ];
-    assert(rows.length <= 1000, 'pre: push batch bound');
-    if (rows.isNotEmpty) {
-      await api.push(_scopedPushRows(householdId, rows));
-    }
+    await _pushChunked(householdId, rows);
   }
 
   Future<List<Map<String, Object?>>> _hogarCurrencyPushRows(
@@ -688,7 +686,8 @@ class SyncClient {
         'payload': {
           'petId': item.doc.petId.value,
           'mimeType': item.doc.mimeType.name,
-          'path': item.doc.path.value,
+          if (!_deviceLocalDocPath(item.doc.path.value))
+            'path': item.doc.path.value,
           'sizeBytes': item.doc.size.value,
           'kind': item.doc.kind.name,
         },
@@ -868,4 +867,10 @@ class SyncClient {
       assert(cached.isNotEmpty || cached.isEmpty, 'post: cache untouched');
     }
   }
+}
+
+bool _deviceLocalDocPath(String path) {
+  return path.startsWith('/cache/') ||
+      path.startsWith('/listed/') ||
+      path.startsWith('/zip/');
 }

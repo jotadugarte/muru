@@ -107,7 +107,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('dup-race'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-a'),
       archived: false,
     );
@@ -121,7 +121,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('dup-race'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-b'),
       archived: false,
     );

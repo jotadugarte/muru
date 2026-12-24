@@ -73,7 +73,7 @@ void main() {
       bearerToken: reg.body['token'] as String,
       documentId: DocumentId('photo-heic'),
       petId: PetId('luna'),
-      mimeType: 'heic',
+      mimeType: MimeType.heic,
       bytes: heic,
       archived: false,
     );

@@ -26,23 +26,38 @@ class HouseholdWebZipExporter {
       return null;
     }
     final downloaded = await _downloadListed();
-    return _pack(downloaded);
+    return _pack(downloaded, const HouseholdExportScope());
+  }
+
+  Future<Uint8List?> exportPet(PetId petId) async {
+    error = null;
+    if (!files.online) {
+      error = 'ZIP requires internet';
+      return null;
+    }
+    await files.refreshListed();
+    if (files.error != null) {
+      error = files.error;
+      return null;
+    }
+    final downloaded = await _downloadListed(petId: petId);
+    return _pack(downloaded, PetExportScope(petId));
   }
 
   Future<List<({DocumentId id, List<int> bytes, PetId petId})>>
-      _downloadListed() async {
+      _downloadListed({PetId? petId}) async {
     final downloaded = <({DocumentId id, List<int> bytes, PetId petId})>[];
-    final ids = files.listedIds;
+    final ids = petId == null ? files.listedIds : files.list(petId);
     var n = 0;
     for (final id in ids) {
       if (n >= _maxDocs) break;
       assert(n < _maxDocs, 'pre: bounded');
       n++;
-      final petId = files.petOf(id);
-      if (petId == null || petId.value.trim().isEmpty) continue;
+      final owner = files.petOf(id);
+      if (owner == null || owner.value.trim().isEmpty) continue;
       try {
         final bytes = await api.download(id);
-        downloaded.add((id: id, bytes: bytes, petId: petId));
+        downloaded.add((id: id, bytes: bytes, petId: owner));
       } catch (_) {
         error = 'Some household files could not be downloaded';
       }
@@ -52,6 +67,7 @@ class HouseholdWebZipExporter {
 
   Uint8List? _pack(
     List<({DocumentId id, List<int> bytes, PetId petId})> downloaded,
+    ExportScope scope,
   ) {
     var cap = 1;
     var n = 0;
@@ -74,21 +90,22 @@ class HouseholdWebZipExporter {
           mimeType: files.mimeOf(item.id),
           path: path,
           size: StorageBytes(item.bytes.length),
-          kind: LocalDocKind.petDocument,
+          kind: files.kindOf(item.id),
         ),
       );
       bytesByPath[path.value] = item.bytes;
     }
-    return _encode(store, bytesByPath);
+    return _encode(store, bytesByPath, scope);
   }
 
   Uint8List? _encode(
     LocalDocumentStore store,
     Map<String, List<int>> bytesByPath,
+    ExportScope scope,
   ) {
     final pkg = ExportPackage.plan(
       store: store,
-      scope: const HouseholdExportScope(),
+      scope: scope,
       fileExists: (p) => bytesByPath.containsKey(p.value),
     );
     if (pkg.isEmpty) {

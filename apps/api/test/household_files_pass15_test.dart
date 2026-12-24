@@ -104,7 +104,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-wait'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-first'),
       archived: false,
     );
@@ -113,7 +113,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-wait'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-second'),
       archived: false,
     );

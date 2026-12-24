@@ -10,6 +10,6 @@ void main() {
     final end = src.indexOf('Future<void> pushPrimerProducto', start);
     final body = src.substring(start, end);
     expect(body, contains('if (p >= maxPets) break;'));
-    expect(body, contains('if (rows.length > 1000)'));
+    expect(body, contains('_pushChunked'));
   });
 }

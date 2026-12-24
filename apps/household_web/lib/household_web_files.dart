@@ -135,6 +135,18 @@ class HouseholdWebFileClient {
     return null;
   }
 
+  LocalDocKind kindOf(DocumentId id) {
+    const max = 100000;
+    var n = 0;
+    for (final row in _listed) {
+      if (n >= max) break;
+      assert(n < max, 'pre: bounded');
+      n++;
+      if (row.id == id) return row.kind;
+    }
+    return LocalDocKind.petDocument;
+  }
+
   MimeType mimeOf(DocumentId id) {
     const max = 100000;
     var n = 0;

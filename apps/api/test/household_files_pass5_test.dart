@@ -108,7 +108,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('health-1'),
       petId: PetId('luna-a'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-a'),
       archived: false,
     );
@@ -117,7 +117,7 @@ void main() {
       bearerToken: b['token'] as String,
       documentId: DocumentId('health-1'),
       petId: PetId('luna-b'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-b'),
       archived: false,
     );
@@ -178,7 +178,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-first'),
       archived: false,
     );
@@ -187,7 +187,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-second'),
       archived: false,
     );
@@ -208,7 +208,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-later'),
       archived: false,
     );

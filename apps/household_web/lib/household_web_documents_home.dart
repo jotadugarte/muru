@@ -50,12 +50,17 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
     setState(() {});
   }
 
-  Future<void> _export() async {
+  Future<void> _export({PetId? petId}) async {
     await widget.files?.refreshListed();
-    final bytes = await widget.zip.exportHousehold();
+    final bytes = petId == null
+        ? await widget.zip.exportHousehold()
+        : await widget.zip.exportPet(petId);
     if (bytes != null) {
       final save = widget.download ?? downloadHouseholdZip;
-      await save(bytes, 'muru-household.zip');
+      final name = petId == null
+          ? 'muru-household.zip'
+          : 'muru-${petId.value}.zip';
+      await save(bytes, name);
     }
     setState(() {
       if (bytes == null) {
@@ -119,6 +124,7 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
             onPressed: _export,
             child: const Text('Export household ZIP'),
           ),
+          ..._petExportButtons(),
           FilledButton(
             onPressed: _delete,
             child: const Text('Delete household file'),
@@ -128,6 +134,28 @@ class _HouseholdWebDocumentsHomeState extends State<HouseholdWebDocumentsHome> {
         ],
       ),
     );
+  }
+
+  List<Widget> _petExportButtons() {
+    final client = widget.files;
+    if (client == null) return const [];
+    final seen = <String>{};
+    final out = <Widget>[];
+    const max = 100000;
+    var n = 0;
+    for (final id in client.listedIds) {
+      if (n >= max) break;
+      n++;
+      final petId = client.petOf(id);
+      if (petId == null || !seen.add(petId.value)) continue;
+      out.add(
+        FilledButton(
+          onPressed: () => _export(petId: petId),
+          child: Text('Export ${petId.value} ZIP'),
+        ),
+      );
+    }
+    return out;
   }
 
   List<Widget> _fileDeleteButtons() {

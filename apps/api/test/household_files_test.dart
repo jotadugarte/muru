@@ -92,7 +92,7 @@ void main() {
       bearerToken: null,
       documentId: DocumentId('d1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF'),
       archived: false,
     );
@@ -107,7 +107,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('d1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-1'),
       archived: false,
     );
@@ -141,7 +141,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('d1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: plain,
       archived: false,
     );
@@ -170,7 +170,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('d1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-hello'),
       archived: false,
     );
@@ -193,7 +193,7 @@ void main() {
       bearerToken: owner['token'] as String,
       documentId: DocumentId('d1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-hello'),
       archived: false,
     );
@@ -228,22 +228,17 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('big'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: List<int>.filled(10 * 1024 * 1024 + 1, 1),
       archived: false,
     );
     expect(oversize.status, 413);
     expect(oversize.body['error'], 'file_too_large');
 
-    final badType = await files.upload(
-      bearerToken: token,
-      documentId: DocumentId('gif'),
-      petId: PetId('luna'),
-      mimeType: 'gif',
-      bytes: const [1, 2, 3],
-      archived: false,
+    expect(
+      () => MimeType.fromWire('gif'),
+      throwsA(isA<UnsupportedDocumentTypeException>()),
     );
-    expect(badType.status, 415);
 
     files = HouseholdFileHandlers(
       auth: auth,
@@ -257,7 +252,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('heic'),
       petId: PetId('luna'),
-      mimeType: 'heic',
+      mimeType: MimeType.heic,
       bytes: const [1, 2, 3, 4],
       archived: false,
     );
@@ -277,7 +272,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('p1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-a'),
       archived: false,
     );
@@ -286,7 +281,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('p2'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-b'),
       archived: false,
     );
@@ -316,7 +311,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('arch'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-a'),
       archived: false,
     );
@@ -340,7 +335,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('same'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-first'),
       archived: false,
     );
@@ -349,7 +344,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('same'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-second'),
       archived: false,
     );
@@ -367,7 +362,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('keep'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-keep'),
       archived: false,
     );
@@ -426,7 +421,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('arch-omit'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-a'),
       archived: false,
     );
@@ -448,7 +443,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('keep-arch'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-keep'),
       archived: false,
     );
@@ -493,7 +488,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('listed-1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-list'),
       archived: false,
     );
@@ -531,7 +526,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('fam-over'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: List<int>.filled(41, 1),
       archived: false,
     );

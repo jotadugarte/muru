@@ -282,6 +282,16 @@ class HouseholdFileMobileClient {
     LocalDocKind kind,
   ) async {
     rememberLocalBytes(id, bytes);
+    store.rememberStored(
+      LocalDocument(
+        id: id,
+        petId: petId,
+        mimeType: MimeType.jpeg,
+        path: FilePath('/cache/${id.value}'),
+        size: StorageBytes(bytes.length),
+        kind: kind,
+      ),
+    );
     await _uploadOrQueue(
       _PendingUpload(
         id: id,
@@ -311,7 +321,7 @@ class HouseholdFileMobileClient {
         ),
       );
     } catch (_) {
-      warning = 'Could not convert HEIC to JPG';
+      warning = 'Could not download file; retry';
     }
   }
 

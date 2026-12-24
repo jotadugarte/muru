@@ -74,14 +74,24 @@ Future<Response> onRequest(RequestContext context) async {
       body: {'error': 'invalid_id'},
     );
   }
+  late final MimeType mimeType;
+  try {
+    mimeType = MimeType.fromWire('${body['mimeType'] ?? ''}');
+  } on UnsupportedDocumentTypeException {
+    return Response.json(
+      statusCode: HttpStatus.unsupportedMediaType,
+      body: {'error': 'unsupported_type'},
+    );
+  }
+  final kind = householdFileKind('${body['kind'] ?? 'petDocument'}');
   final result = await handlers.upload(
     bearerToken: token,
     documentId: DocumentId(documentRaw),
     petId: PetId(petRaw),
-    mimeType: '${body['mimeType'] ?? ''}',
+    mimeType: mimeType,
     bytes: bytes,
     archived: body['archived'] == true,
-    kind: '${body['kind'] ?? 'petDocument'}',
+    kind: kind,
     retry: body['retry'] == true,
   );
   return Response.json(statusCode: result.status, body: result.body);

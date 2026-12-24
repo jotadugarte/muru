@@ -108,7 +108,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-fail'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-first'),
       archived: false,
     );
@@ -117,7 +117,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('race-fail'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-second'),
       archived: false,
     );
@@ -144,7 +144,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('retry-del'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-one'),
       archived: false,
     );
@@ -158,7 +158,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('retry-del'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-one'),
       archived: false,
       retry: true,
@@ -173,7 +173,7 @@ void main() {
       bearerToken: token,
       documentId: DocumentId('retry-del'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-new'),
       archived: false,
     );

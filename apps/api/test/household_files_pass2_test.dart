@@ -76,7 +76,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('../../outside'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-x'),
       archived: false,
     );
@@ -102,7 +102,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('d-nopet'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-x'),
       archived: false,
     );
@@ -117,7 +117,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('d-cross'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-x'),
       archived: false,
     );
@@ -132,7 +132,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('legacy'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-legacy'),
       archived: false,
     );
@@ -186,7 +186,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('empty-bytes'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: const [],
       archived: false,
     );
@@ -209,7 +209,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('pace-1'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-1'),
       archived: false,
     );
@@ -227,7 +227,7 @@ void main() {
       bearerToken: a['token'] as String,
       documentId: DocumentId('pace-2'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-2'),
       archived: false,
     );

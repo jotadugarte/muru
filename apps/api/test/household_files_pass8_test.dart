@@ -87,7 +87,7 @@ void main() {
       bearerToken: reg.body['token'] as String,
       documentId: DocumentId('health-bad'),
       petId: PetId('luna'),
-      mimeType: 'pdf',
+      mimeType: MimeType.pdf,
       bytes: utf8.encode('%PDF-x'),
       archived: false,
     );
