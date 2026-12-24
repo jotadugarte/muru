@@ -31,24 +31,63 @@ String postgresHostFromEnv(
 }
 
 /// Reads one Postgres env value. Production refuses missing or blank.
+/// Blank means trim is empty. The returned password keeps its original spaces.
 /// REQ-ARCH-002
 String postgresSettingFromEnv(
   Map<String, String> env, {
   required String key,
   required bool isProduction,
   required String practiceDefault,
+  bool preserveSecret = false,
 }) {
   assert(key.isNotEmpty, 'Postgres env key must be named');
   assert(practiceDefault.isNotEmpty, 'Practice default must be named');
-  final value = (env[key] ?? '').trim();
-  if (value.isNotEmpty) {
-    return value;
+  final raw = env[key] ?? '';
+  if (raw.trim().isNotEmpty) {
+    return preserveSecret ? raw : raw.trim();
   }
   if (isProduction) {
     throw StateError('$key required');
   }
   assert(practiceDefault.isNotEmpty, 'Practice default must be named');
   return practiceDefault;
+}
+
+/// Postgres password. Production refuses missing or blank. REQ-ARCH-002
+String postgresPasswordFromEnv(
+  Map<String, String> env, {
+  required bool isProduction,
+}) {
+  return postgresSettingFromEnv(
+    env,
+    key: 'MURU_PG_PASSWORD',
+    isProduction: isProduction,
+    practiceDefault: 'muru',
+    preserveSecret: true,
+  );
+}
+
+/// Production refuses to start when a required Postgres value is missing.
+/// REQ-ARCH-002
+void requireProductionPostgresSettings([Map<String, String>? environment]) {
+  final env = environment ?? Platform.environment;
+  if (!isProductionPgEnv(env)) {
+    return;
+  }
+  postgresHostFromEnv(env, isProduction: true);
+  postgresSettingFromEnv(
+    env,
+    key: 'MURU_PG_DB',
+    isProduction: true,
+    practiceDefault: 'muru',
+  );
+  postgresSettingFromEnv(
+    env,
+    key: 'MURU_PG_USER',
+    isProduction: true,
+    practiceDefault: 'muru',
+  );
+  postgresPasswordFromEnv(env, isProduction: true);
 }
 
 /// Postgres port. Missing or blank defaults to 5432. REQ-ARCH-002
@@ -87,12 +126,7 @@ Future<SyncStore> connectSyncStoreFromEnv({
       isProduction: production,
       practiceDefault: 'muru',
     ),
-    password: postgresSettingFromEnv(
-      env,
-      key: 'MURU_PG_PASSWORD',
-      isProduction: production,
-      practiceDefault: 'muru',
-    ),
+    password: postgresPasswordFromEnv(env, isProduction: production),
     sslMode: sslMode,
   );
   return store;

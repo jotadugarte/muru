@@ -241,6 +241,70 @@ void main() {
   );
 
   test(
+    '[REQ-ARCH-002] production keeps password spaces and still refuses blank',
+    () {
+      expect(
+        postgresPasswordFromEnv(
+          const {'MURU_PG_PASSWORD': ' prod pass '},
+          isProduction: true,
+        ),
+        ' prod pass ',
+      );
+      expect(
+        () => postgresPasswordFromEnv(
+          const {'MURU_PG_PASSWORD': '   '},
+          isProduction: true,
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_PASSWORD'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] production startup refuses missing Postgres settings',
+    () {
+      expect(
+        () => requireProductionPostgresSettings(const {
+          'MURU_PG_HOST': 'db.internal',
+          'MURU_PG_DB': 'prod_db',
+          'MURU_PG_USER': 'prod_user',
+        }),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('MURU_PG_PASSWORD'),
+          ),
+        ),
+      );
+      expect(
+        () => requireProductionPostgresSettings(const {
+          'MURU_ENV': 'local',
+        }),
+        returnsNormally,
+      );
+    },
+  );
+
+  test(
+    '[REQ-ARCH-002] API entry refuses production listen before serving',
+    () {
+      final src = File('main.dart').readAsStringSync();
+      final gateAt = src.indexOf('requireProductionPostgresSettings()');
+      final serveAt = src.indexOf('return serve(handler, ip, port)');
+      expect(gateAt, greaterThanOrEqualTo(0));
+      expect(serveAt, greaterThanOrEqualTo(0));
+      expect(gateAt, lessThan(serveAt));
+    },
+  );
+
+  test(
     '[REQ-ARCH-002] production connect still refuses missing MURU_PG_HOST',
     () {
       expect(
@@ -272,7 +336,7 @@ void main() {
       expect(src.contains("key: 'MURU_PG_PASSWORD'"), isTrue);
       expect(
         RegExp(r"practiceDefault: 'muru'").allMatches(src).length,
-        3,
+        5,
       );
     },
   );
