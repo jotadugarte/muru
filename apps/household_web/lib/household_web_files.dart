@@ -422,12 +422,17 @@ class HouseholdWebFileClient {
       if (_deleting.contains(id.value)) return;
       try {
         if (await api.exists(id)) {
+          // Stored HEIC is JPEG; the local store rejects HEIC. REQ-DOC-006
+          final storedMime =
+              mimeType == MimeType.heic ? MimeType.jpeg : mimeType;
           rememberListed(
             id,
             petId,
-            mimeType: mimeType,
+            mimeType: storedMime,
             kind: kind,
-            sizeBytes: StorageBytes(bytes.length),
+            sizeBytes: mimeType == MimeType.heic
+                ? await _storedJpegSize(id, bytes)
+                : StorageBytes(bytes.isEmpty ? 1 : bytes.length),
           );
           error = null;
           _retry = null;
