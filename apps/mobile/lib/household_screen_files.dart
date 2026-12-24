@@ -32,6 +32,8 @@ abstract class HouseholdScreenFiles {
   DocumentId? get lastAddedDocumentId;
 
   bool isUploadPending(DocumentId id);
+
+  bool hasLocalCopy(DocumentId id);
 }
 
 class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
@@ -39,10 +41,12 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     this.client, {
     this.beforeWrite,
     this.applyCatalogCap,
+    this.afterRefresh,
   });
   final HouseholdFileMobileClient client;
   final Future<void> Function()? beforeWrite;
   final Future<void> Function()? applyCatalogCap;
+  Future<void> Function()? afterRefresh;
   DocumentId? _lastAddedDocumentId;
 
   @override
@@ -114,6 +118,7 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
     } catch (_) {}
     await applyCatalogCap?.call();
     await client.refreshListed();
+    await afterRefresh?.call();
   }
 
   @override
@@ -122,6 +127,9 @@ class MobileHouseholdScreenFiles implements HouseholdScreenFiles {
   @override
   bool isUploadPending(DocumentId id) =>
       client.pendingUploads.contains(id.value);
+
+  @override
+  bool hasLocalCopy(DocumentId id) => client.localBytes(id) != null;
 
   Future<String?> _confirmWrite() async {
     try {

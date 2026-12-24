@@ -9,11 +9,13 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
     this.client, {
     this.beforeWrite,
     this.applyCatalogCap,
+    this.afterRefresh,
     this.petArchived,
   });
   final HouseholdWebFileClient client;
   final Future<void> Function()? beforeWrite;
   final Future<void> Function()? applyCatalogCap;
+  Future<void> Function()? afterRefresh;
   final Future<bool> Function(PetId petId)? petArchived;
   DocumentId? _lastAddedDocumentId;
 
@@ -77,11 +79,17 @@ class WebHouseholdScreenFiles implements HouseholdScreenFiles {
   }
 
   @override
-  Future<void> refreshListed() => client.refreshListed();
+  Future<void> refreshListed() async {
+    await client.refreshListed();
+    await afterRefresh?.call();
+  }
 
   @override
   List<DocumentId> takeFinishedDeletes() => const [];
 
   @override
   bool isUploadPending(DocumentId id) => false;
+
+  @override
+  bool hasLocalCopy(DocumentId id) => client.listedIds.contains(id);
 }

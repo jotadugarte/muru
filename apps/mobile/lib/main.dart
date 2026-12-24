@@ -70,6 +70,7 @@ Future<({PrimerProductoController primer, DocumentBackupExportController backup}
     documentStore: documentStore,
     householdFiles: householdFiles,
   );
+  householdFiles.afterRefresh = primer.completePendingPhotoReplace;
   final actor = ParticipantId('p-pp');
   final backup = DocumentBackupExportController(
     documentStore: documentStore,

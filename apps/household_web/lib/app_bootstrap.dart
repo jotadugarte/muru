@@ -115,6 +115,7 @@ class HouseholdWebBootstrap {
       documentStore: docs,
       householdFiles: screenFiles,
     );
+    screenFiles.afterRefresh = primer.completePendingPhotoReplace;
     salud = SaludCompletaController(
       repo: repo,
       documentStore: docs,

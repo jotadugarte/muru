@@ -238,6 +238,11 @@ class PrimerProductoController {
     if (previous == null || next == null) return;
     final files = householdFiles;
     if (files != null && files.isUploadPending(next)) return;
+    if (files != null && !files.hasLocalCopy(next)) {
+      _pendingReplacePrevious = null;
+      _pendingReplaceNext = null;
+      return;
+    }
     await _deleteReplacedProfilePhoto(previous);
     _pendingReplacePrevious = null;
     _pendingReplaceNext = null;
@@ -245,13 +250,25 @@ class PrimerProductoController {
 
   Future<void> _replacePreviousPhoto(DocumentId? previous) async {
     if (previous == null) return;
+    final next = lastDocId;
+    final files = householdFiles;
+    if (next != null && files != null && files.isUploadPending(next)) {
+      _pendingReplacePrevious = previous;
+      _pendingReplaceNext = next;
+      return;
+    }
     if (status == 'photo-saved') {
       await _deleteReplacedProfilePhoto(previous);
       return;
     }
-    if (!householdFileWritePending(status)) return;
+    if (!_photoReplaceDeferred(status)) return;
     _pendingReplacePrevious = previous;
-    _pendingReplaceNext = lastDocId;
+    _pendingReplaceNext = next;
+  }
+
+  bool _photoReplaceDeferred(String? value) {
+    if (householdFileWritePending(value)) return true;
+    return value != null && value.contains('Wait');
   }
 
   Future<void> _storeProfilePhoto(PetProfile profile, PetId petId) async {
@@ -270,7 +287,9 @@ class PrimerProductoController {
         kind: LocalDocKind.profilePhoto,
       );
       id = files.lastAddedDocumentId ?? id;
-      if (err != null && !householdFileWritePending(err)) {
+      if (files.isUploadPending(id)) {
+        err ??= 'Upload pending; will retry';
+      } else if (err != null && !_photoReplaceDeferred(err)) {
         status = err;
         return;
       }
@@ -507,7 +526,7 @@ class _PrimerProductoHomeState extends State<PrimerProductoHome> {
 
   Future<void> _run(Future<void> Function() action) async {
     await action();
-    setState(() {});
+    await _refreshListed();
   }
 
   @override

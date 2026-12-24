@@ -163,9 +163,11 @@ class FileObjectStore implements ObjectStorePort {
     final file = _file(key);
     await file.parent.create(recursive: true);
     await _withExclusiveLock(file, () async {
+      final existed = await _completeFile(file);
       await _deleteIfPresent(file);
       await _deleteIfPresent(File('${file.path}.putting'));
       await _deleteIfPresent(File('${file.path}.tmp'));
+      if (existed && _count > 0) _count -= 1;
     });
   }
 }
