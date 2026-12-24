@@ -68,7 +68,8 @@ jobs:
 
       - name: API tests
         working-directory: apps/api
-        run: dart test
+        # Test files share one Postgres database and reset it in setUp.
+        run: dart test --concurrency=1
 
       - name: Mobile tests
         working-directory: apps/mobile
