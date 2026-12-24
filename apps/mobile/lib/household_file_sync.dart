@@ -217,7 +217,9 @@ class HouseholdFileMobileClient {
     required MimeType mimeType,
     required LocalDocKind kind,
   }) async {
+    if (_deleting.contains(id.value)) return;
     final bytes = await api.download(id);
+    if (_deleting.contains(id.value)) return;
     rememberLocalBytes(id, bytes);
     final storedMime =
         mimeType == MimeType.heic ? MimeType.jpeg : mimeType;
@@ -367,6 +369,7 @@ class HouseholdFileMobileClient {
       finishedDeletes.add(id.value);
       warning = null;
     } on HouseholdFileRejectedException {
+      _deleting.remove(id.value);
       warning = 'Delete rejected';
     } catch (_) {
       _holdLocalDelete(id);
@@ -411,6 +414,7 @@ class HouseholdFileMobileClient {
       } catch (_) {}
     }
     if (held == null || bytes == null) return;
+    _deleting.remove(id.value);
     rememberLocalBytes(id, bytes);
     store.rememberStored(held);
   }
@@ -432,6 +436,16 @@ class HouseholdFileMobileClient {
       warning = 'Could not load files; retry';
       return;
     }
+    final listed = await _applyListedRows(rows);
+    _dropUnlisted(listed);
+    _knownRemote
+      ..clear()
+      ..addAll(listed);
+  }
+
+  Future<Set<String>> _applyListedRows(
+    List<HouseholdFileListing> rows,
+  ) async {
     final listed = <String>{};
     const max = 100000;
     var n = 0;
@@ -439,29 +453,31 @@ class HouseholdFileMobileClient {
       if (n >= max) break;
       n++;
       listed.add(row.id.value);
-      if (pendingDeletes.contains(row.id.value)) continue;
-      if (_stored(row.id)) {
-        final cached = _local[row.id.value];
-        if (cached != null && _looksLikeHeic(cached)) {
-          await _hydrateHeicJpeg(row.id, row.petId, row.kind);
-        }
-        continue;
-      }
-      try {
-        await openRemote(
-          id: row.id,
-          petId: row.petId,
-          mimeType: row.mimeType,
-          kind: row.kind,
-        );
-      } catch (_) {
-        warning = 'Some household files could not be downloaded';
-      }
+      await _applyListedRow(row);
     }
-    _dropUnlisted(listed);
-    _knownRemote
-      ..clear()
-      ..addAll(listed);
+    return listed;
+  }
+
+  Future<void> _applyListedRow(HouseholdFileListing row) async {
+    if (pendingDeletes.contains(row.id.value)) return;
+    if (_deleting.contains(row.id.value)) return;
+    if (_stored(row.id)) {
+      final cached = _local[row.id.value];
+      if (cached != null && _looksLikeHeic(cached)) {
+        await _hydrateHeicJpeg(row.id, row.petId, row.kind);
+      }
+      return;
+    }
+    try {
+      await openRemote(
+        id: row.id,
+        petId: row.petId,
+        mimeType: row.mimeType,
+        kind: row.kind,
+      );
+    } catch (_) {
+      warning = 'Some household files could not be downloaded';
+    }
   }
 
   bool _stored(DocumentId id) {
@@ -483,6 +499,11 @@ class HouseholdFileMobileClient {
     for (final doc in docs) {
       if (n >= max) break;
       n++;
+      if (_deleting.contains(doc.id.value)) {
+        store.delete(doc.id);
+        _local.remove(doc.id.value);
+        continue;
+      }
       if (listed.contains(doc.id.value)) continue;
       if (pending.contains(doc.id.value)) continue;
       if (!_knownRemote.contains(doc.id.value)) continue;
@@ -727,6 +748,7 @@ class HouseholdFileMobileClient {
         _heldDeleteBytes.remove(id);
       } on HouseholdFileRejectedException {
         await _restoreHeldDelete(DocumentId(id));
+        _deleting.remove(id);
         warning = 'Delete rejected';
       } catch (_) {
         pendingDeletes.add(id);

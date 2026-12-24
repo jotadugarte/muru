@@ -118,6 +118,7 @@ class HouseholdWebFileClient {
         if (row.id.value.trim().isEmpty || row.petId.value.trim().isEmpty) {
           continue;
         }
+        if (_deleting.contains(row.id.value)) continue;
         rememberListed(
           row.id,
           row.petId,
@@ -251,9 +252,11 @@ class HouseholdWebFileClient {
       _forget(id);
       assert(!await api.exists(id), 'post: deleted');
     } on HouseholdFileRejectedException {
+      _deleting.remove(id.value);
       error = 'Delete rejected';
       _retry = null;
     } catch (_) {
+      _deleting.remove(id.value);
       error = 'Delete failed; retry';
       _retry = _Retryable(kind: 'delete', id: id);
     }
