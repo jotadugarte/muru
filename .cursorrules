@@ -196,6 +196,7 @@ These additions sit after the unchanged agentic:guild block. They do not replace
 ### Config, packages, and docs
 
 - Production secrets, Postgres settings that would silently mis-point the API, and public base URLs must fail when missing. A documented local default is allowed only for local/test (`MURU_ENV=local` or `MURU_ENV=test`). Production API startup requires `MURU_PG_HOST`, `MURU_PG_DB`, `MURU_PG_USER`, and `MURU_PG_PASSWORD`; a missing or blank value must not fall back to localhost or practice credentials.
+- When reading a secret such as a password or token, treat a blank value as empty after trim, but keep and use the original characters, including leading or trailing spaces. Do not trim a secret before comparing or sending it.
 - Postgres TLS stays required outside explicit local/test (`SYSTEM_ARCHITECTURE.md`).
 - Security bumps in `pubspec.yaml` keep the same major and require at least the safe patch.
 - Once a package is required, remove optional-load guards so a missing package fails at startup.
