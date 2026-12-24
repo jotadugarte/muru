@@ -351,20 +351,33 @@ class HouseholdFileHandlers {
         await _isDeleted(session.householdId, documentId)) {
       return (status: 409, body: {'error': 'deleted'}, bytes: null);
     }
-    final stored = await _persistPrepared(
-      session: session,
-      petId: petId,
-      prepared: prepared.file!,
-      tier: tier,
-      kind: kind,
-      reclaim: 0,
-    );
-    if (stored != null) return stored;
-    return (
-      status: 200,
-      body: {'ok': true, 'mimeType': prepared.file!.mimeType.name},
-      bytes: null,
-    );
+    try {
+      final stored = await _persistPrepared(
+        session: session,
+        petId: petId,
+        prepared: prepared.file!,
+        tier: tier,
+        kind: kind,
+        reclaim: 0,
+      );
+      if (stored != null) return stored;
+      if (await _readMeta(session.householdId, documentId) == null ||
+          await _isDeleted(session.householdId, documentId)) {
+        return (status: 409, body: {'error': 'deleted'}, bytes: null);
+      }
+      return (
+        status: 200,
+        body: {'ok': true, 'mimeType': prepared.file!.mimeType.name},
+        bytes: null,
+      );
+    } finally {
+      await _clearPutting(session.householdId, prepared.file!.id);
+    }
+  }
+
+  Future<void> _clearPutting(HouseholdId householdId, DocumentId id) async {
+    _putting.remove(_metaKey(householdId, id.value));
+    await metaStore?.clearPutting(householdId, id);
   }
 
   Future<
@@ -555,54 +568,107 @@ class HouseholdFileHandlers {
     required PlanTierConfig tier,
     bool alreadyReserved = false,
   }) async {
-    DateTime? claimedAt;
-    if (!alreadyReserved) {
-      final paced = await _claimPace(session, tier);
-      if (paced.error != null) {
-        await _deleteMeta(session.householdId, prepared.id.value);
-        return paced.error;
-      }
-      claimedAt = paced.hitAt;
-    }
+    final paced = await _paceForClaim(session, tier, prepared, alreadyReserved);
+    if (paced.error != null) return paced.error;
+    final claimedAt = paced.hitAt;
     if (await _objectPresent(session.householdId, prepared.id.value)) {
       return null;
     }
-    if (await _putInFlight(session.householdId, prepared.id.value)) {
-      final settled = await _awaitInFlightStore(
-        session.householdId,
-        prepared.id.value,
-      );
-      if (await _isDeleted(session.householdId, prepared.id.value)) {
-        return _deletedAfterPace(session, tier, claimedAt);
-      }
-      if (settled) return null;
+    final waited = await _waitIfPutting(session, tier, prepared, claimedAt);
+    if (waited != null ||
+        await _objectPresent(session.householdId, prepared.id.value)) {
+      return waited;
     }
+    return _storeClaimedObject(session, tier, prepared, claimedAt);
+  }
+
+  Future<
+      ({
+        ({int status, Map<String, Object?> body, List<int>? bytes})? error,
+        DateTime? hitAt
+      })> _paceForClaim(
+    HouseholdSession session,
+    PlanTierConfig tier,
+    PreparedHouseholdFile prepared,
+    bool alreadyReserved,
+  ) async {
+    if (alreadyReserved) return (error: null, hitAt: null);
+    final paced = await _claimPace(session, tier);
+    if (paced.error != null) {
+      await _deleteMeta(session.householdId, prepared.id.value);
+    }
+    return paced;
+  }
+
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
+      _waitIfPutting(
+    HouseholdSession session,
+    PlanTierConfig tier,
+    PreparedHouseholdFile prepared,
+    DateTime? claimedAt,
+  ) async {
+    if (!await _putInFlight(session.householdId, prepared.id.value)) {
+      return null;
+    }
+    final settled = await _awaitInFlightStore(
+      session.householdId,
+      prepared.id.value,
+    );
+    if (await _isDeleted(session.householdId, prepared.id.value)) {
+      return _deletedAfterPace(session, tier, claimedAt);
+    }
+    if (settled) return null;
+    return null;
+  }
+
+  Future<({int status, Map<String, Object?> body, List<int>? bytes})?>
+      _storeClaimedObject(
+    HouseholdSession session,
+    PlanTierConfig tier,
+    PreparedHouseholdFile prepared,
+    DateTime? claimedAt,
+  ) async {
     final puttingKey = _metaKey(session.householdId, prepared.id.value);
     _putting.add(puttingKey);
     await metaStore?.markPutting(session.householdId, prepared.id);
+    final objectKey = ObjectKey.forDocument(
+      householdId: session.householdId,
+      documentId: prepared.id,
+    );
+    var stored = false;
     try {
       final key = await _keyFor(session.householdId);
       final sealed = await cipher.encrypt(key: key, plaintext: prepared.bytes);
-      final objectKey = ObjectKey.forDocument(
-        householdId: session.householdId,
-        documentId: prepared.id,
-      );
       await objects.put(objectKey, sealed);
-      if (await _readMeta(session.householdId, prepared.id.value) == null ||
-          await _isDeleted(session.householdId, prepared.id.value)) {
-        await objects.delete(objectKey);
-        return _deletedAfterPace(session, tier, claimedAt);
-      }
+      final lost = await _lostClaimAfterPut(session, prepared, objectKey);
+      if (lost) return _deletedAfterPace(session, tier, claimedAt);
+      stored = true;
     } catch (_) {
       await _deleteMeta(session.householdId, prepared.id.value);
       if (claimedAt != null) await _releasePace(session, tier, claimedAt);
       rethrow;
     } finally {
-      _putting.remove(puttingKey);
-      await metaStore?.clearPutting(session.householdId, prepared.id);
+      if (!stored) await _clearPutting(session.householdId, prepared.id);
+    }
+    if (await _lostClaimAfterPut(session, prepared, objectKey)) {
+      await _clearPutting(session.householdId, prepared.id);
+      return _deletedAfterPace(session, tier, claimedAt);
     }
     assert(prepared.id.value.isNotEmpty, 'post: stored');
     return null;
+  }
+
+  Future<bool> _lostClaimAfterPut(
+    HouseholdSession session,
+    PreparedHouseholdFile prepared,
+    ObjectKey objectKey,
+  ) async {
+    if (await _readMeta(session.householdId, prepared.id.value) != null &&
+        !await _isDeleted(session.householdId, prepared.id.value)) {
+      return false;
+    }
+    await objects.delete(objectKey);
+    return true;
   }
 
   Future<bool> _objectPresent(HouseholdId householdId, String documentId) async {
@@ -768,30 +834,36 @@ class HouseholdFileHandlers {
 
   Future<List<Map<String, Object?>>> _listMeta(HouseholdId householdId) async {
     final persisted = await metaStore?.listForHousehold(householdId);
-    if (persisted != null) {
-      final out = <Map<String, Object?>>[];
-      const max = 100000;
-      var n = 0;
-      for (final row in persisted) {
-        if (n >= max) break;
-        n++;
-        if (!await _objectPresent(householdId, row.documentId)) continue;
-        final petId = await _listedPetId(
-          householdId,
-          row.documentId,
-          row.meta.petId,
-        );
-        if (petId == null) continue;
-        out.add({
-          'documentId': row.documentId,
-          'petId': petId,
-          'mimeType': row.meta.mimeType.name,
-          'kind': row.meta.kind,
-          'sizeBytes': row.meta.sizeBytes,
-        });
-      }
-      return out;
+    if (persisted != null) return _listPersistedMeta(householdId, persisted);
+    return _listMemoryMeta(householdId);
+  }
+
+  Future<List<Map<String, Object?>>> _listPersistedMeta(
+    HouseholdId householdId,
+    List<({String documentId, HouseholdFileMeta meta})> persisted,
+  ) async {
+    final out = <Map<String, Object?>>[];
+    const max = 100000;
+    var n = 0;
+    for (final row in persisted) {
+      if (n >= max) break;
+      n++;
+      final listed = await _listedFile(
+        householdId,
+        row.documentId,
+        row.meta.petId,
+        row.meta.mimeType.name,
+        row.meta.kind,
+        row.meta.sizeBytes,
+      );
+      if (listed != null) out.add(listed);
     }
+    return out;
+  }
+
+  Future<List<Map<String, Object?>>> _listMemoryMeta(
+    HouseholdId householdId,
+  ) async {
     final out = <Map<String, Object?>>[];
     const max = 100000;
     var n = 0;
@@ -800,22 +872,37 @@ class HouseholdFileHandlers {
       assert(n < max, 'pre: bounded');
       n++;
       if (entry.value.householdId != householdId) continue;
-      if (!await _objectPresent(householdId, entry.value.documentId)) continue;
-      final petId = await _listedPetId(
+      final listed = await _listedFile(
         householdId,
         entry.value.documentId,
         entry.value.petId,
+        entry.value.mimeType.name,
+        entry.value.kind,
+        entry.value.sizeBytes,
       );
-      if (petId == null) continue;
-      out.add({
-        'documentId': entry.value.documentId,
-        'petId': petId,
-        'mimeType': entry.value.mimeType.name,
-        'kind': entry.value.kind,
-        'sizeBytes': entry.value.sizeBytes,
-      });
+      if (listed != null) out.add(listed);
     }
     return out;
+  }
+
+  Future<Map<String, Object?>?> _listedFile(
+    HouseholdId householdId,
+    String documentId,
+    String storedPetId,
+    String mimeType,
+    String kind,
+    int sizeBytes,
+  ) async {
+    if (!await _objectPresent(householdId, documentId)) return null;
+    final petId = await _listedPetId(householdId, documentId, storedPetId);
+    if (petId == null) return null;
+    return {
+      'documentId': documentId,
+      'petId': petId,
+      'mimeType': mimeType,
+      'kind': kind,
+      'sizeBytes': sizeBytes,
+    };
   }
 
   Future<String?> _listedPetId(

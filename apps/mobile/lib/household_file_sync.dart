@@ -498,48 +498,60 @@ class HouseholdFileMobileClient {
       if (n >= max) break;
       assert(n < max, 'pre: bounded');
       n++;
-      if (_knownRemote.contains(doc.id.value)) continue;
-      final present = await _uploadLanded(doc.id);
-      if (present != false) continue;
-      final bytes = _local[doc.id.value];
-      if (bytes == null) continue;
-      final mime = _looksLikeHeic(bytes) ? MimeType.heic : doc.mimeType;
-      try {
-        await api.upload(
-          id: doc.id,
-          bytes: bytes,
-          mimeType: mime,
-          petId: doc.petId,
-          kind: doc.kind,
-          retry: true,
-        );
-        _knownRemote.add(doc.id.value);
-        if (mime == MimeType.heic) {
-          await _hydrateHeicJpeg(doc.id, doc.petId, doc.kind);
-        }
-      } on HouseholdFileRejectedException catch (rejected) {
-        warning = householdUploadRejectNotice(
-          rejected,
-          upload.maxFileSizeBytes,
-        );
-        if (_dropRejectedUpload(rejected.error)) _dropLocal(doc.id);
-      } catch (_) {
-        if (await _uploadLanded(doc.id) == true) {
-          _knownRemote.add(doc.id.value);
-          continue;
-        }
-        _queue(
-          _PendingUpload(
-            id: doc.id,
-            petId: doc.petId,
-            mimeType: mime,
-            bytes: bytes,
-            kind: doc.kind,
-          ),
-        );
-        warning = 'Upload pending; will retry';
-      }
+      await _uploadLeftoverDoc(doc);
     }
+  }
+
+  Future<void> _uploadLeftoverDoc(LocalDocument doc) async {
+    if (_knownRemote.contains(doc.id.value)) return;
+    final present = await _uploadLanded(doc.id);
+    if (present != false) return;
+    final bytes = _local[doc.id.value];
+    if (bytes == null) return;
+    final mime = _looksLikeHeic(bytes) ? MimeType.heic : doc.mimeType;
+    try {
+      await api.upload(
+        id: doc.id,
+        bytes: bytes,
+        mimeType: mime,
+        petId: doc.petId,
+        kind: doc.kind,
+        retry: true,
+      );
+      _knownRemote.add(doc.id.value);
+      if (mime == MimeType.heic) {
+        await _hydrateHeicJpeg(doc.id, doc.petId, doc.kind);
+      }
+    } on HouseholdFileRejectedException catch (rejected) {
+      warning = householdUploadRejectNotice(
+        rejected,
+        upload.maxFileSizeBytes,
+      );
+      if (_dropRejectedUpload(rejected.error)) _dropLocal(doc.id);
+    } catch (_) {
+      await _queueLeftoverRetry(doc, mime, bytes);
+    }
+  }
+
+  Future<void> _queueLeftoverRetry(
+    LocalDocument doc,
+    MimeType mime,
+    List<int> bytes,
+  ) async {
+    if (await _uploadLanded(doc.id) == true) {
+      _knownRemote.add(doc.id.value);
+      return;
+    }
+    _queue(
+      _PendingUpload(
+        id: doc.id,
+        petId: doc.petId,
+        mimeType: mime,
+        bytes: bytes,
+        kind: doc.kind,
+      ),
+    );
+    warning = 'Upload pending; will retry';
   }
 
   Future<void> _uploadOrQueue(

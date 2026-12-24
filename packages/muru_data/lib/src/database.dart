@@ -51,17 +51,46 @@ class MuruDatabase extends _$MuruDatabase {
       );
 
   Future<void> _onUpgrade(Migrator m, int from, int to) async {
-    if (from < 2) await _upgradeToV2(m);
-    if (from < 3) await _upgradeToV3(m);
-    if (from < 4) await _upgradeToV4(m);
-    if (from < 5) await _upgradeToV5(m);
-    if (from < 6) await _upgradeToV6(m);
-    if (from < 7) await _upgradeToV7(m);
-    if (from < 8) await _upgradeToV8(m);
-    if (from < 9) await _upgradeToV9();
-    if (from < 10) await _upgradeToV10(m);
-    if (from < 11) await _upgradeToV11(m);
-    if (from < 12) await _upgradeToV12(m);
+    await _upgradeThrough(m, from, 2, 7);
+    await _upgradeThrough(m, from, 8, 12);
+  }
+
+  Future<void> _upgradeThrough(
+    Migrator m,
+    int from,
+    int start,
+    int end,
+  ) async {
+    const maxVersion = 12;
+    var version = start;
+    var steps = 0;
+    while (version <= end && steps < maxVersion) {
+      steps++;
+      if (from < version) await _runUpgrade(m, version);
+      version++;
+    }
+  }
+
+  Future<void> _runUpgrade(Migrator m, int version) async {
+    if (version <= 7) return _runUpgradeEarly(m, version);
+    return _runUpgradeLate(m, version);
+  }
+
+  Future<void> _runUpgradeEarly(Migrator m, int version) async {
+    if (version == 2) return _upgradeToV2(m);
+    if (version == 3) return _upgradeToV3(m);
+    if (version == 4) return _upgradeToV4(m);
+    if (version == 5) return _upgradeToV5(m);
+    if (version == 6) return _upgradeToV6(m);
+    if (version == 7) return _upgradeToV7(m);
+  }
+
+  Future<void> _runUpgradeLate(Migrator m, int version) async {
+    if (version == 8) return _upgradeToV8(m);
+    if (version == 9) return _upgradeToV9();
+    if (version == 10) return _upgradeToV10(m);
+    if (version == 11) return _upgradeToV11(m);
+    if (version == 12) return _upgradeToV12(m);
   }
 
   Future<void> _upgradeToV2(Migrator m) async {

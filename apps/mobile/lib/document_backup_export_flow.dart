@@ -161,6 +161,19 @@ class DocumentBackupExportController {
 
   /// REQ-DOC-005 / OS-7 — confirmed delete of the last household file
   Future<void> deleteLastHouseholdFile() async {
+    final target = _lastDeletableHouseholdFile();
+    if (target == null) {
+      status = 'need-doc';
+      return;
+    }
+    if (await _archivedDeleteBlocked(target.petId)) {
+      status = 'archived';
+      return;
+    }
+    await _applyHouseholdFileDelete(target.id);
+  }
+
+  LocalDocument? _lastDeletableHouseholdFile() {
     final docs = <LocalDocument>[];
     const max = 100000;
     var n = 0;
@@ -170,17 +183,17 @@ class DocumentBackupExportController {
       n++;
       if (d.kind != LocalDocKind.profilePhoto) docs.add(d);
     }
-    if (docs.isEmpty) {
-      status = 'need-doc';
-      return;
-    }
-    final id = docs.last.id;
+    if (docs.isEmpty) return null;
+    return docs.last;
+  }
+
+  Future<bool> _archivedDeleteBlocked(PetId petId) async {
+    final profile = await repo?.getPetProfile(petId);
+    return profile?.archived == true;
+  }
+
+  Future<void> _applyHouseholdFileDelete(DocumentId id) async {
     assert(id.value.isNotEmpty, 'pre: id');
-    final profile = await repo?.getPetProfile(docs.last.petId);
-    if (profile?.archived == true) {
-      status = 'archived';
-      return;
-    }
     final files = householdFiles;
     String? err;
     if (files != null) {
@@ -191,15 +204,19 @@ class DocumentBackupExportController {
       }
     }
     documentStore.delete(id);
-    final meta = repo;
-    if (meta != null && (err == null || !householdFileWritePending(err))) {
-      await meta.deleteLocalDocumentMeta(id);
-    }
+    await _dropDeletedMeta(id, err);
     status = err ?? 'doc-deleted';
     assert(
       documentStore.allLocalDocuments().every((d) => d.id != id),
       'post: deleted',
     );
+  }
+
+  Future<void> _dropDeletedMeta(DocumentId id, String? err) async {
+    final meta = repo;
+    if (meta == null) return;
+    if (err != null && householdFileWritePending(err)) return;
+    await meta.deleteLocalDocumentMeta(id);
   }
 }
 
