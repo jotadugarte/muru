@@ -57,6 +57,7 @@ class HouseholdWebFileClient {
   static const int _maxPendingDeletes = 10000;
   final Map<String, Completer<void>> _inflightUploads = {};
   final Set<String> _deleting = {};
+  final Set<String> _listedOnServer = {};
   bool _listRefreshOk = false;
   static const int _maxListed = 100000;
 
@@ -64,7 +65,7 @@ class HouseholdWebFileClient {
   bool fileConfirmedGone(DocumentId id) {
     assert(id.value.isNotEmpty, 'pre: id');
     if (!_listRefreshOk) return false;
-    return !listedIds.contains(id);
+    return !_listedOnServer.contains(id.value);
   }
 
   void rememberListed(
@@ -75,6 +76,7 @@ class HouseholdWebFileClient {
     StorageBytes? sizeBytes,
   }) {
     assert(id.value.isNotEmpty, 'pre: id');
+    _listedOnServer.add(id.value);
     if (_listed.length >= _maxListed && !listedIds.contains(id)) return;
     assert(_listed.length <= _maxListed, 'pre: listed bounded');
     final size = sizeBytes ?? StorageBytes(1);
@@ -133,6 +135,7 @@ class HouseholdWebFileClient {
     try {
       final rows = await api.list();
       _listed.clear();
+      _listedOnServer.clear();
       const max = 100000;
       var n = 0;
       for (final row in rows) {
@@ -142,6 +145,7 @@ class HouseholdWebFileClient {
         if (row.id.value.trim().isEmpty || row.petId.value.trim().isEmpty) {
           continue;
         }
+        _listedOnServer.add(row.id.value);
         if (_deleting.contains(row.id.value)) continue;
         rememberListed(
           row.id,
@@ -286,6 +290,7 @@ class HouseholdWebFileClient {
     try {
       await api.delete(id);
       _forget(id);
+      _deleting.remove(id.value);
       _pendingDeletes.remove(id.value);
       assert(!await api.exists(id), 'post: deleted');
     } on HouseholdFileRejectedException {
@@ -592,6 +597,7 @@ class HouseholdWebFileClient {
 
   void _forget(DocumentId id) {
     _listed.removeWhere((row) => row.id == id);
+    _listedOnServer.remove(id.value);
     documentStore?.delete(id);
   }
 
