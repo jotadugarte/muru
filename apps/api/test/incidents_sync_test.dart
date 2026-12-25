@@ -23,7 +23,7 @@ void main() {
     await store.close();
   });
 
-  test('LWW for incident kind wire + clinicalNoteId', () async {
+  test('[REQ-SYNC-004] LWW for incident kind wire + clinicalNoteId', () async {
     await store.push(rows: [
       SyncRow(
         entityType: SyncEntityTypes.incident,

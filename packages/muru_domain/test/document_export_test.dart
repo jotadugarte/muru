@@ -37,7 +37,7 @@ void main() {
   }
 
   group('ExportPackage [REQ-DOC-003]', () {
-    test('household scope includes all pets docs and photos', () {
+    test('[REQ-DOC-003] household scope includes all pets docs and photos', () {
       final store = storeWithTwoPets();
       final pkg = ExportPackage.plan(
         store: store,
@@ -53,7 +53,7 @@ void main() {
       );
     });
 
-    test('per-pet scope filters to one pet', () {
+    test('[REQ-DOC-003] per-pet scope filters to one pet', () {
       final store = storeWithTwoPets();
       final pkg = ExportPackage.plan(
         store: store,
@@ -64,7 +64,7 @@ void main() {
       expect(pkg.entries.every((e) => e.petId == PetId('luna')), isTrue);
     });
 
-    test('empty store yields empty package', () {
+    test('[REQ-DOC-003] empty store yields empty package', () {
       final store = LocalDocumentStore(limit: StorageBytes(1000));
       final pkg = ExportPackage.plan(
         store: store,
@@ -75,7 +75,7 @@ void main() {
       expect(pkg.isEmpty, isTrue);
     });
 
-    test('missing on-device file is skipped with warn BE-FC-6=A', () {
+    test('[REQ-DOC-003] missing on-device file is skipped with warn BE-FC-6=A', () {
       final store = storeWithTwoPets();
       final pkg = ExportPackage.plan(
         store: store,
@@ -87,7 +87,7 @@ void main() {
       expect(pkg.isEmpty, isFalse);
     });
 
-    test('all missing yields empty for share purposes', () {
+    test('[REQ-DOC-003] all missing yields empty for share purposes', () {
       final store = storeWithTwoPets();
       final pkg = ExportPackage.plan(
         store: store,
@@ -99,7 +99,7 @@ void main() {
       expect(pkg.warnings.length, 3);
     });
 
-    test('export plan loop has a hard upper bound', () {
+    test('[REQ-DOC-003] export plan loop has a hard upper bound', () {
       final src = File('lib/src/document_export.dart').readAsStringSync();
       final start = src.indexOf('static ExportPackage plan(');
       expect(start, greaterThanOrEqualTo(0));
@@ -109,7 +109,7 @@ void main() {
   });
 
   group('OsBackupGuidance [REQ-DOC-004]', () {
-    test('says household files live in Müru; phone backup is extra', () {
+    test('[REQ-DOC-004] says household files live in Müru; phone backup is extra', () {
       const g = OsBackupGuidance(includeDocumentsInOsBackup: true);
       expect(g.includeDocumentsInOsBackup, isTrue);
       expect(g.householdFilesLiveInMuru, isTrue);

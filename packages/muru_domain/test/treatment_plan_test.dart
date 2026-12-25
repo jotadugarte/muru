@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-SAL-006 — treatment plans + calendar links
 void main() {
   group('TreatmentPlanRecord [REQ-SAL-006]', () {
-    test('stores plan; completing linked event does not mutate plan', () {
+    test('[REQ-SAL-006] stores plan; completing linked event does not mutate plan', () {
       final cal = CalendarBook();
       final plans = TreatmentPlanBook(calendar: cal);
       final plan = TreatmentPlanRecord(
@@ -44,7 +44,7 @@ void main() {
       expect(plans.linkedEvents(TreatmentPlanId('tp1')).length, 1);
     });
 
-    test('refuses auto dose/instruction adjustment', () {
+    test('[REQ-SAL-006] refuses auto dose/instruction adjustment', () {
       final plans = TreatmentPlanBook();
       plans.add(
         TreatmentPlanRecord(

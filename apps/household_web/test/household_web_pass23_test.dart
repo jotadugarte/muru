@@ -36,7 +36,7 @@ class _StoreThenTimeoutApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('web Add after a failed upload stores the new DocumentId', () async {
+  test('[REQ-DOC-005] web Add after a failed upload stores the new DocumentId', () async {
     final api = FakeHouseholdFileApi()..failNextUpload = true;
     final client = HouseholdWebFileClient(
       api: api,
@@ -66,7 +66,7 @@ void main() {
     expect(api.remote.containsKey('second-id'), isFalse);
   });
 
-  test('web Primer retry saves metadata for the stored DocumentId', () async {
+  test('[REQ-DOC-005] web Primer retry saves metadata for the stored DocumentId', () async {
     final api = _StoreThenTimeoutApi()..failExists = true;
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);

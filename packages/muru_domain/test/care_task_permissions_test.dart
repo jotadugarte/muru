@@ -21,7 +21,7 @@ PetProfile _pet({required bool archived}) => PetProfile(
 /// REQ-CARE-002 — archive write reject
 void main() {
   group('CareTask permissions [REQ-CARE-002]', () {
-    test('any Participante may write on active pet', () {
+    test('[REQ-CARE-002] any Participante may write on active pet', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));
@@ -36,7 +36,7 @@ void main() {
       expect(gate.canRead(petId: PetId('a')), isTrue);
     });
 
-    test('archived pet rejects CareTask writes; reads OK', () {
+    test('[REQ-CARE-002] archived pet rejects CareTask writes; reads OK', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));

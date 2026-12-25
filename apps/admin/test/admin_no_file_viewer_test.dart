@@ -5,7 +5,7 @@ import 'package:muru_admin/catalog_console.dart';
 
 /// REQ-ADMIN-002 / OS-10
 void main() {
-  testWidgets('admin catalog has no household file viewer', (tester) async {
+  testWidgets('[REQ-ADMIN-002] admin catalog has no household file viewer', (tester) async {
     final api = FakeAdminApiClient();
     final controller = CatalogConsoleController(api: api);
     await tester.pumpWidget(AdminApp(controller: controller));

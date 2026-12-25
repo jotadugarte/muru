@@ -29,7 +29,7 @@ void main() {
     await store.close();
   });
 
-  test('updateTier keeps omitted maxFileSizeBytes and pace fields', () async {
+  test('[REQ-DOC-007] updateTier keeps omitted maxFileSizeBytes and pace fields', () async {
     await store.adminAuth.createAdmin(
       id: AdminUserId('adm-pass5'),
       email: EmailAddress('pass5@muru.test'),

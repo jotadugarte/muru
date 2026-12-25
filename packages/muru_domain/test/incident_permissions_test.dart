@@ -21,7 +21,7 @@ PetProfile _pet({required bool archived}) => PetProfile(
 /// REQ-INC-004 / REQ-INC-005 — permissions, archive, feeding prompt
 void main() {
   group('Incident permissions + feeding prompt [REQ-INC-004][REQ-INC-005]', () {
-    test('any Participante may write on active pet', () {
+    test('[REQ-INC-005] any Participante may write on active pet', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));
@@ -36,7 +36,7 @@ void main() {
       expect(gate.canRead(petId: PetId('a')), isTrue);
     });
 
-    test('archived pet rejects writes and bridge; reads OK', () {
+    test('[REQ-INC-005] archived pet rejects writes and bridge; reads OK', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));
@@ -52,7 +52,7 @@ void main() {
       );
     });
 
-    test('feeding didNotEat prompt: accept creates did_not_eat; decline silent',
+    test('[REQ-INC-004] feeding didNotEat prompt: accept creates did_not_eat; decline silent',
         () {
       final book = IncidentBook();
       final feeding = FeedingBook();

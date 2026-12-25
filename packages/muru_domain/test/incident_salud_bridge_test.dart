@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-INC-003 — INC-3=B optional Salud bridge
 void main() {
   group('Incident Salud bridge [REQ-INC-003]', () {
-    test('default no ClinicalNote; flag creates note label only', () {
+    test('[REQ-INC-003] default no ClinicalNote; flag creates note label only', () {
       final notes = ClinicalNoteBook();
       final book = IncidentBook(notes: notes);
       final without = book.addWithOptionalSaludBridge(
@@ -38,7 +38,7 @@ void main() {
       expect(note.body, 'vomited after meal');
     });
 
-    test('delete incident unlinks and keeps ClinicalNote', () {
+    test('[REQ-INC-003] delete incident unlinks and keeps ClinicalNote', () {
       final notes = ClinicalNoteBook();
       final book = IncidentBook(notes: notes);
       final stored = book.addWithOptionalSaludBridge(
@@ -59,7 +59,7 @@ void main() {
       expect(notes.get(noteId)!.label, ClinicalNoteLabel.note);
     });
 
-    test('bridge never writes meds/plans/weight', () {
+    test('[REQ-INC-003] bridge never writes meds/plans/weight', () {
       final salud = MinimalSaludLedger();
       final plans = TreatmentPlanBook();
       final weights = WeightChartService(preferredUnit: WeightUnit.kg);

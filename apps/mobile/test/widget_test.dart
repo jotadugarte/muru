@@ -4,7 +4,7 @@ import 'package:muru_mobile/household_bootstrap.dart';
 import 'package:muru_mobile/main.dart';
 
 void main() {
-  testWidgets('Müru smoke app loads', (tester) async {
+  testWidgets('[REQ-ARCH-001] Müru smoke app loads', (tester) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     await tester.pumpWidget(

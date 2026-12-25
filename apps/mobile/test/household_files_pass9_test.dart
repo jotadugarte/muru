@@ -7,7 +7,7 @@ import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_mobile/salud_completa_flow.dart';
 
 void main() {
-  test('refresh does not restore a file whose delete is still pending', () async {
+  test('[REQ-DOC-005] refresh does not restore a file whose delete is still pending', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdFileMobileClient(
       api: api,
@@ -32,7 +32,7 @@ void main() {
     expect(client.pendingDeletes, contains('d-keep-deleted'));
   });
 
-  test('leftover rejected upload does not throw', () async {
+  test('[REQ-DOC-005] leftover rejected upload does not throw', () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -59,7 +59,7 @@ void main() {
     expect(client.localBytes(DocumentId('left-reject')), isNotNull);
   });
 
-  test('pending upload still saves document metadata', () async {
+  test('[REQ-DOC-005] pending upload still saves document metadata', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi()..failNextUpload = true;
@@ -89,7 +89,7 @@ void main() {
     expect(docs.any((d) => d.id == primer.lastDocId), isTrue);
   });
 
-  test('pending delete keeps document metadata until the server accepts', () async {
+  test('[REQ-DOC-005] pending delete keeps document metadata until the server accepts', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -121,7 +121,7 @@ void main() {
     expect(docs.any((d) => d.id == id), isTrue);
   });
 
-  test('archived Primer pet rejects a new household file', () async {
+  test('[REQ-DOC-005] archived Primer pet rejects a new household file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -151,7 +151,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('lab PDF attaches and delete marks the attachment missing', () async {
+  test('[REQ-SAL-005] lab PDF attaches and delete marks the attachment missing', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();

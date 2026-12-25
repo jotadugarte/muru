@@ -45,7 +45,7 @@ List<int> _heicBytes() => const [
     ];
 
 void main() {
-  test('HEIC hydrate after delete does not restore the local copy', () async {
+  test('[REQ-DOC-006] HEIC hydrate after delete does not restore the local copy', () async {
     final api = _HoldHeicHydrateApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(

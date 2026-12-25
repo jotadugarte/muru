@@ -23,7 +23,7 @@ void main() {
     await store.close();
   });
 
-  test('health reports ok', () async {
+  test('[REQ-ARCH-001] health reports ok', () async {
     expect(store.health(), 'ok');
   });
 

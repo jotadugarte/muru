@@ -25,7 +25,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  test('device cache document path is omitted from the sync payload', () async {
+  test('[REQ-DOC-001] device cache document path is omitted from the sync payload', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     await repo.upsertPetProfile(

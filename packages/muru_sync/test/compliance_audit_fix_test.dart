@@ -17,7 +17,7 @@ void main() {
     src = File('lib/src/sync_client.dart').readAsStringSync();
   });
 
-  test('primer and salud pet push loops have hard release bounds', () {
+  test('[REQ-SYNC-001] primer and salud pet push loops have hard release bounds', () {
     expect(
       _fn(src, 'Future<void> pushPrimerProducto', 'Future<void> pushSaludCompleta'),
       contains('if (p >= maxPets) break;'),
@@ -28,7 +28,7 @@ void main() {
     );
   });
 
-  test('salud and lab push row loops have hard release bounds', () {
+  test('[REQ-SAL-005] salud and lab push row loops have hard release bounds', () {
     expect(
       _fn(src, 'Future<List<Map<String, Object?>>> _medicationPushRows',
           'Future<List<Map<String, Object?>>> _vaccinePushRows'),

@@ -141,8 +141,8 @@ Future<HouseholdSession?> requireHouseholdBearer({
       !authorizationHeader.startsWith('Bearer ')) {
     return null;
   }
-  final token = authorizationHeader.substring('Bearer '.length).trim();
-  if (token.isEmpty || !token.startsWith('hh-')) {
+  final token = authorizationHeader.substring('Bearer '.length);
+  if (token.trim().isEmpty || !token.startsWith('hh-')) {
     return null;
   }
   return auth.sessionForToken(token);

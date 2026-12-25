@@ -5,14 +5,14 @@ import 'package:muru_data/muru_data.dart';
 import 'package:muru_domain/muru_domain.dart';
 
 void main() {
-  test('mobile bootstrap pushes pets for the signed-in household', () {
+  test('[REQ-DOC-005] mobile bootstrap pushes pets for the signed-in household', () {
     final src = File('lib/main.dart').readAsStringSync();
     expect(src, contains('MURU_HOUSEHOLD_ID'));
     expect(src, contains('pushLocalPetsToRemote'));
     expect(src, contains('fetchHouseholdSession'));
   });
 
-  test('file cap follows the household plan, not always Free', () async {
+  test('[REQ-DOC-007] file cap follows the household plan, not always Free', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final repo = CimientosRepository(db);

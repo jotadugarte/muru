@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-PLAN-004 — soft gate + reuse archive-on-downgrade / doc ceiling.
 void main() {
   group('FeatureSoftGate [REQ-PLAN-004]', () {
-    test('feature false soft-gates without deleting retained payloads', () {
+    test('[REQ-PLAN-004] feature false soft-gates without deleting retained payloads', () {
       final store = SoftGatedFeatureStore();
       store.retainPayload(FeatureFlagKey.ai, 'draft-ai-session');
       final gate = FeatureSoftGate(
@@ -19,7 +19,7 @@ void main() {
       expect(store.deleteCount, 0);
     });
 
-    test('pet shrink still uses PlanDowngradeArchiveUseCase (REQ-PET-003)', () {
+    test('[REQ-PET-003] pet shrink still uses PlanDowngradeArchiveUseCase (REQ-PET-003)', () {
       final roster = PetRoster(
         householdId: HouseholdId('h1'),
         maxActivePets: 2,
@@ -58,7 +58,7 @@ void main() {
       expect(roster.isArchived(a), isFalse);
     });
 
-    test('max file size shrink keeps old files; new oversize uploads fail', () {
+    test('[REQ-DOC-007] max file size shrink keeps old files; new oversize uploads fail', () {
       final store = LocalDocumentStore(limit: StorageBytes(100));
       store.add(
         LocalDocument(

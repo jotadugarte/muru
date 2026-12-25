@@ -31,7 +31,7 @@ class _StoredJpegApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('web HEIC upload lists the stored JPEG size', () async {
+  test('[REQ-DOC-006] web HEIC upload lists the stored JPEG size', () async {
     final api = _StoredJpegApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdWebFileClient(

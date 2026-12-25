@@ -24,7 +24,7 @@ void main() {
     );
   });
 
-  test('offline list failure still exports local ZIP files', () async {
+  test('[REQ-DOC-003] offline list failure still exports local ZIP files', () async {
     await client.add(
       id: DocumentId('here'),
       petId: PetId('luna'),
@@ -39,7 +39,7 @@ void main() {
     expect(exporter.warning, isNotNull);
   });
 
-  test('failed online delete queues a pending delete', () async {
+  test('[REQ-DOC-005] failed online delete queues a pending delete', () async {
     await client.add(
       id: DocumentId('d-pending'),
       petId: PetId('luna'),
@@ -53,7 +53,7 @@ void main() {
     expect(client.pendingDeletes, contains('d-pending'));
   });
 
-  test('list refresh retries a pending upload', () async {
+  test('[REQ-DOC-005] list refresh retries a pending upload', () async {
     api.failNextUpload = true;
     await client.add(
       id: DocumentId('d-retry'),
@@ -68,7 +68,7 @@ void main() {
     expect(client.pendingUploads, isEmpty);
   });
 
-  test('exists does not download household file bytes', () async {
+  test('[REQ-DOC-005] exists does not download household file bytes', () async {
     var downloads = 0;
     final apiHttp = HttpHouseholdFileApi(
       baseUrl: 'https://api.muru.test',
@@ -94,7 +94,7 @@ void main() {
     expect(downloads, 0);
   });
 
-  test('documents refresh also flushes pending uploads', () {
+  test('[REQ-DOC-005] documents refresh also flushes pending uploads', () {
     final src = File('lib/document_backup_export_flow.dart').readAsStringSync();
     expect(src, contains('refreshListed'));
   });

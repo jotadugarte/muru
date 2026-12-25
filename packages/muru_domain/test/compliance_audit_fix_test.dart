@@ -4,7 +4,7 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('MemoryObjectStore.delete has pre/post asserts', () {
+  test('[REQ-DOC-005] MemoryObjectStore.delete has pre/post asserts', () {
     final src = File('lib/src/household_file_crypto.dart').readAsStringSync();
     final store = src.indexOf('class MemoryObjectStore');
     expect(store, greaterThan(0));
@@ -15,7 +15,7 @@ void main() {
     expect(body, contains("'post:"));
   });
 
-  test('MemoryObjectStore.delete removes the object', () async {
+  test('[REQ-DOC-005] MemoryObjectStore.delete removes the object', () async {
     final store = MemoryObjectStore();
     final key = ObjectKey.forDocument(
       householdId: HouseholdId('h1'),

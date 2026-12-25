@@ -32,7 +32,7 @@ class _HoldFirstUploadApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('web confirmed delete is not undone by the first in-flight upload',
+  test('[REQ-DOC-005] web confirmed delete is not undone by the first in-flight upload',
       () async {
     final api = _HoldFirstUploadApi();
     final client = HouseholdWebFileClient(

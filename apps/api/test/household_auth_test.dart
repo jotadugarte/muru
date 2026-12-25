@@ -74,8 +74,9 @@ void main() {
     expect(issued.body['code'], isNotEmpty);
     expect(auth.inviteLinksSent, isNotEmpty);
 
+    final magic = auth.inviteLinksSent.last.split('token=').last;
     final accepted = await http.acceptInvite(
-      code: issued.body['magicToken'] as String?,
+      code: magic,
       email: 'friend@muru.app',
       password: 'invitee99',
     );

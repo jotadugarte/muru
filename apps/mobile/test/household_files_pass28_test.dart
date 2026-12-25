@@ -6,7 +6,7 @@ import 'package:muru_mobile/household_file_sync.dart';
 import 'package:muru_mobile/household_screen_files.dart';
 
 void main() {
-  test('failed session lookup on delete does not remove the household file',
+  test('[REQ-DOC-005] failed session lookup on delete does not remove the household file',
       () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
@@ -38,7 +38,7 @@ void main() {
     expect(client.localBytes(DocumentId('lookup-del')), isNotNull);
   });
 
-  test('failed session lookup does not fall back to MURU_HOUSEHOLD_ID', () {
+  test('[REQ-DOC-005] failed session lookup does not fall back to MURU_HOUSEHOLD_ID', () {
     final src = File('lib/main.dart').readAsStringSync();
     final start = src.indexOf('Future<HouseholdId?> _resolveSessionHousehold');
     expect(start, greaterThan(0));
@@ -48,7 +48,7 @@ void main() {
     expect(resolve.trim().endsWith('return null;\n}'), isTrue);
   });
 
-  test('schema reference opening list includes version 12', () {
+  test('[REQ-DOC-005] schema reference opening list includes version 12', () {
     final src = File('../../docs/core/SCHEMA_REFERENCE.md').readAsStringSync();
     final opening = src.split('\n').take(8).join('\n');
     expect(opening, contains('version **12**'));

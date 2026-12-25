@@ -7,7 +7,7 @@ import 'package:muru_mobile/household_screen_files.dart';
 import 'package:muru_mobile/salud_completa_flow.dart';
 
 void main() {
-  test('online pet push failure blocks a household file add', () async {
+  test('[REQ-DOC-005] online pet push failure blocks a household file add', () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -36,7 +36,7 @@ void main() {
     expect(api.remote, isEmpty);
   });
 
-  test('online pet push failure blocks a household file delete', () async {
+  test('[REQ-DOC-005] online pet push failure blocks a household file delete', () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -65,7 +65,7 @@ void main() {
     expect(api.remote.containsKey('keep-del'), isTrue);
   });
 
-  test('Salud refresh marks a lab missing when another device deleted the PDF',
+  test('[REQ-SAL-005] Salud refresh marks a lab missing when another device deleted the PDF',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -101,7 +101,7 @@ void main() {
     expect(after.attachmentId, isNull);
   });
 
-  testWidgets('opening Salud after a remote lab PDF delete shows missing',
+  testWidgets('[REQ-SAL-005] opening Salud after a remote lab PDF delete shows missing',
       (tester) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);

@@ -4,7 +4,7 @@ import 'package:muru_household_web/app_bootstrap.dart';
 import 'package:muru_sync/muru_sync.dart';
 
 void main() {
-  test('web Primer pets sync under the signed-in household', () async {
+  test('[REQ-SYNC-001] web Primer pets sync under the signed-in household', () async {
     final syncApi = FakeSyncApi();
     final boot = HouseholdWebBootstrap(
       syncApi: syncApi,

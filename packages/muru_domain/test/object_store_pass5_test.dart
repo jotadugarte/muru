@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 /// First successful store of an object key wins.
 void main() {
-  test('second put of the same key keeps the first bytes', () async {
+  test('[REQ-DOC-005] second put of the same key keeps the first bytes', () async {
     final store = MemoryObjectStore();
     final key = ObjectKey.forDocument(
       householdId: HouseholdId('h1'),

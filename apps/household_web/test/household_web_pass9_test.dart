@@ -6,7 +6,7 @@ import 'package:muru_household_web/household_web_zip.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 void main() {
-  test('web ZIP reports a list failure instead of an empty export', () async {
+  test('[REQ-DOC-003] web ZIP reports a list failure instead of an empty export', () async {
     final api = FakeHouseholdFileApi()..failNextList = true;
     final files = HouseholdWebFileClient(
       api: api,
@@ -21,7 +21,7 @@ void main() {
     expect(zip.error, isNotNull);
   });
 
-  test('web archived pet stays view-only for household files', () async {
+  test('[REQ-DOC-005] web archived pet stays view-only for household files', () async {
     final boot = HouseholdWebBootstrap();
     addTearDown(boot.db.close);
     await boot.salud.ensurePet(archived: true);

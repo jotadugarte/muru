@@ -3,7 +3,7 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('marking a lab attachment missing advances lab writtenAt',
+  test('[REQ-SAL-005] marking a lab attachment missing advances lab writtenAt',
       () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
@@ -29,7 +29,7 @@ void main() {
     await db.close();
   });
 
-  test('omitted synced document path is stored empty, not a cache sentinel',
+  test('[REQ-DOC-001] omitted synced document path is stored empty, not a cache sentinel',
       () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);

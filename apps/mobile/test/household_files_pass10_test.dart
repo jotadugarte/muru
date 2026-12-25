@@ -18,7 +18,7 @@ class _RejectDeleteApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('phone HEIC still uploads when device conversion fails', () async {
+  test('[REQ-DOC-006] phone HEIC still uploads when device conversion fails', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdFileMobileClient(
       api: api,
@@ -39,7 +39,7 @@ void main() {
     expect(client.pendingUploads, isEmpty);
   });
 
-  test('rejected phone delete keeps the local copy', () async {
+  test('[REQ-DOC-005] rejected phone delete keeps the local copy', () async {
     final api = _RejectDeleteApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -63,7 +63,7 @@ void main() {
     expect(client.warning, isNot(contains('pending')));
   });
 
-  test('HTTP 403 delete is a permanent reject', () async {
+  test('[REQ-DOC-005] HTTP 403 delete is a permanent reject', () async {
     final api = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',
       authToken: 't',
@@ -77,7 +77,7 @@ void main() {
     );
   });
 
-  test('leftover upload network failure is queued for retry', () async {
+  test('[REQ-DOC-005] leftover upload network failure is queued for retry', () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -106,7 +106,7 @@ void main() {
     expect(api.remote['left-net'], isNotNull);
   });
 
-  test('archived Primer pet rejects a household file delete', () async {
+  test('[REQ-DOC-005] archived Primer pet rejects a household file delete', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -139,7 +139,7 @@ void main() {
     expect(docs.any((d) => d.id == id), isTrue);
   });
 
-  test('phone refreshListed swallows a list failure', () async {
+  test('[REQ-DOC-005] phone refreshListed swallows a list failure', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdFileMobileClient(
       api: api,
@@ -154,7 +154,7 @@ void main() {
     expect(client.warning, isNotNull);
   });
 
-  test('signed-in phone push includes document-delete tombs', () {
+  test('[REQ-DOC-005] signed-in phone push includes document-delete tombs', () {
     final src = File('lib/main.dart').readAsStringSync();
     expect(src, contains('pushDocumentMetaDeletes'));
   });

@@ -23,7 +23,7 @@ void main() {
     await store.close();
   });
 
-  test('LWW for weight_entry / clinical_note / lab_result / treatment_plan', () async {
+  test('[REQ-SYNC-003] LWW for weight_entry / clinical_note / lab_result / treatment_plan', () async {
     await store.push(rows: [
       SyncRow(
         entityType: SyncEntityTypes.weightEntry,

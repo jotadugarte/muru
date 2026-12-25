@@ -45,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('accept creates did_not_eat incident; decline leaves feeding only',
+  testWidgets('[REQ-INC-004] accept creates did_not_eat incident; decline leaves feeding only',
       (tester) async {
     await pumpHome(tester);
     await tapVisible(tester, find.text('Open active pet'));

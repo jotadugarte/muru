@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-SAL-003 — weight + preferred-unit chart; no ideal advice
 void main() {
   group('WeightEntry [REQ-SAL-003]', () {
-    test('chart series converts mixed units to preferred', () {
+    test('[REQ-SAL-003] chart series converts mixed units to preferred', () {
       final chart = WeightChartService(preferredUnit: WeightUnit.kg);
       chart.add(
         WeightEntry(
@@ -29,7 +29,7 @@ void main() {
       expect(series.last.amount.value, closeTo(5, 0.01));
     });
 
-    test('refuses ideal-weight advice', () {
+    test('[REQ-SAL-003] refuses ideal-weight advice', () {
       final chart = WeightChartService(preferredUnit: WeightUnit.lb);
       expect(
         () => chart.idealWeightAdvice(petId: PetId('a')),

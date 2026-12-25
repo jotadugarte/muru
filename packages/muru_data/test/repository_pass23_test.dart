@@ -3,7 +3,7 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('pulling an older lab row does not restore a deleted attachment',
+  test('[REQ-SAL-005] pulling an older lab row does not restore a deleted attachment',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);

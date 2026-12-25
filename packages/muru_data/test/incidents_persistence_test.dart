@@ -41,7 +41,7 @@ void main() {
     await db.close();
   });
 
-  test('round-trips core + advanced + clinicalNoteId wire codes', () async {
+  test('[REQ-INC-001] round-trips core + advanced + clinicalNoteId wire codes', () async {
     await repo.saveIncident(
       Incident(
         id: IncidentId('inc1'),

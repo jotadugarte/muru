@@ -8,7 +8,7 @@ import 'package:muru_mobile/household_file_sync.dart';
 import 'package:muru_mobile/http_household_file_api.dart';
 
 void main() {
-  test('failed session lookup still boots the local file cache', () {
+  test('[REQ-DOC-005] failed session lookup still boots the local file cache', () {
     final src = File('lib/main.dart').readAsStringSync();
     final start = src.indexOf('Future<HouseholdId?> _resolveSessionHousehold');
     expect(start, greaterThan(0));
@@ -17,7 +17,7 @@ void main() {
     expect(resolve, isNot(contains("throw StateError('session lookup failed')")));
   });
 
-  test('HTTP upload 401 is a permanent reject, not a retryable failure',
+  test('[REQ-DOC-005] HTTP upload 401 is a permanent reject, not a retryable failure',
       () async {
     final api = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',

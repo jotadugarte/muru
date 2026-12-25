@@ -68,7 +68,7 @@ void main() {
     );
   }
 
-  test('empty object file is not a finished store', () async {
+  test('[REQ-DOC-005] empty object file is not a finished store', () async {
     final dir = await Directory.systemTemp.createTemp('muru-objects-');
     addTearDown(() async {
       if (await dir.exists()) await dir.delete(recursive: true);
@@ -86,7 +86,7 @@ void main() {
     expect(await objects.get(key), utf8.encode('cipher-bytes'));
   });
 
-  test('other household DocumentId is missing, not forbidden', () async {
+  test('[REQ-DOC-005] other household DocumentId is missing, not forbidden', () async {
     final a = await register('scope-a@muru.app');
     final b = await register('scope-b@muru.app');
     await seedPet(householdId: a['householdId'] as String, petId: 'luna-a');
@@ -111,7 +111,7 @@ void main() {
     expect(deleted.status, 404);
   });
 
-  test('two households can keep the same pet id', () async {
+  test('[REQ-DOC-005] two households can keep the same pet id', () async {
     final a = await register('pet-a@muru.app');
     final b = await register('pet-b@muru.app');
     await seedPet(householdId: a['householdId'] as String, petId: 'pet-pp');
@@ -142,7 +142,7 @@ void main() {
     expect(downA.bytes, utf8.encode('%PDF-a'));
   });
 
-  test('session body includes the household plan tier', () async {
+  test('[REQ-PLAN-001] session body includes the household plan tier', () async {
     final a = await register('plan@muru.app');
     expect(a['planTier'], 'free');
     final session = await auth.sessionForToken(a['token'] as String);
@@ -152,7 +152,7 @@ void main() {
     expect(login.body['planTier'], 'family');
   });
 
-  test('schema reference documents composite file metadata key', () {
+  test('[REQ-DOC-005] schema reference documents composite file metadata key', () {
     final src = File('../../docs/core/SCHEMA_REFERENCE.md').readAsStringSync();
     expect(src, contains('PRIMARY KEY `(household_id, document_id)`'));
     expect(src, contains('household_file_puts'));

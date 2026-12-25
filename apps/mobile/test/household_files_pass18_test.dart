@@ -5,7 +5,7 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 void main() {
-  test('session pet push failure is not swallowed before a household file write',
+  test('[REQ-DOC-005] session pet push failure is not swallowed before a household file write',
       () {
     final src = File('lib/main.dart').readAsStringSync();
     final start = src.indexOf('Future<void> _pushSessionPets');
@@ -18,7 +18,7 @@ void main() {
     expect(body, isNot(contains("error.message == 'session lookup failed'")));
   });
 
-  test('pending upload queue has a hard release bound', () async {
+  test('[REQ-DOC-005] pending upload queue has a hard release bound', () async {
     final api = FakeHouseholdFileApi()..failNextUpload = true;
     final client = HouseholdFileMobileClient(
       api: api,

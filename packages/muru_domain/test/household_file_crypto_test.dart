@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-DOC-008 / REQ-DOC-003
 void main() {
   group('HouseholdFileKey [REQ-DOC-008]', () {
-    test('each household has an automatic key', () {
+    test('[REQ-DOC-008] each household has an automatic key', () {
       final a = HouseholdFileKey.generate(HouseholdId('h-a'));
       final b = HouseholdFileKey.generate(HouseholdId('h-b'));
       expect(a.householdId, HouseholdId('h-a'));
@@ -13,7 +13,7 @@ void main() {
       expect(a.secretBytes, hasLength(32));
     });
 
-    test('ciphertext of household A cannot be opened with household B key',
+    test('[REQ-DOC-008] ciphertext of household A cannot be opened with household B key',
         () async {
       final keyA = HouseholdFileKey.generate(HouseholdId('h-a'));
       final keyB = HouseholdFileKey.generate(HouseholdId('h-b'));
@@ -31,7 +31,7 @@ void main() {
       expect(opened, const [1, 2, 3, 4, 5]);
     });
 
-    test('server can decrypt for a signed-in member of that household',
+    test('[REQ-DOC-008] server can decrypt for a signed-in member of that household',
         () async {
       final key = HouseholdFileKey.generate(HouseholdId('h1'));
       final cipher = HouseholdFileCipher();
@@ -55,7 +55,7 @@ void main() {
       );
     });
 
-    test('ZIP bytes are readable PDFs/photos', () async {
+    test('[REQ-DOC-003] ZIP bytes are readable PDFs/photos', () async {
       final key = HouseholdFileKey.generate(HouseholdId('h1'));
       final cipher = HouseholdFileCipher();
       const pdf = [0x25, 0x50, 0x44, 0x46];
@@ -65,7 +65,7 @@ void main() {
       expect(zipPlain, isNot(equals(sealed)));
     });
 
-    test('missing key without backup leaves store objects unreadable', () async {
+    test('[REQ-DOC-008] missing key without backup leaves store objects unreadable', () async {
       final cipher = HouseholdFileCipher();
       final key = HouseholdFileKey.generate(HouseholdId('h1'));
       final sealed = await cipher.encrypt(key: key, plaintext: const [1, 2]);
@@ -75,7 +75,7 @@ void main() {
       );
     });
 
-    test('no unencrypted spare copy of household files', () async {
+    test('[REQ-DOC-008] no unencrypted spare copy of household files', () async {
       final store = MemoryObjectStore();
       final key = HouseholdFileKey.generate(HouseholdId('h1'));
       final cipher = HouseholdFileCipher();

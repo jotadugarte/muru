@@ -16,7 +16,7 @@ import 'package:muru_mobile/salud_completa_flow.dart';
 
 /// REQ-WEB-001 / REQ-DOC-005 — household web screens use the household store
 void main() {
-  test('web bootstrap store and upload caps come from the plan catalog', () async {
+  test('[REQ-PLAN-002] web bootstrap store and upload caps come from the plan catalog', () async {
     final boot = HouseholdWebBootstrap();
     addTearDown(boot.db.close);
     await boot.repo.cachePlanCatalog([
@@ -34,7 +34,7 @@ void main() {
   });
 
   testWidgets(
-    'web Primer add uploads and open downloads without a browser copy',
+    '[REQ-DOC-005] web Primer add uploads and open downloads without a browser copy',
     (tester) async {
       final api = FakeHouseholdFileApi();
       final boot = HouseholdWebBootstrap(fileApi: api);
@@ -62,7 +62,7 @@ void main() {
     },
   );
 
-  test('web add without internet does not keep a browser copy', () async {
+  test('[REQ-WEB-001] web add without internet does not keep a browser copy', () async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);
@@ -73,7 +73,7 @@ void main() {
     expect(boot.webFiles.error, isNotNull);
   });
 
-  testWidgets('web Salud health vault doc uploads to the household store', (
+  testWidgets('[REQ-DOC-002] web Salud health vault doc uploads to the household store', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();
@@ -91,7 +91,7 @@ void main() {
     expect(api.remote, isNotEmpty);
   });
 
-  testWidgets('web incident photo attach uploads to the household store', (
+  testWidgets('[REQ-INC-002] web incident photo attach uploads to the household store', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();
@@ -118,7 +118,7 @@ void main() {
   });
 
   testWidgets(
-    'web Primer delete asks confirm then removes the household file',
+    '[REQ-DOC-005] web Primer delete asks confirm then removes the household file',
     (tester) async {
       final api = FakeHouseholdFileApi();
       final boot = HouseholdWebBootstrap(fileApi: api);
@@ -142,7 +142,7 @@ void main() {
   );
 
   testWidgets(
-    'web Documents delete asks confirm then removes the household file',
+    '[REQ-DOC-005] web Documents delete asks confirm then removes the household file',
     (tester) async {
       final api = FakeHouseholdFileApi();
       final boot = HouseholdWebBootstrap(fileApi: api);
@@ -164,7 +164,7 @@ void main() {
     },
   );
 
-  test('web Primer delete keeps the file when the browser is offline', () async {
+  test('[REQ-WEB-001] web Primer delete keeps the file when the browser is offline', () async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);
@@ -177,7 +177,7 @@ void main() {
   });
 
   testWidgets(
-    'web Documents delete works after a phone upload and reload',
+    '[REQ-DOC-005] web Documents delete works after a phone upload and reload',
     (tester) async {
       final api = FakeHouseholdFileApi();
       await api.upload(
@@ -203,7 +203,7 @@ void main() {
     },
   );
 
-  testWidgets('web Documents ZIP packs household files with internet', (
+  testWidgets('[REQ-DOC-003] web Documents ZIP packs household files with internet', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();
@@ -217,7 +217,7 @@ void main() {
     expect(zip, isNotEmpty);
   });
 
-  test('web bootstrap constructor stays within 60 lines', () {
+  test('[REQ-WEB-001] web bootstrap constructor stays within 60 lines', () {
     final src = File('lib/app_bootstrap.dart').readAsStringSync();
     final start = src.indexOf('HouseholdWebBootstrap({');
     expect(start, greaterThan(0));
@@ -238,7 +238,7 @@ void main() {
   });
 
   testWidgets(
-    'web Documents delete removes the caregiver-selected file',
+    '[REQ-DOC-005] web Documents delete removes the caregiver-selected file',
     (tester) async {
       final api = FakeHouseholdFileApi();
       await api.upload(
@@ -271,7 +271,7 @@ void main() {
     },
   );
 
-  test('web Salud vault lists a health file uploaded on another device',
+  test('[REQ-DOC-005] web Salud vault lists a health file uploaded on another device',
       () async {
     final api = FakeHouseholdFileApi();
     await api.upload(

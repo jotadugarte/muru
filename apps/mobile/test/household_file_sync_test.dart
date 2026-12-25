@@ -19,7 +19,7 @@ void main() {
     );
   });
 
-  test('app keeps a local copy and stores a downloaded file', () async {
+  test('[REQ-DOC-005] app keeps a local copy and stores a downloaded file', () async {
     api.remote['d-remote'] = const [9, 9, 9];
     await client.openRemote(
       id: DocumentId('d-remote'),
@@ -31,7 +31,7 @@ void main() {
     expect(client.store.documentsFor(PetId('luna')), isNotEmpty);
   });
 
-  test('offline add stays pending and uploads later', () async {
+  test('[REQ-DOC-005] offline add stays pending and uploads later', () async {
     client.online = false;
     await client.add(
       id: DocumentId('d1'),
@@ -48,7 +48,7 @@ void main() {
     expect(client.pendingUploads, isEmpty);
   });
 
-  test('offline delete stays pending', () async {
+  test('[REQ-DOC-005] offline delete stays pending', () async {
     client.online = true;
     await client.add(
       id: DocumentId('d1'),
@@ -66,7 +66,7 @@ void main() {
     expect(api.deleted, contains('d1'));
   });
 
-  test('failed upload retries with a warning', () async {
+  test('[REQ-DOC-005] failed upload retries with a warning', () async {
     api.failNextUpload = true;
     await client.add(
       id: DocumentId('d1'),
@@ -79,7 +79,7 @@ void main() {
     expect(client.pendingUploads, isNotEmpty);
   });
 
-  test('first online uploads leftover local files without duplicating id',
+  test('[REQ-DOC-005] first online uploads leftover local files without duplicating id',
       () async {
     client.store.add(
       LocalDocument(
@@ -110,7 +110,7 @@ void main() {
     expect(api.remote['left'], const [5, 6]);
   });
 
-  test('oversize wrong type and HEIC-fail do not stay pending', () async {
+  test('[REQ-DOC-007] oversize wrong type and HEIC-fail do not stay pending', () async {
     await client.add(
       id: DocumentId('big'),
       petId: PetId('luna'),
@@ -149,7 +149,7 @@ void main() {
     expect(api.remote['heic'], isNotNull);
   });
 
-  test('failed online delete queues a pending delete', () async {
+  test('[REQ-DOC-005] failed online delete queues a pending delete', () async {
     await client.add(
       id: DocumentId('d-keep'),
       petId: PetId('luna'),
@@ -164,7 +164,7 @@ void main() {
     expect(client.warning, isNotNull);
   });
 
-  test('oversize notice uses the catalog cap', () async {
+  test('[REQ-DOC-007] oversize notice uses the catalog cap', () async {
     client = HouseholdFileMobileClient(
       api: api,
       store: LocalDocumentStore(limit: StorageBytes(2 * 1024 * 1024)),
@@ -184,7 +184,7 @@ void main() {
     expect(client.warning, contains('2'));
   });
 
-  test('refreshListed copies remote household files into the phone store',
+  test('[REQ-DOC-005] refreshListed copies remote household files into the phone store',
       () async {
     await api.upload(
       id: DocumentId('from-web'),
@@ -199,7 +199,7 @@ void main() {
     );
   });
 
-  test('permanent upload reject is not left pending', () async {
+  test('[REQ-DOC-005] permanent upload reject is not left pending', () async {
     api.rejectNextUpload = true;
     await client.add(
       id: DocumentId('rej-1'),
@@ -212,7 +212,7 @@ void main() {
     expect(client.warning, isNotNull);
   });
 
-  test('refreshListed keeps a remote health file in the health vault', () async {
+  test('[REQ-SAL-007] refreshListed keeps a remote health file in the health vault', () async {
     await api.upload(
       id: DocumentId('health-remote'),
       bytes: const [0x25, 0x50, 0x44, 0x46],
@@ -227,7 +227,7 @@ void main() {
     );
   });
 
-  test('delete treats a missing remote file as already gone', () async {
+  test('[REQ-DOC-005] delete treats a missing remote file as already gone', () async {
     await client.add(
       id: DocumentId('gone-remote'),
       petId: PetId('luna'),
@@ -242,7 +242,7 @@ void main() {
     expect(client.warning, isNull);
   });
 
-  test('openRemote keeps an already stored file after the cap is lowered',
+  test('[REQ-DOC-007] openRemote keeps an already stored file after the cap is lowered',
       () async {
     final big = List<int>.filled(12, 1);
     api.remote['big-stored'] = big;

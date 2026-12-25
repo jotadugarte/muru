@@ -19,7 +19,7 @@ class _SlowRejectDeleteApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('in-flight web delete is not treated as a confirmed missing file',
+  test('[REQ-WEB-001] in-flight web delete is not treated as a confirmed missing file',
       () async {
     final api = _SlowRejectDeleteApi();
     final client = HouseholdWebFileClient(

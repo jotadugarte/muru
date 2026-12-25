@@ -73,7 +73,7 @@ PrimerProductoController _primer({
 }
 
 void main() {
-  test('a rejected pending replacement keeps the previous profile photo',
+  test('[REQ-DOC-005] a rejected pending replacement keeps the previous profile photo',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -103,7 +103,7 @@ void main() {
     expect(api.remote.containsKey(firstId), isTrue);
   });
 
-  test('a pace-blocked replacement photo deletes the previous photo after retry',
+  test('[REQ-DOC-007] a pace-blocked replacement photo deletes the previous photo after retry',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -135,14 +135,14 @@ void main() {
     expect(api.remote, hasLength(1));
   });
 
-  test('Documents refresh completes a pending profile-photo replace', () {
+  test('[REQ-DOC-005] Documents refresh completes a pending profile-photo replace', () {
     final src = File('lib/household_screen_files.dart').readAsStringSync();
     final main = File('lib/main.dart').readAsStringSync();
     expect(src, contains('afterRefresh'));
     expect(main, contains('completePendingPhotoReplace'));
   });
 
-  test('Primer save retries pending household uploads', () {
+  test('[REQ-DOC-005] Primer save retries pending household uploads', () {
     final src = File('lib/primer_producto_flow.dart').readAsStringSync();
     final start = src.indexOf('Future<void> _run(');
     expect(start, greaterThanOrEqualTo(0));

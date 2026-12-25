@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-SAL-001 — minimal Salud records only (PP-9=A+B)
 void main() {
   group('MinimalSalud [REQ-SAL-001]', () {
-    test('lists active meds and upcoming vaccines per pet', () {
+    test('[REQ-SAL-001] lists active meds and upcoming vaccines per pet', () {
       final ledger = MinimalSaludLedger();
       ledger.addMedication(
         ActiveMedication(
@@ -35,7 +35,7 @@ void main() {
       expect(ledger.upcomingVaccines(PetId('b')).length, 1);
     });
 
-    test('refuses diagnose and treatment-change operations', () {
+    test('[REQ-SAL-001] refuses diagnose and treatment-change operations', () {
       final ledger = MinimalSaludLedger();
       expect(
         () => ledger.diagnose(petId: PetId('a'), diagnosis: 'flu'),

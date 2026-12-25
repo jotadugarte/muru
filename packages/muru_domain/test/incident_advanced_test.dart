@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-INC-002 — advanced optional fields (INC-1=AB)
 void main() {
   group('Incident advanced [REQ-INC-002]', () {
-    test('core save valid without severity/duration/photo', () {
+    test('[REQ-INC-002] core save valid without severity/duration/photo', () {
       final book = IncidentBook();
       book.add(
         Incident(
@@ -22,7 +22,7 @@ void main() {
       expect(row.photoDocumentId, isNull);
     });
 
-    test('optional severity, duration minutes+text, photo DocumentId', () {
+    test('[REQ-INC-002] optional severity, duration minutes+text, photo DocumentId', () {
       final book = IncidentBook();
       book.add(
         Incident(

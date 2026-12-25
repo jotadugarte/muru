@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 
 /// Pass-7 review: truncated object leftovers are not a finished store.
 void main() {
-  test('truncated object file is not a finished store', () async {
+  test('[REQ-DOC-005] truncated object file is not a finished store', () async {
     final dir = await Directory.systemTemp.createTemp('muru-objects-');
     addTearDown(() async {
       if (await dir.exists()) await dir.delete(recursive: true);

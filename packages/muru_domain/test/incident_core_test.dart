@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-INC-001 — Incident core + kind whitelist
 void main() {
   group('Incident core [REQ-INC-001]', () {
-    test('stores pet-scoped incident with kind wire, occurredAt, author', () {
+    test('[REQ-INC-001] stores pet-scoped incident with kind wire, occurredAt, author', () {
       final book = IncidentBook();
       book.add(
         Incident(
@@ -23,7 +23,7 @@ void main() {
       expect(IncidentKindCode.fromWire('diarrhea'), IncidentKindCode.diarrhea);
     });
 
-    test('kind other requires note', () {
+    test('[REQ-INC-001] kind other requires note', () {
       expect(
         () => Incident(
           id: IncidentId('i2'),
@@ -48,7 +48,7 @@ void main() {
       expect(book.get(IncidentId('i3'))!.note!.value, 'odd limp');
     });
 
-    test('refuses diagnose; does not mutate Salud meds/plans as side effect', () {
+    test('[REQ-INC-001] refuses diagnose; does not mutate Salud meds/plans as side effect', () {
       final salud = MinimalSaludLedger();
       final plans = TreatmentPlanBook();
       final book = IncidentBook(salud: salud, plans: plans);

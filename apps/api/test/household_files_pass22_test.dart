@@ -67,7 +67,7 @@ void main() {
     return reg.body;
   }
 
-  test('pull still returns this household after 1000 other-household rows',
+  test('[REQ-DOC-005] pull still returns this household after 1000 other-household rows',
       () async {
     const other = 1000;
     for (var i = 0; i < other; i++) {
@@ -111,7 +111,7 @@ void main() {
     expect(mine, isNotEmpty);
   });
 
-  test('a deleted in-flight upload does not keep its pace hit', () async {
+  test('[REQ-DOC-007] a deleted in-flight upload does not keep its pace hit', () async {
     final gate = _GatePutStore(objects);
     final files = HouseholdFileHandlers(
       auth: auth,

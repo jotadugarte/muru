@@ -99,7 +99,7 @@ void main() {
     );
   }
 
-  test('two households can store the same DocumentId', () async {
+  test('[REQ-DOC-005] two households can store the same DocumentId', () async {
     final a = await register('hh-a@muru.app');
     final b = await register('hh-b@muru.app');
     await seedPet(a, petId: 'luna-a');
@@ -131,7 +131,7 @@ void main() {
     expect(downB.bytes, utf8.encode('%PDF-b'));
   });
 
-  test('list hides a reserved DocumentId until the object exists', () async {
+  test('[REQ-DOC-005] list hides a reserved DocumentId until the object exists', () async {
     final a = await register('list-ghost@muru.app');
     await seedPet(a);
     await store.householdFiles.tryInsertMeta(
@@ -153,7 +153,7 @@ void main() {
     );
   });
 
-  test('a later put cannot replace bytes stored by another instance', () async {
+  test('[REQ-DOC-005] a later put cannot replace bytes stored by another instance', () async {
     final delayed = _DelayBeforeWriteStore(objects);
     final first = HouseholdFileHandlers(
       auth: auth,
@@ -220,7 +220,7 @@ void main() {
     expect(again.bytes, kept);
   });
 
-  test('object store directory is required and not system temp', () {
+  test('[REQ-DOC-005] object store directory is required and not system temp', () {
     final src = File('routes/household/files/index.dart').readAsStringSync();
     expect(src, isNot(contains('Directory.systemTemp')));
     expect(src, contains('objectStoreDirFromEnv'));
@@ -236,7 +236,7 @@ void main() {
     );
   });
 
-  test('listForHousehold loop has a hard upper bound', () {
+  test('[REQ-DOC-005] listForHousehold loop has a hard upper bound', () {
     final src = File('lib/src/household_file_meta_store.dart').readAsStringSync();
     final start = src.indexOf('listForHousehold(');
     expect(start, greaterThan(0));

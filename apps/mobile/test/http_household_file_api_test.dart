@@ -21,7 +21,7 @@ class _StatusClient extends http.BaseClient {
 
 /// REQ-DOC-005 — permanent upload rejects and delete 404
 void main() {
-  test('HTTP upload 403 is a permanent reject, not a retryable failure',
+  test('[REQ-DOC-005] HTTP upload 403 is a permanent reject, not a retryable failure',
       () async {
     final api = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',
@@ -47,7 +47,7 @@ void main() {
     expect(files.warning, isNotNull);
   });
 
-  test('HTTP delete 404 drops the local copy', () async {
+  test('[REQ-DOC-005] HTTP delete 404 drops the local copy', () async {
     final api = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',
       client: _StatusClient(200),

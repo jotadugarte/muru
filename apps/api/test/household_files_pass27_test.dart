@@ -5,7 +5,7 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('file object store delete frees a put slot', () async {
+  test('[REQ-DOC-005] file object store delete frees a put slot', () async {
     final root = await Directory.systemTemp.createTemp('muru-pass27-');
     addTearDown(() async {
       if (await root.exists()) await root.delete(recursive: true);

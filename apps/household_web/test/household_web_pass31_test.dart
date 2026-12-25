@@ -19,7 +19,7 @@ class _HoldListApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('web stale list refresh after delete does not restore the listed id',
+  test('[REQ-WEB-001] web stale list refresh after delete does not restore the listed id',
       () async {
     final api = _HoldListApi();
     final client = HouseholdWebFileClient(

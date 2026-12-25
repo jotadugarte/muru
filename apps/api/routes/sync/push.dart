@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/household_auth.dart';
+import 'package:muru_api/src/json_body.dart';
 import 'package:muru_api/src/sync_http.dart';
 import 'package:muru_api/src/sync_store.dart';
 
@@ -19,7 +20,10 @@ Future<Response> onRequest(RequestContext context) async {
     return Response.json(statusCode: 401, body: {'error': 'unauthorized'});
   }
 
-  final body = await context.request.json() as Map<String, dynamic>;
+  final body = await readJsonObject(context.request);
+  if (body == null) {
+    return jsonBadRequest(invalidJsonError);
+  }
   final rawRows = body['rows'];
   if (rawRows is! List) {
     return Response.json(statusCode: 400, body: {'error': 'rows_required'});
@@ -29,7 +33,16 @@ Future<Response> onRequest(RequestContext context) async {
   }
   final rows = <SyncRow>[];
   for (var i = 0; i < rawRows.length; i++) {
-    final row = SyncRow.fromJson(Map<String, Object?>.from(rawRows[i] as Map));
+    final raw = rawRows[i];
+    if (raw is! Map) {
+      return jsonBadRequest(invalidBodyError);
+    }
+    late final SyncRow row;
+    try {
+      row = SyncRow.fromJson(Map<String, Object?>.from(raw));
+    } on Object {
+      return jsonBadRequest(invalidBodyError);
+    }
     if (!auth.rowAllowedForSession(
       session,
       payload: row.payload,

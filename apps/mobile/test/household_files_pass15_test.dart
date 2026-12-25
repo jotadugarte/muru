@@ -26,7 +26,7 @@ class _StoreThenFailApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('failed session lookup on add returns a notice instead of throwing',
+  test('[REQ-DOC-005] failed session lookup on add returns a notice instead of throwing',
       () async {
     final files = MobileHouseholdScreenFiles(
       HouseholdFileMobileClient(
@@ -52,7 +52,7 @@ void main() {
     expect(notice, isNot(contains('pending')));
   });
 
-  test('pending upload retry does not restore a file another device deleted',
+  test('[REQ-DOC-005] pending upload retry does not restore a file another device deleted',
       () async {
     final api = _StoreThenFailApi();
     final client = HouseholdFileMobileClient(

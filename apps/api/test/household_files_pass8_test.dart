@@ -8,7 +8,7 @@ import 'package:test/test.dart';
 
 /// Pass-8 review: published leftovers, session persist, decrypt, auth-before-body.
 void main() {
-  test('published object stays readable if putting sidecar remains', () async {
+  test('[REQ-DOC-005] published object stays readable if putting sidecar remains', () async {
     final dir = await Directory.systemTemp.createTemp('muru-objects-');
     addTearDown(() async {
       if (await dir.exists()) await dir.delete(recursive: true);
@@ -25,7 +25,7 @@ void main() {
     expect(await objects.get(key), bytes);
   });
 
-  test('household session survives auth restart', () async {
+  test('[REQ-AUTH-002] household session survives auth restart', () async {
     final dir = Directory.systemTemp.createTempSync('muru-auth-');
     addTearDown(() => dir.deleteSync(recursive: true));
     final path = '${dir.path}/auth.json';
@@ -43,7 +43,7 @@ void main() {
     expect(restored!.householdId, session.householdId);
   });
 
-  test('download of undecryptable bytes is not a server error', () async {
+  test('[REQ-DOC-005] download of undecryptable bytes is not a server error', () async {
     final auth = HouseholdAuthMemory();
     final http = HouseholdHttpHandlers(auth);
     final store = await SyncStore.connect(
@@ -106,7 +106,7 @@ void main() {
     expect(down.status, anyOf(404, 422));
   });
 
-  test('upload route checks the session before reading the body', () {
+  test('[REQ-DOC-005] upload route checks the session before reading the body', () {
     final src = File('routes/household/files/index.dart').readAsStringSync();
     final sessionAt = src.indexOf('sessionForToken');
     final bodyAt = src.indexOf('request.body()');

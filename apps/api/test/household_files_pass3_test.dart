@@ -96,7 +96,7 @@ void main() {
     );
   }
 
-  test('list includes the uploaded document kind', () async {
+  test('[REQ-DOC-005] list includes the uploaded document kind', () async {
     final a = await register('kind@muru.app');
     await seedPet(a);
     final up = await files.upload(
@@ -117,7 +117,7 @@ void main() {
     expect(row['kind'], 'health');
   });
 
-  test('concurrent same DocumentId keeps the first bytes', () async {
+  test('[REQ-DOC-005] concurrent same DocumentId keeps the first bytes', () async {
     final a = await register('race@muru.app');
     await seedPet(a);
     final gated = _GatePutStore(objects);
@@ -161,7 +161,7 @@ void main() {
     expect(down.bytes, firstBytes);
   });
 
-  test('concurrent uploads at paceMaxFiles-1 allow only one extra file',
+  test('[REQ-DOC-007] concurrent uploads at paceMaxFiles-1 allow only one extra file',
       () async {
     final a = await register('pace-race@muru.app');
     await seedPet(a);
@@ -199,7 +199,7 @@ void main() {
     expect(blocked, 1);
   });
 
-  test('malformed upload JSON and base64 return 400', () {
+  test('[REQ-DOC-005] malformed upload JSON and base64 return 400', () {
     final badJson = parseHouseholdFileUploadBody('{');
     expect(badJson.status, 400);
     final badB64 = parseHouseholdFileUploadBody(
@@ -208,12 +208,12 @@ void main() {
     expect(badB64.status, 400);
   });
 
-  test('upload route catches malformed body instead of throwing', () {
+  test('[REQ-DOC-005] upload route catches malformed body instead of throwing', () {
     final src = File('routes/household/files/index.dart').readAsStringSync();
     expect(src, contains('parseHouseholdFileUploadBody'));
   });
 
-  test('reserved DocumentId without bytes is stored on retry, not duplicate',
+  test('[REQ-DOC-005] reserved DocumentId without bytes is stored on retry, not duplicate',
       () async {
     final a = await register('reserve@muru.app');
     await seedPet(a);

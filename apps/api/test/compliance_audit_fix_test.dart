@@ -11,7 +11,7 @@ String _fn(String src, String signature, String next) {
 }
 
 void main() {
-  test('plan catalog and sync push loops have hard release bounds', () {
+  test('[REQ-PLAN-002] plan catalog and sync push loops have hard release bounds', () {
     final catalog = File('lib/src/plan_catalog_store.dart').readAsStringSync();
     expect(
       _fn(catalog, 'Future<void> ensureDefaultTiers', 'Future<PlanCatalog> readCatalog'),
@@ -29,7 +29,7 @@ void main() {
     expect(push, contains('if (n >= max) break;'));
   });
 
-  test('auth persist planTiers loop has a hard release bound', () {
+  test('[REQ-PLAN-002] auth persist planTiers loop has a hard release bound', () {
     final persist = _fn(
       File('lib/src/household_auth.dart').readAsStringSync(),
       'Future<void> _persist()',
@@ -39,7 +39,7 @@ void main() {
     expect(persist.contains('for (final e in _householdPlanTiers.entries)'), isFalse);
   });
 
-  test('file store and handlers have pre/post asserts', () {
+  test('[REQ-DOC-005] file store and handlers have pre/post asserts', () {
     final files = File('lib/src/household_files.dart').readAsStringSync();
     expect(
       _fn(files, 'Future<void> put(ObjectKey key, List<int> ciphertext)',
@@ -72,7 +72,7 @@ void main() {
     );
   });
 
-  test('meta store mutations have asserts and domain types', () {
+  test('[REQ-DOC-005] meta store mutations have asserts and domain types', () {
     final src = File('lib/src/household_file_meta_store.dart').readAsStringSync();
     expect(src, contains('final StorageBytes sizeBytes;'));
     expect(src, contains('final PetId? petId;'));

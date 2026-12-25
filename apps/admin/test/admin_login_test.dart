@@ -5,7 +5,7 @@ import 'package:muru_admin/catalog_console.dart';
 
 /// REQ-ADMIN-001 — login failure path
 void main() {
-  testWidgets('rejects wrong password', (tester) async {
+  testWidgets('[REQ-ADMIN-001] rejects wrong password', (tester) async {
     final controller = CatalogConsoleController(api: FakeAdminApiClient());
     await tester.pumpWidget(AdminApp(controller: controller));
 

@@ -32,7 +32,7 @@ class _StoreThenThrowApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('converted HEIC whose upload response is lost lists the stored JPEG',
+  test('[REQ-DOC-006] converted HEIC whose upload response is lost lists the stored JPEG',
       () async {
     final api = _StoreThenThrowApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));

@@ -66,7 +66,7 @@ class _DeletedRejectApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('phone delete cancels a pending upload of the same id', () async {
+  test('[REQ-DOC-005] phone delete cancels a pending upload of the same id', () async {
     final api = FakeHouseholdFileApi()..failNextUpload = true;
     final client = HouseholdFileMobileClient(
       api: api,
@@ -90,7 +90,7 @@ void main() {
     expect(api.remote.containsKey('pend-del'), isFalse);
   });
 
-  test('pending retry after a failed exists check does not restore a delete',
+  test('[REQ-DOC-005] pending retry after a failed exists check does not restore a delete',
       () async {
     final api = _StoreThenFailApi()..failExists = true;
     final client = HouseholdFileMobileClient(
@@ -116,7 +116,7 @@ void main() {
     expect(api.remote.containsKey('late-miss'), isFalse);
   });
 
-  test('409 deleted drops the local copy and leftovers do not restore it',
+  test('[REQ-DOC-005] 409 deleted drops the local copy and leftovers do not restore it',
       () async {
     final api = _DeletedRejectApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
@@ -140,7 +140,7 @@ void main() {
     expect(api.remote.containsKey('gone-409'), isFalse);
   });
 
-  test('second Primer and health-vault adds store distinct files', () async {
+  test('[REQ-DOC-005] second Primer and health-vault adds store distinct files', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -189,7 +189,7 @@ void main() {
     expect(healthDocs.length, 2);
   });
 
-  test('list failure is not treated as a missing household file', () async {
+  test('[REQ-DOC-005] list failure is not treated as a missing household file', () async {
     final api = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',
       authToken: 't',

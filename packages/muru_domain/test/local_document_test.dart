@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 /// REQ-DOC-001 — local docs + photo bytes (PP-5=A, FC-2=B)
 void main() {
   group('LocalDocument [REQ-DOC-001]', () {
-    test('accepts pdf/jpeg/png device paths for pet docs and photo', () {
+    test('[REQ-DOC-001] accepts pdf/jpeg/png device paths for pet docs and photo', () {
       final store = LocalDocumentStore(limit: StorageBytes(1000));
       store.add(
         LocalDocument(
@@ -29,7 +29,7 @@ void main() {
       expect(store.totalBytes.value, 150);
     });
 
-    test('plan max file size blocks a new oversize add without forced delete', () {
+    test('[REQ-DOC-007] plan max file size blocks a new oversize add without forced delete', () {
       final store = LocalDocumentStore(limit: StorageBytes(100));
       store.add(
         LocalDocument(
@@ -57,7 +57,7 @@ void main() {
       expect(store.documentsFor(PetId('a')).length, 1);
     });
 
-    test('binary payload is never marked for sync', () {
+    test('[REQ-DOC-001] binary payload is never marked for sync', () {
       final store = LocalDocumentStore(limit: StorageBytes(1000));
       store.add(
         LocalDocument(
@@ -73,7 +73,7 @@ void main() {
       expect(store.metadataForSync().single.id, DocumentId('d1'));
     });
 
-    test('already stored larger files can be remembered after the cap shrinks',
+    test('[REQ-DOC-007] already stored larger files can be remembered after the cap shrinks',
         () {
       final store = LocalDocumentStore(limit: StorageBytes(100));
       store.applyPlanMaxFileSize(StorageBytes(10));
@@ -90,7 +90,7 @@ void main() {
       expect(store.documentsFor(PetId('a')).single.id.value, 'kept-big');
     });
 
-    test('allLocalDocuments loop has a hard upper bound', () {
+    test('[REQ-DOC-001] allLocalDocuments loop has a hard upper bound', () {
       final src = File('lib/src/local_document.dart').readAsStringSync();
       final start = src.indexOf('List<LocalDocument> allLocalDocuments()');
       expect(start, greaterThanOrEqualTo(0));

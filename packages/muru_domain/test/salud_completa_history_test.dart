@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-SAL-002 — med/vaccine history states; PP-11; guardrails
 void main() {
   group('MinimalSalud history states [REQ-SAL-002]', () {
-    test('active meds and upcoming vaccines are filters over states', () {
+    test('[REQ-SAL-002] active meds and upcoming vaccines are filters over states', () {
       final ledger = MinimalSaludLedger();
       ledger.addMedication(
         ActiveMedication(
@@ -73,7 +73,7 @@ void main() {
       expect(ledger.vaccineHistory(PetId('a')).length, 3);
     });
 
-    test('complete/cancel CalendarEvent still never hard-deletes Salud', () {
+    test('[REQ-SAL-002] complete/cancel CalendarEvent still never hard-deletes Salud', () {
       final ledger = MinimalSaludLedger();
       ledger.addMedication(
         ActiveMedication(
@@ -112,7 +112,7 @@ void main() {
       expect(ledger.vaccineHistory(PetId('a')).length, 1);
     });
 
-    test('diagnose and changeTreatment still throw', () {
+    test('[REQ-SAL-001] diagnose and changeTreatment still throw', () {
       final ledger = MinimalSaludLedger();
       expect(
         () => ledger.diagnose(petId: PetId('a'), diagnosis: 'flu'),

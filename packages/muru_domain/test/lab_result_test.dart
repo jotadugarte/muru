@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-SAL-005 — structured labs; no interpretation
 void main() {
   group('LabResult [REQ-SAL-005]', () {
-    test('stores header and text analytes with optional health attachment', () {
+    test('[REQ-SAL-005] stores header and text analytes with optional health attachment', () {
       final book = LabResultBook();
       book.add(
         LabResult(
@@ -32,7 +32,7 @@ void main() {
       expect(lab.attachmentId?.value, 'doc-health-1');
     });
 
-    test('refuses high/low interpretation', () {
+    test('[REQ-SAL-005] refuses high/low interpretation', () {
       final book = LabResultBook();
       book.add(
         LabResult(

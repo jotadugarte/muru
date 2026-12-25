@@ -16,7 +16,7 @@ import 'package:muru_mobile/salud_completa_flow.dart';
 
 /// REQ-DOC-001 / REQ-DOC-005 — caregiver screens use the household store
 void main() {
-  testWidgets('Primer Add PDF uploads to the household file store', (
+  testWidgets('[REQ-DOC-005] Primer Add PDF uploads to the household file store', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -90,7 +90,7 @@ void main() {
     expect(find.textContaining('Health vault: 1'), findsOneWidget);
   });
 
-  testWidgets('Incident photo attach uploads to the household file store', (
+  testWidgets('[REQ-INC-002] Incident photo attach uploads to the household file store', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -132,7 +132,7 @@ void main() {
     expect(controller.photoDocumentId, isNotNull);
   });
 
-  testWidgets('Documents ZIP packs household files from the store', (
+  testWidgets('[REQ-DOC-003] Documents ZIP packs household files from the store', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -200,7 +200,7 @@ void main() {
     expect(api.remote, isEmpty);
   }
 
-  testWidgets('Primer delete asks confirm then removes the household file', (
+  testWidgets('[REQ-DOC-005] Primer delete asks confirm then removes the household file', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -234,7 +234,7 @@ void main() {
     expect(store.documentsFor(PetId('pet-pp')), isEmpty);
   });
 
-  testWidgets('Salud delete asks confirm then removes the household file', (
+  testWidgets('[REQ-DOC-005] Salud delete asks confirm then removes the household file', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -270,7 +270,7 @@ void main() {
     expect(find.textContaining('Health vault: 0'), findsOneWidget);
   });
 
-  testWidgets('Incident delete asks confirm then removes the household file', (
+  testWidgets('[REQ-DOC-005] Incident delete asks confirm then removes the household file', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -313,7 +313,7 @@ void main() {
     expect(controller.photoDocumentId, isNull);
   });
 
-  testWidgets('Documents delete asks confirm then removes the household file', (
+  testWidgets('[REQ-DOC-005] Documents delete asks confirm then removes the household file', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -360,7 +360,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('offline Primer delete stays pending and leaves the server file', () async {
+  test('[REQ-DOC-005] offline Primer delete stays pending and leaves the server file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -392,7 +392,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('offline Salud delete stays pending and leaves the server file', () async {
+  test('[REQ-DOC-005] offline Salud delete stays pending and leaves the server file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -422,7 +422,7 @@ void main() {
     expect(controller.healthVault(), isEmpty);
   });
 
-  test('offline incident photo delete stays pending and leaves the server file',
+  test('[REQ-DOC-005] offline incident photo delete stays pending and leaves the server file',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -452,7 +452,7 @@ void main() {
     expect(controller.photoDocumentId, isNull);
   });
 
-  test('offline Documents delete stays pending and leaves the server file',
+  test('[REQ-DOC-005] offline Documents delete stays pending and leaves the server file',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -494,7 +494,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('mobile main passes an API token and retries leftover uploads', () {
+  test('[REQ-DOC-005] mobile main passes an API token and retries leftover uploads', () {
     final src = File('lib/main.dart').readAsStringSync();
     expect(src, contains('MURU_API_TOKEN'));
     expect(src, contains('authToken'));
@@ -504,12 +504,12 @@ void main() {
     expect(src, contains('refreshListed'));
   });
 
-  test('HTTP list mapping skips a blank pet id without throwing', () {
+  test('[REQ-DOC-001] HTTP list mapping skips a blank pet id without throwing', () {
     final src = File('lib/http_household_file_api.dart').readAsStringSync();
     expect(src, isNot(contains("?? 'unknown'")));
   });
 
-  test('opening a missing household file does not throw', () async {
+  test('[REQ-DOC-005] opening a missing household file does not throw', () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final files = HouseholdFileMobileClient(
@@ -529,7 +529,7 @@ void main() {
     expect(opened, isNull);
   });
 
-  test('remaining household file loops have a hard upper bound', () {
+  test('[REQ-DOC-005] remaining household file loops have a hard upper bound', () {
     final sync = File('lib/household_file_sync.dart').readAsStringSync();
     final zip = File('lib/household_zip_export.dart').readAsStringSync();
     final backup = File('lib/document_backup_export_flow.dart').readAsStringSync();
@@ -560,7 +560,7 @@ void main() {
     );
   });
 
-  test('mobile main stays within the 60-line function limit', () {
+  test('[REQ-DOC-001] mobile main stays within the 60-line function limit', () {
     final src = File('lib/main.dart').readAsStringSync();
     final start = src.indexOf('Future<void> main() async {');
     expect(start, greaterThanOrEqualTo(0));
@@ -580,7 +580,7 @@ void main() {
     expect(src.substring(start, end + 1).split('\n').length, lessThanOrEqualTo(60));
   });
 
-  test('mobile production HEIC converter yields JPEG', () async {
+  test('[REQ-DOC-006] mobile production HEIC converter yields JPEG', () async {
     final heic = await File('test/fixtures/tiny.heic').readAsBytes();
     final jpeg = await ProductionHeicConverter().toJpeg(heic);
     expect(jpeg[0], 0xFF);

@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-HOG-001, REQ-USR-001, REQ-PAR-001, REQ-INV-001, REQ-PLAN-001
 void main() {
   group('value objects', () {
-    test('constructs branded ids and email', () {
+    test('[REQ-HOG-001] constructs branded ids and email', () {
       expect(HouseholdId('h1').value, 'h1');
       expect(UserId('u1').value, 'u1');
       expect(EmailAddress('a@b.co').value, 'a@b.co');
@@ -15,7 +15,7 @@ void main() {
       expect(MemberRole.owner, isNot(MemberRole.member));
     });
 
-    test('rejects blank email', () {
+    test('[REQ-HOG-001] rejects blank email', () {
       expect(() => EmailAddress(''), throwsA(isA<ArgumentError>()));
     });
   });

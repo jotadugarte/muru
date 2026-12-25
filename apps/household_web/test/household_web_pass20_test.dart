@@ -35,7 +35,7 @@ class _StoreThenTimeoutApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('web Add after a timed-out stored upload retries the same DocumentId',
+  test('[REQ-DOC-005] web Add after a timed-out stored upload retries the same DocumentId',
       () async {
     final api = _StoreThenTimeoutApi()..failExists = true;
     final client = HouseholdWebFileClient(

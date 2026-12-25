@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 
 /// REQ-PLAN-002 / REQ-PLAN-003 — cache features + maxPets
 void main() {
-  test('persists features map and maxPets in plan_catalog_cache', () async {
+  test('[REQ-PLAN-002] persists features map and maxPets in plan_catalog_cache', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     await repo.cachePlanCatalog([
