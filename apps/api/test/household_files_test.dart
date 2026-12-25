@@ -201,6 +201,7 @@ void main() {
       authorization: 'Bearer ${owner['token']}',
       inviteeContact: 'pedro@muru.app',
     );
+    expect(issued.status, 200);
     final magic = auth.inviteLinksSent.last.split('token=').last;
     final pedro = await http.acceptInvite(
       code: magic,

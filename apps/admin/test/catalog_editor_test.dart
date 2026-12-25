@@ -7,7 +7,7 @@ import 'package:muru_admin/catalog_console.dart';
 
 /// REQ-ADMIN-001 / REQ-PLAN-002 — successful catalog save
 void main() {
-  testWidgets('[REQ-AUTH-002] login then save free tier flags and lower maxPets', (tester) async {
+  testWidgets('[REQ-PLAN-002] login then save free tier flags and lower maxPets', (tester) async {
     final api = FakeAdminApiClient();
     final controller = CatalogConsoleController(api: api);
     await tester.pumpWidget(AdminApp(controller: controller));
