@@ -29,7 +29,7 @@ void main() {
     await db.close();
   });
 
-  test('[REQ-SYNC-001] omitted synced document path is stored empty, not a cache sentinel',
+  test('[REQ-DOC-001] omitted synced document path is stored empty, not a cache sentinel',
       () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);

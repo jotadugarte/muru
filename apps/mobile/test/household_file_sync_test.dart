@@ -48,7 +48,7 @@ void main() {
     expect(client.pendingUploads, isEmpty);
   });
 
-  test('[REQ-DOC-001] offline delete stays pending', () async {
+  test('[REQ-DOC-005] offline delete stays pending', () async {
     client.online = true;
     await client.add(
       id: DocumentId('d1'),
@@ -149,7 +149,7 @@ void main() {
     expect(api.remote['heic'], isNotNull);
   });
 
-  test('[REQ-DOC-001] failed online delete queues a pending delete', () async {
+  test('[REQ-DOC-005] failed online delete queues a pending delete', () async {
     await client.add(
       id: DocumentId('d-keep'),
       petId: PetId('luna'),
@@ -227,7 +227,7 @@ void main() {
     );
   });
 
-  test('[REQ-DOC-001] delete treats a missing remote file as already gone', () async {
+  test('[REQ-DOC-005] delete treats a missing remote file as already gone', () async {
     await client.add(
       id: DocumentId('gone-remote'),
       petId: PetId('luna'),

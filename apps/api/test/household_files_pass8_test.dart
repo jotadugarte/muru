@@ -25,7 +25,7 @@ void main() {
     expect(await objects.get(key), bytes);
   });
 
-  test('[REQ-DOC-005] household session survives auth restart', () async {
+  test('[REQ-AUTH-002] household session survives auth restart', () async {
     final dir = Directory.systemTemp.createTempSync('muru-auth-');
     addTearDown(() => dir.deleteSync(recursive: true));
     final path = '${dir.path}/auth.json';

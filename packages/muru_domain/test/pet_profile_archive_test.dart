@@ -67,7 +67,7 @@ void main() {
       expect(roster.activeCount, 2);
     });
 
-    test('[REQ-PET-002] downgrade chooser enforces active <= quota; any Participante', () {
+    test('[REQ-PET-003] downgrade chooser enforces active <= quota; any Participante', () {
       final roster = PetRoster(
         householdId: HouseholdId('h1'),
         maxActivePets: 4,
@@ -86,7 +86,7 @@ void main() {
       expect(roster.contains(PetId('3')), isTrue);
     });
 
-    test('[REQ-PET-002] chooser rejects keeping more than new quota', () {
+    test('[REQ-PET-003] chooser rejects keeping more than new quota', () {
       final roster = PetRoster(
         householdId: HouseholdId('h1'),
         maxActivePets: 3,

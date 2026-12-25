@@ -360,7 +360,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('[REQ-DOC-001] offline Primer delete stays pending and leaves the server file', () async {
+  test('[REQ-DOC-005] offline Primer delete stays pending and leaves the server file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -392,7 +392,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('[REQ-DOC-001] offline Salud delete stays pending and leaves the server file', () async {
+  test('[REQ-DOC-005] offline Salud delete stays pending and leaves the server file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();

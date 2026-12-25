@@ -137,7 +137,7 @@ void main() {
     expect(loaded.shares.map((s) => s.amount).toList(), [60.0, 40.0]);
   });
 
-  test('[REQ-SYNC-005] Service contact + appointment round-trip', () async {
+  test('[REQ-SVC-001] Service contact + appointment round-trip', () async {
     await repo.saveServiceContact(
       ExternalServiceContact(
         id: ServiceContactId('c1'),
