@@ -135,8 +135,10 @@ void main() {
     );
     final original = registered.body['token']! as String;
     final raw = jsonDecode(await File(path).readAsString()) as Map;
-    final sessions = (raw['sessions'] as List).cast<Map>();
-    sessions.first['token'] = ' $original';
+    final sessions = raw['sessions'] as List<dynamic>;
+    final first = Map<String, Object?>.from(sessions.first as Map);
+    first['token'] = ' $original';
+    sessions[0] = first;
     await File(path).writeAsString(jsonEncode(raw));
 
     final reloaded = HouseholdAuthMemory(persistPath: path);

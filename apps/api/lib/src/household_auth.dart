@@ -111,8 +111,8 @@ class HouseholdAuthMemory {
     final limit = _bound(sessions.length, maxAuthRows);
     for (var i = 0; i < limit; i++) {
       final map = Map<String, Object?>.from(sessions[i] as Map);
-      final token = '${map['token'] ?? ''}'.trim();
-      if (token.isEmpty) continue;
+      final token = '${map['token'] ?? ''}';
+      if (token.trim().isEmpty) continue;
       _sessions[token] = HouseholdSession(
         token: token,
         userId: UserId('${map['userId'] ?? ''}'),
@@ -809,8 +809,8 @@ class HouseholdHttpHandlers {
     if (authorization == null || !authorization.startsWith('Bearer ')) {
       return null;
     }
-    final token = authorization.substring('Bearer '.length).trim();
-    if (!token.startsWith('hh-')) return null;
+    final token = authorization.substring('Bearer '.length);
+    if (token.trim().isEmpty || !token.startsWith('hh-')) return null;
     return auth.sessionForToken(token);
   }
 

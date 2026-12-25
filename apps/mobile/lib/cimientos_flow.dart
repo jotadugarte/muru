@@ -59,8 +59,8 @@ class CimientosFlowController {
   })? _effectiveRemoteIssue() {
     if (remoteIssueInvite != null) return remoteIssueInvite;
     final base = apiBase.trim();
-    final token = authToken?.trim();
-    if (base.isEmpty || token == null || token.isEmpty) return null;
+    final token = authToken;
+    if (base.isEmpty || token == null || token.trim().isEmpty) return null;
     final client = RemoteInviteClient(baseUrl: base);
     return ({required String inviteeContact}) async {
       final issued = await client.issueInvite(
