@@ -102,7 +102,7 @@ void main() {
     expect(find.textContaining('Export this pet: max'), findsOneWidget);
   });
 
-  testWidgets('[REQ-DOC-005] Settings shortcut opens Documents BE-12=C BE-FC-1=A',
+  testWidgets('[REQ-DOC-004] Settings shortcut opens Documents BE-12=C BE-FC-1=A',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(

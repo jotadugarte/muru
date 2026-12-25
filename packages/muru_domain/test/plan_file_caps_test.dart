@@ -41,7 +41,7 @@ void main() {
       expect(family.uploadPaceFiles, 20);
     });
 
-    test('[REQ-DOC-005] old maxLocalDocumentBytes no longer limits household files', () {
+    test('[REQ-PLAN-002] old maxLocalDocumentBytes no longer limits household files', () {
       final store = LocalDocumentStore(
         limit: StorageBytes(10 * 1024 * 1024),
       );

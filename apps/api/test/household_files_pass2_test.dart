@@ -234,7 +234,7 @@ void main() {
     expect(second.status, 429);
   });
 
-  test('[REQ-PLAN-002] household plan tier survives auth restart', () async {
+  test('[REQ-PLAN-001] household plan tier survives auth restart', () async {
     final dir = Directory.systemTemp.createTempSync('muru-auth-');
     addTearDown(() => dir.deleteSync(recursive: true));
     final path = '${dir.path}/auth.json';

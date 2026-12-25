@@ -35,7 +35,7 @@ void main() {
       expect(ledger.upcomingVaccines(PetId('b')).length, 1);
     });
 
-    test('[REQ-SAL-006] refuses diagnose and treatment-change operations', () {
+    test('[REQ-SAL-001] refuses diagnose and treatment-change operations', () {
       final ledger = MinimalSaludLedger();
       expect(
         () => ledger.diagnose(petId: PetId('a'), diagnosis: 'flu'),

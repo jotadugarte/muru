@@ -142,7 +142,7 @@ void main() {
     expect(downA.bytes, utf8.encode('%PDF-a'));
   });
 
-  test('[REQ-PLAN-002] session body includes the household plan tier', () async {
+  test('[REQ-PLAN-001] session body includes the household plan tier', () async {
     final a = await register('plan@muru.app');
     expect(a['planTier'], 'free');
     final session = await auth.sessionForToken(a['token'] as String);

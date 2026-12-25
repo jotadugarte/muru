@@ -96,7 +96,7 @@ void main() {
       expect(feed.dayToDay(), isEmpty);
     });
 
-    test('[REQ-PET-003] archived-pet past events remain visible in feed', () {
+    test('[REQ-HIST-001] archived-pet past events remain visible in feed', () {
       final feed = HouseholdHistoryFeed(
         careTaskCompletions: [
           CareTaskCompletion(

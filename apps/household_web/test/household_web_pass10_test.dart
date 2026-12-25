@@ -83,7 +83,7 @@ void main() {
     expect(zip.error, contains('could not be downloaded'));
   });
 
-  testWidgets('[REQ-PET-003] web Documents delete stays view-only on an archived pet', (
+  testWidgets('[REQ-DOC-005] web Documents delete stays view-only on an archived pet', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();
