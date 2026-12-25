@@ -91,7 +91,7 @@ void main() {
     expect(api.remote, isNotEmpty);
   });
 
-  testWidgets('[REQ-INC-001] web incident photo attach uploads to the household store', (
+  testWidgets('[REQ-INC-002] web incident photo attach uploads to the household store', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();

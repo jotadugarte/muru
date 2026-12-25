@@ -124,7 +124,7 @@ void main() {
     expect(docs.single.path.value.startsWith('/photos/'), isFalse);
   });
 
-  test('[REQ-INC-001] incident photo metadata stores the uploaded byte length', () async {
+  test('[REQ-INC-002] incident photo metadata stores the uploaded byte length', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();

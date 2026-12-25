@@ -90,7 +90,7 @@ void main() {
     expect(find.textContaining('Health vault: 1'), findsOneWidget);
   });
 
-  testWidgets('[REQ-INC-001] Incident photo attach uploads to the household file store', (
+  testWidgets('[REQ-INC-002] Incident photo attach uploads to the household file store', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -270,7 +270,7 @@ void main() {
     expect(find.textContaining('Health vault: 0'), findsOneWidget);
   });
 
-  testWidgets('[REQ-INC-001] Incident delete asks confirm then removes the household file', (
+  testWidgets('[REQ-DOC-005] Incident delete asks confirm then removes the household file', (
     tester,
   ) async {
     final db = MuruDatabase.memory();
@@ -422,7 +422,7 @@ void main() {
     expect(controller.healthVault(), isEmpty);
   });
 
-  test('[REQ-INC-001] offline incident photo delete stays pending and leaves the server file',
+  test('[REQ-DOC-005] offline incident photo delete stays pending and leaves the server file',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
