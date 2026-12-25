@@ -16,7 +16,7 @@ class _DownloadFailOnceApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('phone HEIC over cap still uploads when JPG may fit', () async {
+  test('[REQ-DOC-006] phone HEIC over cap still uploads when JPG may fit', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdFileMobileClient(
       api: api,
@@ -37,7 +37,7 @@ void main() {
     expect(client.warning, isNot(contains('File exceeds')));
   });
 
-  test('phone HEIC fallback still lists after JPG download retry', () async {
+  test('[REQ-DOC-006] phone HEIC fallback still lists after JPG download retry', () async {
     final api = _DownloadFailOnceApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -63,7 +63,7 @@ void main() {
     );
   });
 
-  test('HTTP 413 and 422 keep oversize and HEIC notices', () async {
+  test('[REQ-DOC-006] HTTP 413 and 422 keep oversize and HEIC notices', () async {
     Future<String?> noticeFor(int status) async {
       final api = HttpHouseholdFileApi(
         baseUrl: 'https://example.test',

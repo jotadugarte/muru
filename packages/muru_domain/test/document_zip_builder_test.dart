@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 
 /// REQ-DOC-003 — ZIP build + cleanup contract (Pending #7)
 void main() {
-  test('builds zip with included files and manifest; skips missing', () {
+  test('[REQ-DOC-003] builds zip with included files and manifest; skips missing', () {
     final store = LocalDocumentStore(limit: StorageBytes(10000));
     store.add(
       LocalDocument(

@@ -19,7 +19,7 @@ void main() {
     src = File('lib/src/repository.dart').readAsStringSync();
   });
 
-  test('document collection loops have hard release bounds', () {
+  test('[REQ-DOC-005] document collection loops have hard release bounds', () {
     expect(
       _fn(src, 'Future<List<({LocalDocument doc, DateTime writtenAt})>> documentsWithWrittenAt',
           'Future<List<({CalendarEvent event, DateTime writtenAt})>>'),
@@ -37,7 +37,7 @@ void main() {
     );
   });
 
-  test('saveLabResult analyte loop and catalog loops have hard release bounds', () {
+  test('[REQ-SAL-005] saveLabResult analyte loop and catalog loops have hard release bounds', () {
     expect(
       _fn(src, 'Future<void> saveLabResult', 'Future<List<LabResult>> labResultsFor'),
       contains('if (n >= max) break;'),
@@ -52,7 +52,7 @@ void main() {
     );
   });
 
-  test('document and catalog mutations have pre/post asserts', () {
+  test('[REQ-DOC-005] document and catalog mutations have pre/post asserts', () {
     final saveMeta = _fn(src, 'Future<void> saveLocalDocumentMeta',
         'Future<void> deleteLocalDocumentMeta');
     expect(saveMeta, contains("assert("));
@@ -71,7 +71,7 @@ void main() {
     expect(cache, contains('tiers.length >'));
   });
 
-  test('cachePlanCatalog keeps a four-tier catalog', () async {
+  test('[REQ-PLAN-002] cachePlanCatalog keeps a four-tier catalog', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final repo = CimientosRepository(db);

@@ -41,7 +41,7 @@ class _RejectDeleteApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('offline HEIC fallback stays a pending upload', () async {
+  test('[REQ-DOC-006] offline HEIC fallback stays a pending upload', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdFileMobileClient(
       api: api,
@@ -64,7 +64,7 @@ void main() {
     expect(client.warning, isNot(contains('HEIC')));
   });
 
-  test('rejected flush of a pending delete restores the local file and meta',
+  test('[REQ-DOC-005] rejected flush of a pending delete restores the local file and meta',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -105,7 +105,7 @@ void main() {
     expect(docs.any((d) => d.id == id), isTrue);
   });
 
-  test('pace-blocked leftover uploads on list refresh', () async {
+  test('[REQ-DOC-007] pace-blocked leftover uploads on list refresh', () async {
     final api = _PaceThenOkApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -129,7 +129,7 @@ void main() {
     expect(api.remote['pace-left'], isNotNull);
   });
 
-  test('offline delete after a reject returns a pending notice', () async {
+  test('[REQ-DOC-005] offline delete after a reject returns a pending notice', () async {
     final api = _RejectDeleteApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
@@ -156,7 +156,7 @@ void main() {
     expect(err, isNot(contains('rejected')));
   });
 
-  test('Primer opens by refreshing the household file list', () {
+  test('[REQ-DOC-005] Primer opens by refreshing the household file list', () {
     final src = File('lib/primer_producto_flow.dart').readAsStringSync();
     expect(src, contains('refreshListed'));
   });

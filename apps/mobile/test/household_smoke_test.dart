@@ -5,7 +5,7 @@ import 'package:muru_mobile/household_bootstrap.dart';
 
 /// REQ-HOG-001 — Flutter smoke: create local owner+household
 void main() {
-  testWidgets('app loads and creates local owner household', (tester) async {
+  testWidgets('[REQ-HOG-001] app loads and creates local owner household', (tester) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final bootstrap = HouseholdBootstrap(CimientosRepository(db));

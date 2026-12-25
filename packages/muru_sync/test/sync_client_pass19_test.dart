@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:test/test.dart';
 
 void main() {
-  test('pushLocalPetsToRemote chunks batches instead of throwing over 1000 rows',
+  test('[REQ-SYNC-001] pushLocalPetsToRemote chunks batches instead of throwing over 1000 rows',
       () {
     final src = File('lib/src/sync_client.dart').readAsStringSync();
     final start = src.indexOf('Future<void> pushLocalPetsToRemote');

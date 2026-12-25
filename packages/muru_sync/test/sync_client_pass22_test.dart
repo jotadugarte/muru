@@ -51,7 +51,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  test('a /photos/ device path is omitted from the sync payload', () async {
+  test('[REQ-SYNC-001] a /photos/ device path is omitted from the sync payload', () async {
     final repo = await _repoWithPet();
     await repo.saveLocalDocumentMeta(
       LocalDocument(
@@ -72,7 +72,7 @@ void main() {
     expect(payload.containsKey('path'), isFalse);
   });
 
-  test('every document-delete tomb is pushed past the first 1000', () async {
+  test('[REQ-DOC-005] every document-delete tomb is pushed past the first 1000', () async {
     final repo = await _repoWithPet();
     const max = 1001;
     for (var i = 0; i < max; i++) {

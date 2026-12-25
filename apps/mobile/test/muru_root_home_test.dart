@@ -9,7 +9,7 @@ import 'package:muru_mobile/primer_producto_flow.dart';
 
 /// Pending #7 — root shell reaches Documents + Settings (code review fix 1)
 void main() {
-  testWidgets('root opens Documents and Settings', (tester) async {
+  testWidgets('[REQ-DOC-004] root opens Documents and Settings', (tester) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final store = LocalDocumentStore(limit: StorageBytes(1000));

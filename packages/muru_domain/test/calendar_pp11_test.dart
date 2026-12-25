@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-CAL-001, REQ-CAL-002 — calendar kinds + PP-11 vs MinimalSalud
 void main() {
   group('CalendarEvent [REQ-CAL-001]', () {
-    test('supports per-pet and household-only with rich kinds', () {
+    test('[REQ-CAL-001] supports per-pet and household-only with rich kinds', () {
       final cal = CalendarBook();
       cal.add(
         CalendarEvent(
@@ -39,7 +39,7 @@ void main() {
       ]));
     });
 
-    test('complete and cancel never remove the event row', () {
+    test('[REQ-CAL-001] complete and cancel never remove the event row', () {
       final cal = CalendarBook();
       cal.add(
         CalendarEvent(
@@ -59,7 +59,7 @@ void main() {
       expect(cal.contains(CalendarEventId('e1')), isTrue);
     });
 
-    test('marks overdue when past due and still pending', () {
+    test('[REQ-CAL-001] marks overdue when past due and still pending', () {
       final cal = CalendarBook();
       cal.add(
         CalendarEvent(
@@ -78,7 +78,7 @@ void main() {
   });
 
   group('PP-11 calendar vs MinimalSalud [REQ-CAL-002]', () {
-    test('complete/cancel calendar never hard-deletes Salud rows', () {
+    test('[REQ-CAL-001] complete/cancel calendar never hard-deletes Salud rows', () {
       final salud = MinimalSaludLedger();
       salud.addMedication(
         ActiveMedication(

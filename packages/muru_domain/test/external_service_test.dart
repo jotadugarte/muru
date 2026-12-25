@@ -21,7 +21,7 @@ PetProfile _pet({required bool archived}) => PetProfile(
 /// REQ-SVC-001 / REQ-SVC-002
 void main() {
   group('External services [REQ-SVC-001][REQ-SVC-002]', () {
-    test('contact fields + outbound booking URL; no in-app booking', () {
+    test('[REQ-SVC-001] contact fields + outbound booking URL; no in-app booking', () {
       final contacts = ServiceContactBook();
       contacts.add(
         ExternalServiceContact(
@@ -46,7 +46,7 @@ void main() {
       );
     });
 
-    test('optional appointment with pet + notes', () {
+    test('[REQ-SVC-001] optional appointment with pet + notes', () {
       final appts = ServiceAppointmentBook();
       appts.add(
         ServiceAppointment(
@@ -62,7 +62,7 @@ void main() {
       expect(appts.all().single.notes, 'annual checkup');
     });
 
-    test('archived pet rejects pet-linked appointment writes', () {
+    test('[REQ-PET-003] archived pet rejects pet-linked appointment writes', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));

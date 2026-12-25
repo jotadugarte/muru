@@ -17,7 +17,7 @@ class _FailThenRejectDeleteApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('a pending previous-photo delete keeps metadata until it lands',
+  test('[REQ-DOC-005] a pending previous-photo delete keeps metadata until it lands',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);

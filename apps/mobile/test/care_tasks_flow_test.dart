@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('complete care task with attribution', (tester) async {
+  testWidgets('[REQ-CARE-001] complete care task with attribution', (tester) async {
     await pumpHome(tester);
     expect(find.text('Müru · Care tasks'), findsOneWidget);
     await tapVisible(tester, find.text('Open active pet'));
@@ -57,7 +57,7 @@ void main() {
     );
   });
 
-  testWidgets('archived pet rejects care write', (tester) async {
+  testWidgets('[REQ-PET-003] archived pet rejects care write', (tester) async {
     await pumpHome(tester);
     await tapVisible(tester, find.text('Open archived pet'));
     expect(controller.status, 'pet-archived');

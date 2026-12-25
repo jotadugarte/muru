@@ -23,7 +23,7 @@ void main() {
     await store.close();
   });
 
-  test('LWW for calendar_event and medication; binary types rejected conceptually', () async {
+  test('[REQ-SYNC-002] LWW for calendar_event and medication; binary types rejected conceptually', () async {
     await store.push(rows: [
       SyncRow(
         entityType: SyncEntityTypes.calendarEvent,

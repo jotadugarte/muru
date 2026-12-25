@@ -8,7 +8,7 @@ import 'package:muru_household_web/household_web_zip.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 void main() {
-  test('web per-pet ZIP exports only that pet', () async {
+  test('[REQ-DOC-003] web per-pet ZIP exports only that pet', () async {
     final api = FakeHouseholdFileApi();
     final files = HouseholdWebFileClient(
       api: api,
@@ -39,7 +39,7 @@ void main() {
     expect(names.any((name) => name.contains('nube-doc')), isFalse);
   });
 
-  test('web ZIP keeps a health file kind in the archive name', () async {
+  test('[REQ-DOC-003] web ZIP keeps a health file kind in the archive name', () async {
     final api = FakeHouseholdFileApi();
     final files = HouseholdWebFileClient(
       api: api,

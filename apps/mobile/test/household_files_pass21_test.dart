@@ -23,7 +23,7 @@ List<int> _heicBytes() => const [
     ];
 
 void main() {
-  test('offline ZIP does not pack HEIC fallback bytes as a JPG', () async {
+  test('[REQ-DOC-006] offline ZIP does not pack HEIC fallback bytes as a JPG', () async {
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final files = HouseholdFileMobileClient(
       api: FakeHouseholdFileApi(),
@@ -62,7 +62,7 @@ void main() {
     }
   });
 
-  test('saving a profile photo uploads a household file', () async {
+  test('[REQ-DOC-005] saving a profile photo uploads a household file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -94,7 +94,7 @@ void main() {
     expect(api.remote, hasLength(1));
   });
 
-  test('Primer add saves the new document meta, not a listed placeholder',
+  test('[REQ-DOC-005] Primer add saves the new document meta, not a listed placeholder',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);

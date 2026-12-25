@@ -63,7 +63,7 @@ void main() {
     );
   }
 
-  test('confirmed delete after store does not leave upload success on a gone file',
+  test('[REQ-DOC-005] confirmed delete after store does not leave upload success on a gone file',
       () async {
     const rounds = 40;
     var bothOkGone = 0;

@@ -6,7 +6,7 @@ import 'package:muru_household_web/household_web_files.dart';
 import 'package:muru_mobile/http_household_file_api.dart';
 
 void main() {
-  test('web HTTP 401 and 403 delete are permanent rejects', () async {
+  test('[REQ-WEB-001] web HTTP 401 and 403 delete are permanent rejects', () async {
     Future<HouseholdWebFileClient> clientFor(int status) async {
       final api = HttpHouseholdFileApi(
         baseUrl: 'https://example.test',

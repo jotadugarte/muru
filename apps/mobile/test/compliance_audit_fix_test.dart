@@ -16,7 +16,7 @@ void main() {
     expect(src, contains('[REQ-DOC-002]'));
   });
 
-  test('weight chart paint is split and scan-bounded', () {
+  test('[REQ-SAL-003] weight chart paint is split and scan-bounded', () {
     final src = File('lib/salud_completa_flow.dart').readAsStringSync();
     expect(src, contains('_chartValues'));
     expect(src, contains('_minOf'));
@@ -24,14 +24,14 @@ void main() {
     expect(paint, contains('if (n >= max) break;'));
   });
 
-  test('archiveExcessKeeping is split and roster-bounded', () {
+  test('[REQ-PET-003] archiveExcessKeeping is split and roster-bounded', () {
     final src = File('lib/primer_producto_flow.dart').readAsStringSync();
     final body = _fn(src, 'Future<void> archiveExcessKeeping', '\nclass PrimerProductoHome');
     expect(body, contains('_seedArchiveRoster'));
     expect(src, contains('if (n >= max) break;'));
   });
 
-  test('pendingUploads, takeFinishedDeletes, and _dropUnlisted have hard bounds', () {
+  test('[REQ-DOC-005] pendingUploads, takeFinishedDeletes, and _dropUnlisted have hard bounds', () {
     final src = File('lib/household_file_sync.dart').readAsStringSync();
     expect(
       _fn(src, 'List<String> get pendingUploads', 'List<int>? localBytes'),
@@ -50,7 +50,7 @@ void main() {
     expect(drop, contains('if (pendingN >= pendingMax) break;'));
   });
 
-  test('mobile add, delete, and openRemote have pre/post asserts', () {
+  test('[REQ-DOC-002] mobile add, delete, and openRemote have pre/post asserts', () {
     final src = File('lib/household_file_sync.dart').readAsStringSync();
     for (final part in [
       _fn(src, 'Future<void> openRemote', 'Future<void> add'),
@@ -62,7 +62,7 @@ void main() {
     }
   });
 
-  test('HTTP upload and delete have post asserts', () {
+  test('[REQ-DOC-005] HTTP upload and delete have post asserts', () {
     final src = File('lib/http_household_file_api.dart').readAsStringSync();
     expect(
       _fn(src, 'Future<void> upload({', 'Future<List<int>> download'),
@@ -74,7 +74,7 @@ void main() {
     );
   });
 
-  test('addLocalDoc and addHealthDoc have pre/post asserts', () {
+  test('[REQ-DOC-002] addLocalDoc and addHealthDoc have pre/post asserts', () {
     expect(
       File('lib/primer_producto_flow.dart').readAsStringSync(),
       contains("'post: doc-saved'"),
@@ -85,7 +85,7 @@ void main() {
     );
   });
 
-  test('HouseholdFileListing.sizeBytes is StorageBytes', () {
+  test('[REQ-DOC-002] HouseholdFileListing.sizeBytes is StorageBytes', () {
     final src = File('lib/household_file_sync.dart').readAsStringSync();
     expect(src, contains('final StorageBytes sizeBytes;'));
     expect(src.contains('final int sizeBytes;'), isFalse);

@@ -38,7 +38,7 @@ HouseholdFileMobileClient _client(HouseholdFileApi api) {
 }
 
 void main() {
-  test('HTTP upload 429 is a pace wait, not a retryable failure', () async {
+  test('[REQ-DOC-007] HTTP upload 429 is a pace wait, not a retryable failure', () async {
     final api = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',
       client: _StatusClient(429),
@@ -55,7 +55,7 @@ void main() {
     expect(files.warning, contains('Wait'));
   });
 
-  test('refreshListed drops a file deleted on another device', () async {
+  test('[REQ-DOC-005] refreshListed drops a file deleted on another device', () async {
     final api = FakeHouseholdFileApi();
     final files = _client(api);
     await files.add(
@@ -80,7 +80,7 @@ void main() {
     expect(files.localBytes(DocumentId('keep-phone')), isNotNull);
   });
 
-  testWidgets('Documents refreshes household files when opened', (tester) async {
+  testWidgets('[REQ-DOC-005] Documents refreshes household files when opened', (tester) async {
     final api = FakeHouseholdFileApi();
     final files = _client(api);
     await api.upload(
@@ -112,7 +112,7 @@ void main() {
     );
   });
 
-  testWidgets('Salud refreshes household files when opened', (tester) async {
+  testWidgets('[REQ-DOC-005] Salud refreshes household files when opened', (tester) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -141,7 +141,7 @@ void main() {
     );
   });
 
-  test('changed domain loops hard-break in release', () {
+  test('[REQ-DOC-005] changed domain loops hard-break in release', () {
     final zip = File('../../packages/muru_domain/lib/src/document_zip_builder.dart')
         .readAsStringSync();
     expect(zip, contains('if (n >= max) break;'));
@@ -160,7 +160,7 @@ void main() {
     expect(export.substring(can, can + 280), contains('if (i >= max) break;'));
   });
 
-  test('Primer and Salud builders stay within 60 lines', () {
+  test('[REQ-DOC-005] Primer and Salud builders stay within 60 lines', () {
     int linesOf(String src, String marker) {
       final start = src.indexOf(marker);
       expect(start, greaterThan(0));

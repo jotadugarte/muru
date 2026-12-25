@@ -23,7 +23,7 @@ void main() {
     await store.close();
   });
 
-  test('LWW for expense shares payload', () async {
+  test('[REQ-SYNC-005] LWW for expense shares payload', () async {
     await store.push(rows: [
       SyncRow(
         entityType: SyncEntityTypes.expense,

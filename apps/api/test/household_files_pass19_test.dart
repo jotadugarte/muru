@@ -94,7 +94,7 @@ void main() {
     );
   }
 
-  test('delete before metadata claim keeps the later upload from storing',
+  test('[REQ-DOC-005] delete before metadata claim keeps the later upload from storing',
       () async {
     final gate = _GateHeicConverter();
     final files = HouseholdFileHandlers(
@@ -132,7 +132,7 @@ void main() {
     expect(down.status, 404);
   });
 
-  test('failed object put does not consume an upload pace hit', () async {
+  test('[REQ-DOC-007] failed object put does not consume an upload pace hit', () async {
     final files = HouseholdFileHandlers(
       auth: auth,
       catalog: store.planCatalog,

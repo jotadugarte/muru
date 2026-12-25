@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 
 /// REQ-DOC-001 / REQ-DOC-006 — production HEIC conversion
 void main() {
-  test('production converter turns a real HEIC into JPEG', () async {
+  test('[REQ-DOC-006] production converter turns a real HEIC into JPEG', () async {
     final heic = await File('test/fixtures/tiny.heic').readAsBytes();
     expect(heic, isNotEmpty);
     final jpeg = await ProductionHeicConverter().toJpeg(heic);
@@ -17,20 +17,20 @@ void main() {
     expect(jpeg, isNot(equals(heic)));
   });
 
-  test('production converter rejects garbage as conversion failure', () async {
+  test('[REQ-DOC-006] production converter rejects garbage as conversion failure', () async {
     expect(
       () => ProductionHeicConverter().toJpeg(const [1, 2, 3, 4]),
       throwsA(isA<HeicConversionFailedException>()),
     );
   });
 
-  test('household file route wires ProductionHeicConverter', () {
+  test('[REQ-DOC-006] household file route wires ProductionHeicConverter', () {
     final source = File('routes/household/files/index.dart').readAsStringSync();
     expect(source, contains('ProductionHeicConverter'));
     expect(source, isNot(contains('FailingHeicConverter')));
   });
 
-  test('API upload of a real HEIC stores JPEG', () async {
+  test('[REQ-DOC-006] API upload of a real HEIC stores JPEG', () async {
     final auth = HouseholdAuthMemory();
     final http = HouseholdHttpHandlers(auth);
     final store = await SyncStore.connect(

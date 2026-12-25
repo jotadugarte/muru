@@ -23,7 +23,7 @@ void main() {
     exporter = HouseholdMobileZipExporter(files: files);
   });
 
-  test('phone with internet ZIP downloads missing household files', () async {
+  test('[REQ-DOC-003] phone with internet ZIP downloads missing household files', () async {
     api.remote['remote'] = const [0x25, 0x50, 0x44, 0x46];
     files.store.add(
       LocalDocument(
@@ -45,7 +45,7 @@ void main() {
     expect(exporter.warning, isNull);
   });
 
-  test('offline ZIP uses local files and warns if some are missing', () async {
+  test('[REQ-DOC-003] offline ZIP uses local files and warns if some are missing', () async {
     files.store.add(
       LocalDocument(
         id: DocumentId('here'),
@@ -75,7 +75,7 @@ void main() {
     expect(exporter.warning!.toLowerCase(), contains('missing'));
   });
 
-  test('phone ZIP with internet lists files uploaded on another device',
+  test('[REQ-DOC-003] phone ZIP with internet lists files uploaded on another device',
       () async {
     await api.upload(
       id: DocumentId('other-phone'),
@@ -90,7 +90,7 @@ void main() {
     expect(archive.files.any((f) => f.name.contains('other-phone')), isTrue);
   });
 
-  test('per-pet ZIP uses household files when production has no local bytes',
+  test('[REQ-DOC-003] per-pet ZIP uses household files when production has no local bytes',
       () async {
     await api.upload(
       id: DocumentId('pet-zip'),

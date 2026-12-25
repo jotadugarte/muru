@@ -26,7 +26,7 @@ class _PaceApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  testWidgets('web Documents ZIP download delivers the archive', (tester) async {
+  testWidgets('[REQ-DOC-003] web Documents ZIP download delivers the archive', (tester) async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);
@@ -51,7 +51,7 @@ void main() {
     expect(find.text('Status: shared'), findsOneWidget);
   });
 
-  test('web 429 pace reject is not queued for retry', () async {
+  test('[REQ-DOC-007] web 429 pace reject is not queued for retry', () async {
     final client = HouseholdWebFileClient(
       api: _PaceApi(),
       upload: HouseholdDocumentUpload(
@@ -69,7 +69,7 @@ void main() {
     expect(client.error, contains('Wait'));
   });
 
-  test('rememberListed does not duplicate the same DocumentId', () {
+  test('[REQ-DOC-005] rememberListed does not duplicate the same DocumentId', () {
     final client = HouseholdWebFileClient(
       api: FakeHouseholdFileApi(),
       upload: HouseholdDocumentUpload(
@@ -82,7 +82,7 @@ void main() {
     expect(client.listedIds, hasLength(1));
   });
 
-  testWidgets('web Salud refreshes household files when opened', (tester) async {
+  testWidgets('[REQ-DOC-005] web Salud refreshes household files when opened', (tester) async {
     final api = FakeHouseholdFileApi();
     await api.upload(
       id: DocumentId('web-health'),
@@ -103,7 +103,7 @@ void main() {
     );
   });
 
-  test('exportHousehold stays within 60 lines', () {
+  test('[REQ-DOC-003] exportHousehold stays within 60 lines', () {
     final src = File('lib/household_web_zip.dart').readAsStringSync();
     final start = src.indexOf('Future<Uint8List?> exportHousehold()');
     expect(start, greaterThan(0));

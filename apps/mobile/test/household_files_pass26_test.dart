@@ -55,7 +55,7 @@ int _quickSaveComplexity() {
 }
 
 void main() {
-  test('offline pet push failure still queues a signed-in household file add',
+  test('[REQ-DOC-005] offline pet push failure still queues a signed-in household file add',
       () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
@@ -86,7 +86,7 @@ void main() {
     expect(files.lastAddedDocumentId?.value, 'offline-add');
   });
 
-  test('a pending replacement photo deletes the previous photo after it lands',
+  test('[REQ-DOC-005] a pending replacement photo deletes the previous photo after it lands',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -118,14 +118,14 @@ void main() {
     expect(api.remote, hasLength(1));
   });
 
-  test('mobile catalog refresh reapplies the household file cap', () {
+  test('[REQ-DOC-007] mobile catalog refresh reapplies the household file cap', () {
     final main = File('lib/main.dart').readAsStringSync();
     final gate = File('lib/feature_soft_gate_flow.dart').readAsStringSync();
     expect(main, contains('applyCatalogLimits'));
     expect(gate, contains('afterCatalogSync'));
   });
 
-  test('quickSave stays within cyclomatic complexity 10', () {
+  test('[REQ-DOC-005] quickSave stays within cyclomatic complexity 10', () {
     expect(_quickSaveComplexity(), lessThanOrEqualTo(10));
   });
 }

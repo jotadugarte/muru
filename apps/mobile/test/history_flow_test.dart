@@ -5,7 +5,7 @@ import 'package:muru_mobile/history_flow.dart';
 import 'package:muru_mobile/l10n/app_localizations.dart';
 
 void main() {
-  testWidgets('default feed and clinical filter + shortcuts', (tester) async {
+  testWidgets('[REQ-HIST-001] default feed and clinical filter + shortcuts', (tester) async {
     final controller = HistoryController(
       feed: HouseholdHistoryFeed(
         incidents: [

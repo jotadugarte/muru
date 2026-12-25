@@ -10,7 +10,7 @@ import 'package:muru_mobile/primer_producto_flow.dart';
 import 'package:muru_mobile/salud_completa_flow.dart';
 
 void main() {
-  test('health document metadata does not persist a /docs/ path', () async {
+  test('[REQ-DOC-005] health document metadata does not persist a /docs/ path', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -39,7 +39,7 @@ void main() {
     expect(rows.single.path, isEmpty);
   });
 
-  testWidgets('Documents can export a pet ZIP after a pet is saved',
+  testWidgets('[REQ-DOC-003] Documents can export a pet ZIP after a pet is saved',
       (tester) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);

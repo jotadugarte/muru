@@ -42,7 +42,7 @@ void main() {
     await db.close();
   });
 
-  test('persists extended Salud + weight/notes/labs/plans', () async {
+  test('[REQ-SAL-003] persists extended Salud + weight/notes/labs/plans', () async {
     await repo.saveMedication(
       ActiveMedication(
         id: MedicationId('m1'),
@@ -123,7 +123,7 @@ void main() {
     expect(pet!.preferredWeightUnit, WeightUnit.lb);
   });
 
-  test('rejected calendar LWW does not merge plan links', () async {
+  test('[REQ-CAL-001] rejected calendar LWW does not merge plan links', () async {
     await repo.saveTreatmentPlan(
       TreatmentPlanRecord(
         id: TreatmentPlanId('tp1'),
@@ -169,7 +169,7 @@ void main() {
     expect(linked, isEmpty);
   });
 
-  test('calendar-before-plan backfills links; null update preserves writtenAt',
+  test('[REQ-CAL-001] calendar-before-plan backfills links; null update preserves writtenAt',
       () async {
     await repo.saveCalendarEvent(
       CalendarEvent(
@@ -218,7 +218,7 @@ void main() {
     expect(item.writtenAt, planClock);
   });
 
-  test('deleting a household file marks the lab attachment missing after reload',
+  test('[REQ-SAL-005] deleting a household file marks the lab attachment missing after reload',
       () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
@@ -242,7 +242,7 @@ void main() {
     await db.close();
   });
 
-  test('marking a lab attachment missing advances the lab writtenAt', () async {
+  test('[REQ-SAL-005] marking a lab attachment missing advances the lab writtenAt', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     await repo.upsertPetProfile(_pet('pet1'), writtenAt: DateTime.utc(2026, 1, 1));
@@ -268,7 +268,7 @@ void main() {
     await db.close();
   });
 
-  test('deleting document metadata records a sync tombstone', () async {
+  test('[REQ-SYNC-001] deleting document metadata records a sync tombstone', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     await repo.saveLocalDocumentMeta(

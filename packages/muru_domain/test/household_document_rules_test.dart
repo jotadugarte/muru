@@ -20,14 +20,14 @@ void main() {
       LocalDocumentStore(limit: StorageBytes(maxFile));
 
   group('Household document rules [REQ-DOC-001]', () {
-    test('accepts pdf jpeg png and heic upload MIME', () {
+    test('[REQ-DOC-006] accepts pdf jpeg png and heic upload MIME', () {
       expect(MimeType.pdf.isUploadAllowed, isTrue);
       expect(MimeType.jpeg.isUploadAllowed, isTrue);
       expect(MimeType.png.isUploadAllowed, isTrue);
       expect(MimeType.heic.isUploadAllowed, isTrue);
     });
 
-    test('rejects other types with a notice and no upload', () {
+    test('[REQ-DOC-005] rejects other types with a notice and no upload', () {
       expect(
         () => upload().prepare(
           id: DocumentId('d1'),
@@ -40,7 +40,7 @@ void main() {
       );
     });
 
-    test('HEIC becomes jpeg and original is not kept', () async {
+    test('[REQ-DOC-006] HEIC becomes jpeg and original is not kept', () async {
       final prepared = await upload().prepare(
         id: DocumentId('photo'),
         petId: PetId('luna'),
@@ -53,7 +53,7 @@ void main() {
       expect(prepared.bytes, isNot(equals(const [9, 9, 9, 9])));
     });
 
-    test('stored size uses 1024×1024; exact cap allowed; one byte over rejected',
+    test('[REQ-DOC-001] stored size uses 1024×1024; exact cap allowed; one byte over rejected',
         () {
       const exact = 10 * 1024 * 1024;
       expect(
@@ -66,7 +66,7 @@ void main() {
       );
     });
 
-    test('no hidden 5000-file cap', () {
+    test('[REQ-DOC-007] no hidden 5000-file cap', () {
       final s = store();
       const n = 5001;
       for (var i = 0; i < n; i++) {
@@ -84,7 +84,7 @@ void main() {
       expect(s.allLocalDocuments().length, n);
     });
 
-    test('no per-device total cap', () {
+    test('[REQ-DOC-001] no per-device total cap', () {
       final s = store(maxFile: 100);
       s.add(
         LocalDocument(
@@ -110,7 +110,7 @@ void main() {
       expect(s.totalBytes.value, 160);
     });
 
-    test('first successful store of the same DocumentId wins', () {
+    test('[REQ-DOC-005] first successful store of the same DocumentId wins', () {
       final s = store();
       s.add(
         LocalDocument(
@@ -136,7 +136,7 @@ void main() {
       expect(s.documentsFor(PetId('luna')).single.path.value, '/first.pdf');
     });
 
-    test('delete removes the household file', () {
+    test('[REQ-DOC-005] delete removes the household file', () {
       final s = store();
       s.add(
         LocalDocument(
@@ -152,7 +152,7 @@ void main() {
       expect(s.documentsFor(PetId('luna')), isEmpty);
     });
 
-    test('archived pet rejects upload and delete', () {
+    test('[REQ-PET-003] archived pet rejects upload and delete', () {
       final gate = HouseholdDocumentWriteGate();
       expect(
         () => gate.assertWritable(archived: true),
@@ -161,7 +161,7 @@ void main() {
       expect(() => gate.assertWritable(archived: false), returnsNormally);
     });
 
-    test('lab row stays if its PDF is deleted and attachment is marked missing',
+    test('[REQ-SAL-005] lab row stays if its PDF is deleted and attachment is marked missing',
         () {
       final labs = LabResultBook();
       labs.add(
@@ -181,7 +181,7 @@ void main() {
       expect(lab.attachmentMissing, isTrue);
     });
 
-    test('plan max shrink does not delete old oversize files', () {
+    test('[REQ-DOC-007] plan max shrink does not delete old oversize files', () {
       final s = store(maxFile: 200);
       s.add(
         LocalDocument(

@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 
 /// REQ-DOC-003 / REQ-DOC-004 / REQ-DOC-008
 void main() {
-  test('ZIP contains readable JPG/PDF, not HEIC', () async {
+  test('[REQ-DOC-006] ZIP contains readable JPG/PDF, not HEIC', () async {
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     store.add(
       LocalDocument(
@@ -45,7 +45,7 @@ void main() {
     expect(names.any((n) => n.toLowerCase().contains('.heic')), isFalse);
   });
 
-  test('ZIP plan has no hidden 5000-file cap', () {
+  test('[REQ-DOC-003] ZIP plan has no hidden 5000-file cap', () {
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     const n = 5001;
     var i = 0;
@@ -70,7 +70,7 @@ void main() {
     expect(pkg.entries.length, n);
   });
 
-  test('OS backup guidance says files live in Müru on every device', () {
+  test('[REQ-DOC-003] OS backup guidance says files live in Müru on every device', () {
     const g = OsBackupGuidance(includeDocumentsInOsBackup: true);
     expect(g.householdFilesLiveInMuru, isTrue);
     expect(g.phoneBackupIsExtra, isTrue);

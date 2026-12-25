@@ -10,7 +10,7 @@ import 'package:muru_mobile/http_household_file_api.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 
 void main() {
-  test('archived Documents pet rejects a household file delete', () async {
+  test('[REQ-PET-003] archived Documents pet rejects a household file delete', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -54,7 +54,7 @@ void main() {
     expect(docs.any((d) => d.id == id), isTrue);
   });
 
-  test('HTTP 401 delete is a permanent reject', () async {
+  test('[REQ-DOC-005] HTTP 401 delete is a permanent reject', () async {
     final api = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',
       authToken: 't',
@@ -68,7 +68,7 @@ void main() {
     );
   });
 
-  test('HTTP 401 delete keeps the local copy', () async {
+  test('[REQ-DOC-005] HTTP 401 delete keeps the local copy', () async {
     final httpApi = HttpHouseholdFileApi(
       baseUrl: 'https://example.test',
       authToken: 't',

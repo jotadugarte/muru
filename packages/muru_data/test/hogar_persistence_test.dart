@@ -41,7 +41,7 @@ void main() {
     await db.close();
   });
 
-  test('CareTask + completion round-trip', () async {
+  test('[REQ-CARE-001] CareTask + completion round-trip', () async {
     await repo.saveCareTask(
       CareTask(
         id: CareTaskId('t1'),
@@ -70,7 +70,7 @@ void main() {
     expect(completion.completedBy.value, 'p1');
   });
 
-  test('Expense + shares round-trip; delete removes shares', () async {
+  test('[REQ-EXP-001] Expense + shares round-trip; delete removes shares', () async {
     await repo.saveHouseholdCurrency(
       HouseholdCurrencySetting(householdId: HouseholdId('h1'), currency: 'CRC'),
       writtenAt: DateTime.utc(2026, 12, 12),
@@ -98,7 +98,7 @@ void main() {
     expect(await repo.getExpense(ExpenseId('e1')), isNull);
   });
 
-  test('stale expense LWW does not rewrite winning shares', () async {
+  test('[REQ-EXP-001] stale expense LWW does not rewrite winning shares', () async {
     await repo.saveHouseholdCurrency(
       HouseholdCurrencySetting(householdId: HouseholdId('h1'), currency: 'CRC'),
       writtenAt: DateTime.utc(2026, 12, 12),
@@ -137,7 +137,7 @@ void main() {
     expect(loaded.shares.map((s) => s.amount).toList(), [60.0, 40.0]);
   });
 
-  test('Service contact + appointment round-trip', () async {
+  test('[REQ-SYNC-005] Service contact + appointment round-trip', () async {
     await repo.saveServiceContact(
       ExternalServiceContact(
         id: ServiceContactId('c1'),

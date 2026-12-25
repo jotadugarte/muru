@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-CAL-003 — Google/Apple create+update only
 void main() {
   group('External calendar push [REQ-CAL-003]', () {
-    test('create then update stores external ids; never deletes', () async {
+    test('[REQ-CAL-003] create then update stores external ids; never deletes', () async {
       final google = InMemoryExternalCalendar(ExternalCalendarProvider.google);
       final apple = InMemoryExternalCalendar(ExternalCalendarProvider.apple);
       final service = ExternalCalendarPushService(google: google, apple: apple);
@@ -49,7 +49,7 @@ void main() {
       expect(google.deleted, isEmpty);
     });
 
-    test('denied permission keeps in-app calendar working', () async {
+    test('[REQ-CAL-001] denied permission keeps in-app calendar working', () async {
       final google = InMemoryExternalCalendar(
         ExternalCalendarProvider.google,
         permission: CalendarPermission.denied,
@@ -75,7 +75,7 @@ void main() {
       expect(book.contains(CalendarEventId('e2')), isTrue);
     });
 
-    test('inbound external delete does not alter Müru', () {
+    test('[REQ-CAL-003] inbound external delete does not alter Müru', () {
       final google = InMemoryExternalCalendar(ExternalCalendarProvider.google);
       final apple = InMemoryExternalCalendar(ExternalCalendarProvider.apple);
       final service = ExternalCalendarPushService(google: google, apple: apple);

@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 
 /// Pass-12 review: concurrent FileObjectStore put keeps the first object.
 void main() {
-  test('concurrent FileObjectStore put keeps the first bytes', () async {
+  test('[REQ-DOC-005] concurrent FileObjectStore put keeps the first bytes', () async {
     final dir = await Directory.systemTemp.createTemp('muru-objects-');
     addTearDown(() async {
       if (await dir.exists()) await dir.delete(recursive: true);

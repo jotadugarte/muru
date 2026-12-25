@@ -32,7 +32,7 @@ class _RetrySpyApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('web HEIC retry sends retry true so a delete is not restored', () async {
+  test('[REQ-DOC-006] web HEIC retry sends retry true so a delete is not restored', () async {
     final api = _RetrySpyApi();
     final client = HouseholdWebFileClient(
       api: api,
@@ -54,7 +54,7 @@ void main() {
     expect(api.remote.containsKey('heic-retry'), isFalse);
   });
 
-  test('web list refresh retries a failed add of the same DocumentId', () async {
+  test('[REQ-DOC-005] web list refresh retries a failed add of the same DocumentId', () async {
     final api = FakeHouseholdFileApi()..failNextUpload = true;
     final client = HouseholdWebFileClient(
       api: api,
@@ -74,7 +74,7 @@ void main() {
     expect(api.remote['web-retry'], const [1, 2, 3, 4]);
   });
 
-  test('web replace keeps the old file when the new upload fails', () async {
+  test('[REQ-DOC-005] web replace keeps the old file when the new upload fails', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdWebFileClient(
       api: api,

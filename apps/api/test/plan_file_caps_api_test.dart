@@ -23,7 +23,7 @@ void main() {
     await store.close();
   });
 
-  test('seeded tiers expose max file size and upload pace defaults', () async {
+  test('[REQ-DOC-007] seeded tiers expose max file size and upload pace defaults', () async {
     final catalog = await store.catalog();
     for (final tier in catalog.tiers) {
       expect(tier.maxFileSizeBytes, 10 * 1024 * 1024);
@@ -32,7 +32,7 @@ void main() {
     }
   });
 
-  test('admin can change one plan file cap without changing others', () async {
+  test('[REQ-DOC-007] admin can change one plan file cap without changing others', () async {
     await store.planCatalog.updateTier(
       id: 'free',
       maxSeats: 2,

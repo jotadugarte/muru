@@ -19,7 +19,7 @@ HouseholdFileMobileClient _client(FakeHouseholdFileApi api) {
 }
 
 void main() {
-  test('unreachable session lookup queues an add without presetting offline',
+  test('[REQ-AUTH-003] unreachable session lookup queues an add without presetting offline',
       () async {
     final api = FakeHouseholdFileApi();
     final client = _client(api);
@@ -42,7 +42,7 @@ void main() {
     expect(api.remote, isEmpty);
   });
 
-  test('pet push failure on refresh does not flush a pending delete', () async {
+  test('[REQ-DOC-005] pet push failure on refresh does not flush a pending delete', () async {
     final api = FakeHouseholdFileApi();
     final client = _client(api);
     await client.add(
@@ -66,7 +66,7 @@ void main() {
     expect(client.pendingDeletes, contains('push-flush'));
   });
 
-  test('Salud does not mark a lab missing before a successful list refresh',
+  test('[REQ-SAL-005] Salud does not mark a lab missing before a successful list refresh',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -92,7 +92,7 @@ void main() {
     expect(after.attachmentId, lab.attachmentId);
   });
 
-  test('Salud list refresh persists a missing lab with a newer writtenAt',
+  test('[REQ-SAL-005] Salud list refresh persists a missing lab with a newer writtenAt',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -123,7 +123,7 @@ void main() {
     expect(stored.writtenAt.isAfter(before.writtenAt), isTrue);
   });
 
-  test('production session write marks the phone offline when the API is down',
+  test('[REQ-DOC-005] production session write marks the phone offline when the API is down',
       () {
     final src = File('lib/main.dart').readAsStringSync();
     expect(src, contains('householdSessionUnreachable'));

@@ -10,7 +10,7 @@ class _FailDownloadApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('offline HEIC fallback keeps the photo in the local store', () async {
+  test('[REQ-DOC-006] offline HEIC fallback keeps the photo in the local store', () async {
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
       api: FakeHouseholdFileApi(),
@@ -34,7 +34,7 @@ void main() {
     );
   });
 
-  test('stored HEIC fallback with a failed download is not a conversion notice',
+  test('[REQ-DOC-006] stored HEIC fallback with a failed download is not a conversion notice',
       () async {
     final client = HouseholdFileMobileClient(
       api: _FailDownloadApi(),

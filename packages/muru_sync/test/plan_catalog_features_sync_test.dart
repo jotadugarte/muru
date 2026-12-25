@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 
 /// REQ-PLAN-001…003 / FC-C1 — catalog parse + stale snapshot
 void main() {
-  test('rejects catalog JSON missing required limit fields', () {
+  test('[REQ-PLAN-001] rejects catalog JSON missing required limit fields', () {
     expect(
       () => PlanCatalogJsonParser.parse({
         'tiers': [
@@ -20,7 +20,7 @@ void main() {
     );
   });
 
-  test('parses API catalog JSON into CachedPlanTier with features', () {
+  test('[REQ-PLAN-002] parses API catalog JSON into CachedPlanTier with features', () {
     final tiers = PlanCatalogJsonParser.parse({
       'tiers': [
         {
@@ -45,7 +45,7 @@ void main() {
     expect(tiers.last.features['ai'], isTrue);
   });
 
-  test('FC-C1 retains features snapshot when catalog fetch fails', () async {
+  test('[REQ-PLAN-001] FC-C1 retains features snapshot when catalog fetch fails', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     final api = FakeSyncApi();

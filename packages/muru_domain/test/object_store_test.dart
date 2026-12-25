@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-DOC-005 — object store port, no vendor SDK
 void main() {
   group('ObjectStorePort [REQ-DOC-005]', () {
-    test('put get delete; object exists only after successful upload', () async {
+    test('[REQ-DOC-005] put get delete; object exists only after successful upload', () async {
       final store = MemoryObjectStore();
       final key = ObjectKey.forDocument(
         householdId: HouseholdId('h1'),
@@ -17,7 +17,7 @@ void main() {
       expect(await store.get(key), isNull);
     });
 
-    test('household isolation: other household key cannot read bytes', () async {
+    test('[REQ-DOC-008] household isolation: other household key cannot read bytes', () async {
       final store = MemoryObjectStore();
       final a = ObjectKey.forDocument(
         householdId: HouseholdId('h-a'),
@@ -32,7 +32,7 @@ void main() {
       expect(await store.get(a), const [9, 9, 9]);
     });
 
-    test('no public URL', () {
+    test('[REQ-DOC-005] no public URL', () {
       final store = MemoryObjectStore();
       expect(store.hasPublicUrl, isFalse);
     });

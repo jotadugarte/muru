@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-FEED-001 — multi-schedule feeding isolation (PP-6=A)
 void main() {
   group('Feeding isolation [REQ-FEED-001]', () {
-    test('multi-schedule per pet; complete A never completes B', () {
+    test('[REQ-FEED-001] multi-schedule per pet; complete A never completes B', () {
       final book = FeedingBook();
       book.addSchedule(
         FeedingSchedule(
@@ -51,7 +51,7 @@ void main() {
       expect(log.completedBy, ParticipantId('p1'));
     });
 
-    test('supports left_some and did_not_eat outcomes', () {
+    test('[REQ-FEED-001] supports left_some and did_not_eat outcomes', () {
       final book = FeedingBook();
       book.addSchedule(
         FeedingSchedule(
@@ -84,7 +84,7 @@ void main() {
       );
     });
 
-    test('rejects completing schedule for wrong pet', () {
+    test('[REQ-FEED-001] rejects completing schedule for wrong pet', () {
       final book = FeedingBook();
       book.addSchedule(
         FeedingSchedule(

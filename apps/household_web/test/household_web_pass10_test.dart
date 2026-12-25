@@ -20,7 +20,7 @@ class _FailOneDownloadApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  testWidgets('web ZIP keeps a missing-file warning on a partial export', (
+  testWidgets('[REQ-DOC-003] web ZIP keeps a missing-file warning on a partial export', (
     tester,
   ) async {
     final api = _FailOneDownloadApi();
@@ -61,7 +61,7 @@ void main() {
     expect(find.textContaining('shared'), findsNothing);
   });
 
-  test('web ZIP total download miss is not reported as empty', () async {
+  test('[REQ-DOC-003] web ZIP total download miss is not reported as empty', () async {
     final api = _FailOneDownloadApi();
     final files = HouseholdWebFileClient(
       api: api,
@@ -83,7 +83,7 @@ void main() {
     expect(zip.error, contains('could not be downloaded'));
   });
 
-  testWidgets('web Documents delete stays view-only on an archived pet', (
+  testWidgets('[REQ-PET-003] web Documents delete stays view-only on an archived pet', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();
@@ -111,7 +111,7 @@ void main() {
     expect(find.textContaining('view-only'), findsOneWidget);
   });
 
-  testWidgets('web Documents delete marks a lab attachment missing', (
+  testWidgets('[REQ-SAL-005] web Documents delete marks a lab attachment missing', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();
@@ -144,7 +144,7 @@ void main() {
     expect(after.attachmentMissing, isTrue);
   });
 
-  test('web shell wires Documents archived lookup and lab missing mark', () {
+  test('[REQ-SAL-005] web shell wires Documents archived lookup and lab missing mark', () {
     final src = File('lib/household_shell.dart').readAsStringSync();
     expect(src, contains('petArchived'));
     expect(src, contains('afterDelete'));

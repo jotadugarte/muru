@@ -26,7 +26,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('AI soft-gated on free; Plus gated; data retained', (tester) async {
+  testWidgets('[REQ-PLAN-004] AI soft-gated on free; Plus gated; data retained', (tester) async {
     await controller.refreshCatalog();
     await tester.pumpWidget(
       MaterialApp(home: FeatureSoftGateHome(controller: controller)),

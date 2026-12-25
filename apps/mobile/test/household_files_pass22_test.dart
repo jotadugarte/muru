@@ -48,7 +48,7 @@ PrimerProductoController _primer({
 }
 
 void main() {
-  test('a failed previous-photo delete does not drop the existing photo first',
+  test('[REQ-DOC-005] a failed previous-photo delete does not drop the existing photo first',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
@@ -77,7 +77,7 @@ void main() {
     expect(api.remote, hasLength(1));
   });
 
-  test('saving the rest of the profile keeps the household photo', () async {
+  test('[REQ-DOC-005] saving the rest of the profile keeps the household photo', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -102,7 +102,7 @@ void main() {
     expect(again!.photo.path, photo);
   });
 
-  test('profile photo metadata does not persist a /photos/ path', () async {
+  test('[REQ-DOC-005] profile photo metadata does not persist a /photos/ path', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -124,7 +124,7 @@ void main() {
     expect(docs.single.path.value.startsWith('/photos/'), isFalse);
   });
 
-  test('incident photo metadata stores the uploaded byte length', () async {
+  test('[REQ-INC-001] incident photo metadata stores the uploaded byte length', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -154,7 +154,7 @@ void main() {
     expect(docs.single.size.value, greaterThan(1));
   });
 
-  test('open downloads the stored JPG instead of returning cached HEIC',
+  test('[REQ-DOC-006] open downloads the stored JPG instead of returning cached HEIC',
       () async {
     final api = _FailDownloadApi()..failDownload = true;
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));

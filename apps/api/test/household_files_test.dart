@@ -65,7 +65,7 @@ void main() {
     );
   }
 
-  test('_storeNew stays within the 60-line function limit', () {
+  test('[REQ-DOC-005] _storeNew stays within the 60-line function limit', () {
     final src = File('lib/src/household_files.dart').readAsStringSync();
     final start = src.indexOf('Future<({int status, Map<String, Object?> body, List<int>? bytes})> _storeNew');
     expect(start, greaterThan(0));
@@ -87,7 +87,7 @@ void main() {
     expect(lines, lessThanOrEqualTo(60));
   });
 
-  test('HTTPS session required; missing session denied', () async {
+  test('[REQ-DOC-005] HTTPS session required; missing session denied', () async {
     final denied = await files.upload(
       bearerToken: null,
       documentId: DocumentId('d1'),
@@ -99,7 +99,7 @@ void main() {
     expect(denied.status, 401);
   });
 
-  test('member of another household denied; admin cannot download', () async {
+  test('[REQ-ADMIN-002] member of another household denied; admin cannot download', () async {
     final a = await register('maria@muru.app');
     final b = await register('otra@muru.app');
     await seedPet(a);
@@ -133,7 +133,7 @@ void main() {
     expect(adminDl.status, anyOf(401, 403));
   });
 
-  test('upload encrypts then stores; download decrypts for the member', () async {
+  test('[REQ-DOC-008] upload encrypts then stores; download decrypts for the member', () async {
     final a = await register('maria@muru.app');
     await seedPet(a);
     final plain = utf8.encode('%PDF-hello');
@@ -163,7 +163,7 @@ void main() {
     expect(dl.bytes, plain);
   });
 
-  test('delete removes the object', () async {
+  test('[REQ-DOC-005] delete removes the object', () async {
     final a = await register('maria@muru.app');
     await seedPet(a);
     await files.upload(
@@ -186,7 +186,7 @@ void main() {
     expect(dl.status, 404);
   });
 
-  test('removed member denied; new member can download existing files', () async {
+  test('[REQ-DOC-009] removed member denied; new member can download existing files', () async {
     final owner = await register('owner@muru.app');
     await seedPet(owner);
     await files.upload(
@@ -221,7 +221,7 @@ void main() {
     expect(gone.status, anyOf(401, 403));
   });
 
-  test('oversize wrong type HEIC-fail and pace return clear errors', () async {
+  test('[REQ-DOC-006] oversize wrong type HEIC-fail and pace return clear errors', () async {
     final a = await register('maria@muru.app');
     await seedPet(a);
     final token = a['token'] as String;
@@ -290,7 +290,7 @@ void main() {
     expect(paced.body['error'], 'upload_pace');
   });
 
-  test('archived pet rejects upload; first DocumentId wins', () async {
+  test('[REQ-PET-003] archived pet rejects upload; first DocumentId wins', () async {
     final a = await register('maria@muru.app');
     final token = a['token'] as String;
     await store.push(
@@ -354,7 +354,7 @@ void main() {
     expect(dl.bytes, utf8.encode('%PDF-first'));
   });
 
-  test('file metadata and household key persist in Postgres; bytes stay in the store',
+  test('[REQ-DOC-008] file metadata and household key persist in Postgres; bytes stay in the store',
       () async {
     final a = await register('persist@muru.app');
     await seedPet(a);
@@ -400,7 +400,7 @@ void main() {
     expect(names, isNot(contains('ciphertext')));
   });
 
-  test('archived pet rejects upload even if the client omits archived', () async {
+  test('[REQ-PET-003] archived pet rejects upload even if the client omits archived', () async {
     final a = await register('arch-omit@muru.app');
     final token = a['token'] as String;
     await store.push(
@@ -436,7 +436,7 @@ void main() {
     ), isNull);
   });
 
-  test('archived pet rejects delete', () async {
+  test('[REQ-PET-003] archived pet rejects delete', () async {
     final a = await register('arch-del@muru.app');
     await seedPet(a);
     final token = a['token'] as String;
@@ -476,12 +476,12 @@ void main() {
     expect(dl.status, 200);
   });
 
-  test('empty documentId or petId cannot be constructed', () {
+  test('[REQ-DOC-005] empty documentId or petId cannot be constructed', () {
     expect(() => DocumentId(''), throwsArgumentError);
     expect(() => PetId('  '), throwsArgumentError);
   });
 
-  test('member lists household files uploaded earlier', () async {
+  test('[REQ-DOC-005] member lists household files uploaded earlier', () async {
     final a = await register('list@muru.app');
     await seedPet(a);
     final token = a['token'] as String;
@@ -504,7 +504,7 @@ void main() {
     );
   });
 
-  test('family household uses the family file cap, not free', () async {
+  test('[REQ-DOC-007] family household uses the family file cap, not free', () async {
     final a = await register('family-cap@muru.app');
     await seedPet(a);
     final token = a['token'] as String;

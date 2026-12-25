@@ -38,7 +38,7 @@ class _StoredJpegListFailApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('web HEIC size uses the stored JPEG when list fails', () async {
+  test('[REQ-DOC-006] web HEIC size uses the stored JPEG when list fails', () async {
     final api = _StoredJpegListFailApi()..failList = true;
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdWebFileClient(

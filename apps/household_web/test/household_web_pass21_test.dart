@@ -5,7 +5,7 @@ import 'package:muru_household_web/web_household_screen_files.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 void main() {
-  test('web Add after a failed delete uploads the new file', () async {
+  test('[REQ-DOC-005] web Add after a failed delete uploads the new file', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdWebFileClient(
       api: api,
@@ -36,7 +36,7 @@ void main() {
     expect(api.remote.containsKey('new-id'), isTrue);
   });
 
-  test('web listed document meta keeps the stored byte length', () async {
+  test('[REQ-DOC-005] web listed document meta keeps the stored byte length', () async {
     final api = FakeHouseholdFileApi();
     await api.upload(
       id: DocumentId('listed-pdf'),

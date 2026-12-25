@@ -86,7 +86,7 @@ void main() {
     );
   }
 
-  test('waiting upload does not restore a confirmed delete of the same id',
+  test('[REQ-DOC-005] waiting upload does not restore a confirmed delete of the same id',
       () async {
     final gated = _GatePutStore(objects);
     final files = HouseholdFileHandlers(

@@ -21,13 +21,13 @@ void main() {
     );
   });
 
-  test('lists household files', () async {
+  test('[REQ-DOC-005] lists household files', () async {
     api.remote['d1'] = const [1, 2, 3];
     client.rememberListed(DocumentId('d1'), PetId('luna'));
     expect(client.list(PetId('luna')).single.value, 'd1');
   });
 
-  test('refresh loads files uploaded on another device', () async {
+  test('[REQ-DOC-005] refresh loads files uploaded on another device', () async {
     await api.upload(
       id: DocumentId('d-other'),
       bytes: const [7, 7, 7],
@@ -39,7 +39,7 @@ void main() {
     expect(client.list(PetId('luna')).map((id) => id.value), contains('d-other'));
   });
 
-  test('open always downloads from the server; no durable browser copy',
+  test('[REQ-DOC-005] open always downloads from the server; no durable browser copy',
       () async {
     api.remote['d1'] = const [4, 5, 6];
     final opened = await client.open(DocumentId('d1'));
@@ -47,13 +47,13 @@ void main() {
     expect(client.hasDurableCopy(DocumentId('d1')), isFalse);
   });
 
-  test('open missing file becomes a notice instead of throwing', () async {
+  test('[REQ-WEB-001] open missing file becomes a notice instead of throwing', () async {
     final opened = await client.open(DocumentId('missing-web'));
     expect(opened, isNull);
     expect(client.error, isNotNull);
   });
 
-  test('web list helpers have a hard upper bound', () {
+  test('[REQ-WEB-001] web list helpers have a hard upper bound', () {
     final src = File('lib/household_web_files.dart').readAsStringSync();
     String slice(String start, String end) {
       final a = src.indexOf(start);
@@ -68,7 +68,7 @@ void main() {
     expect(slice('List<DocumentId> list(PetId petId) {', 'bool hasDurableCopy'), contains('if (n >= max) break;'));
   });
 
-  test('add delete replace require internet and show error+retry', () async {
+  test('[REQ-WEB-001] add delete replace require internet and show error+retry', () async {
     client.online = false;
     await client.add(
       id: DocumentId('d2'),
@@ -90,7 +90,7 @@ void main() {
     expect(client.error, isNotNull);
   });
 
-  test('archived pet is view-only', () async {
+  test('[REQ-PET-003] archived pet is view-only', () async {
     api.remote['d1'] = const [1];
     client.archived = true;
     await client.add(
@@ -105,7 +105,7 @@ void main() {
     expect(opened, const [1]);
   });
 
-  test('HEIC fallback upload error becomes a notice', () async {
+  test('[REQ-DOC-006] HEIC fallback upload error becomes a notice', () async {
     api.failNextUpload = true;
     client = HouseholdWebFileClient(
       api: api,
@@ -124,13 +124,13 @@ void main() {
     expect(api.remote.containsKey('heic1'), isFalse);
   });
 
-  test('refreshListed network error becomes a notice', () async {
+  test('[REQ-WEB-001] refreshListed network error becomes a notice', () async {
     api.failNextList = true;
     await client.refreshListed();
     expect(client.error, isNotNull);
   });
 
-  test('web oversize notice uses the catalog cap', () async {
+  test('[REQ-DOC-007] web oversize notice uses the catalog cap', () async {
     client = HouseholdWebFileClient(
       api: api,
       upload: HouseholdDocumentUpload(
@@ -148,7 +148,7 @@ void main() {
     expect(client.error, contains('40'));
   });
 
-  test('web add keeps a health vault kind on the household store', () async {
+  test('[REQ-WEB-001] web add keeps a health vault kind on the household store', () async {
     await client.add(
       id: DocumentId('health-web'),
       petId: PetId('luna'),

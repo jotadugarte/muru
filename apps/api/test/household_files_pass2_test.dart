@@ -69,7 +69,7 @@ void main() {
     );
   }
 
-  test('path traversal documentId is rejected', () async {
+  test('[REQ-DOC-005] path traversal documentId is rejected', () async {
     final a = await register('trav@muru.app');
     await seedPet(householdId: a['householdId'] as String);
     final up = await files.upload(
@@ -96,7 +96,7 @@ void main() {
     );
   });
 
-  test('upload without a synced pet row is denied', () async {
+  test('[REQ-SYNC-001] upload without a synced pet row is denied', () async {
     final a = await register('nopet@muru.app');
     final up = await files.upload(
       bearerToken: a['token'] as String,
@@ -109,7 +109,7 @@ void main() {
     expect(up.status, 403);
   });
 
-  test('upload for another household pet is denied', () async {
+  test('[REQ-DOC-005] upload for another household pet is denied', () async {
     final a = await register('own@muru.app');
     final b = await register('otherhh@muru.app');
     await seedPet(householdId: b['householdId'] as String);
@@ -124,7 +124,7 @@ void main() {
     expect(up.status, 403);
   });
 
-  test('delete with empty stored pet_id still rejects archived pet', () async {
+  test('[REQ-PET-003] delete with empty stored pet_id still rejects archived pet', () async {
     final a = await register('emptypet@muru.app');
     final hid = a['householdId'] as String;
     await seedPet(householdId: hid, archived: false);
@@ -179,7 +179,7 @@ void main() {
     expect(deleted.status, 403);
   });
 
-  test('empty upload bytes return 400', () async {
+  test('[REQ-DOC-005] empty upload bytes return 400', () async {
     final a = await register('emptyb@muru.app');
     await seedPet(householdId: a['householdId'] as String);
     final up = await files.upload(
@@ -193,7 +193,7 @@ void main() {
     expect(up.status, 400);
   });
 
-  test('upload pace survives handler restart', () async {
+  test('[REQ-DOC-007] upload pace survives handler restart', () async {
     final a = await register('pace@muru.app');
     await seedPet(householdId: a['householdId'] as String);
     files = HouseholdFileHandlers(
@@ -234,7 +234,7 @@ void main() {
     expect(second.status, 429);
   });
 
-  test('household plan tier survives auth restart', () async {
+  test('[REQ-PLAN-002] household plan tier survives auth restart', () async {
     final dir = Directory.systemTemp.createTempSync('muru-auth-');
     addTearDown(() => dir.deleteSync(recursive: true));
     final path = '${dir.path}/auth.json';

@@ -11,7 +11,7 @@ String _fn(String src, String signature, String next) {
 }
 
 void main() {
-  test('web listed loops and rememberListed cap hold in release', () {
+  test('[REQ-WEB-001] web listed loops and rememberListed cap hold in release', () {
     final src = File('lib/household_web_files.dart').readAsStringSync();
     final remember = _fn(src, 'void rememberListed(', 'void _rememberInStore');
     expect(remember, contains('_listed.length >= _maxListed'));
@@ -25,7 +25,7 @@ void main() {
     );
   });
 
-  test('web add and replace have pre/post asserts', () {
+  test('[REQ-WEB-001] web add and replace have pre/post asserts', () {
     final src = File('lib/household_web_files.dart').readAsStringSync();
     for (final part in [
       _fn(src, 'Future<void> add({', 'Future<void> replace({'),
@@ -36,7 +36,7 @@ void main() {
     }
   });
 
-  test('web rememberListed sizeBytes is StorageBytes', () {
+  test('[REQ-WEB-001] web rememberListed sizeBytes is StorageBytes', () {
     final src = File('lib/household_web_files.dart').readAsStringSync();
     expect(src, contains('StorageBytes? sizeBytes'));
     expect(src.contains('int sizeBytes = 1'), isFalse);

@@ -98,7 +98,7 @@ void main() {
     );
   }
 
-  test('waiter stores when the first put failed and the id is free', () async {
+  test('[REQ-DOC-005] waiter stores when the first put failed and the id is free', () async {
     final gated = _GatePutStore(objects)..failFirst = true;
     final files = handlers(gated);
     final a = await register('waiter-fail@muru.app');
@@ -134,7 +134,7 @@ void main() {
     expect(down.bytes, utf8.encode('%PDF-second'));
   });
 
-  test('retry upload does not restore a confirmed delete of the same id',
+  test('[REQ-DOC-005] retry upload does not restore a confirmed delete of the same id',
       () async {
     final files = handlers(objects);
     final a = await register('retry-tomb@muru.app');

@@ -6,7 +6,7 @@ import 'package:muru_mobile/household_screen_files.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 
 void main() {
-  test('saving a profile photo does not write a /photos/ sentinel', () async {
+  test('[REQ-DOC-005] saving a profile photo does not write a /photos/ sentinel', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
@@ -36,7 +36,7 @@ void main() {
     expect(pet!.photo.path.startsWith('/photos/'), isFalse);
   });
 
-  test('saving a profile photo keeps the preferred weight unit', () async {
+  test('[REQ-SAL-003] saving a profile photo keeps the preferred weight unit', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();

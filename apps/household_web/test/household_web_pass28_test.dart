@@ -8,7 +8,7 @@ import 'package:muru_household_web/web_household_screen_files.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 void main() {
-  test('web failed session write gate blocks household file delete', () async {
+  test('[REQ-DOC-005] web failed session write gate blocks household file delete', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdWebFileClient(
       api: api,
@@ -35,7 +35,7 @@ void main() {
     expect(api.remote.containsKey('web-lookup-del'), isTrue);
   });
 
-  testWidgets('web Documents delete stops when the session write gate fails',
+  testWidgets('[REQ-DOC-005] web Documents delete stops when the session write gate fails',
       (tester) async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);

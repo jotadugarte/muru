@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-CARE-001 — CareTask core + pet isolation
 void main() {
   group('CareTask core [REQ-CARE-001]', () {
-    test('requires CareTaskId and PetId; optional schedule', () {
+    test('[REQ-CARE-001] requires CareTaskId and PetId; optional schedule', () {
       expect(() => CareTaskId(''), throwsArgumentError);
       final task = CareTask(
         id: CareTaskId('t1'),
@@ -16,7 +16,7 @@ void main() {
       expect(task.scheduleHint!.value, 'daily');
     });
 
-    test('completing pet A never completes pet B; attribution recorded', () {
+    test('[REQ-CARE-001] completing pet A never completes pet B; attribution recorded', () {
       final book = CareTaskBook();
       book.add(
         CareTask(id: CareTaskId('a1'), petId: PetId('a'), title: 'Walk'),
@@ -36,7 +36,7 @@ void main() {
       expect(book.forPet(PetId('b')).single.id.value, 'b1');
     });
 
-    test('pet mismatch on complete is rejected', () {
+    test('[REQ-CARE-001] pet mismatch on complete is rejected', () {
       final book = CareTaskBook();
       book.add(
         CareTask(id: CareTaskId('a1'), petId: PetId('a'), title: 'Walk'),
@@ -52,7 +52,7 @@ void main() {
       );
     });
 
-    test('suggestion chips are optional never required', () {
+    test('[REQ-CARE-001] suggestion chips are optional never required', () {
       const chips = CareTaskSuggestionChips();
       for (final chip in CareTaskSuggestionChips.defaults) {
         expect(chips.isRequired(chip), isFalse);

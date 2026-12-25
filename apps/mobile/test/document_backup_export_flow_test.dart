@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Status: shared'), findsOneWidget);
   });
 
-  testWidgets('empty export shows message BE-10=A', (tester) async {
+  testWidgets('[REQ-DOC-003] empty export shows message BE-10=A', (tester) async {
     await pumpDocs(tester);
     await tester.tap(find.text('Export all household documents'));
     await tester.pumpAndSettle();
@@ -77,7 +77,7 @@ void main() {
     expect(find.text('Status: empty'), findsOneWidget);
   });
 
-  testWidgets('share cancel is neutral BE-10=A', (tester) async {
+  testWidgets('[REQ-DOC-003] share cancel is neutral BE-10=A', (tester) async {
     store.add(
       LocalDocument(
         id: DocumentId('d1'),
@@ -96,13 +96,13 @@ void main() {
     expect(find.textContaining('Could not export'), findsNothing);
   });
 
-  testWidgets('per-pet export button present BE-7=AB', (tester) async {
+  testWidgets('[REQ-DOC-003] per-pet export button present BE-7=AB', (tester) async {
     await pumpDocs(tester);
     expect(find.textContaining('Export this pet: luna'), findsOneWidget);
     expect(find.textContaining('Export this pet: max'), findsOneWidget);
   });
 
-  testWidgets('Settings shortcut opens Documents BE-12=C BE-FC-1=A',
+  testWidgets('[REQ-DOC-005] Settings shortcut opens Documents BE-12=C BE-FC-1=A',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -124,7 +124,7 @@ void main() {
     expect(find.textContaining('cada dispositivo'), findsOneWidget);
   });
 
-  testWidgets('share failed shows error + retry BM-069', (tester) async {
+  testWidgets('[REQ-DOC-003] share failed shows error + retry BM-069', (tester) async {
     store.add(
       LocalDocument(
         id: DocumentId('d1'),
@@ -147,7 +147,7 @@ void main() {
     expect(find.text('Status: shared'), findsOneWidget);
   });
 
-  testWidgets('non-household actor cannot export BE-11=A', (tester) async {
+  testWidgets('[REQ-DOC-003] non-household actor cannot export BE-11=A', (tester) async {
     final outsider = DocumentBackupExportController(
       documentStore: store,
       actor: ParticipantId('stranger'),
@@ -171,7 +171,7 @@ void main() {
     expect(outsider.canExport, isFalse);
   });
 
-  test('per-pet export uses household ZIP when local bytes are absent',
+  test('[REQ-DOC-003] per-pet export uses household ZIP when local bytes are absent',
       () async {
     final api = FakeHouseholdFileApi();
     await api.upload(

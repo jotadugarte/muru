@@ -96,7 +96,7 @@ void main() {
     );
   }
 
-  test('duplicate upload is not success while a confirmed delete is in flight',
+  test('[REQ-DOC-005] duplicate upload is not success while a confirmed delete is in flight',
       () async {
     final gated = _PublishThenGateStore(objects);
     final files = handlers(gated);

@@ -18,7 +18,7 @@ class _FailOnceDeleteApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('failed session lookup on web list refresh does not retry a queued delete',
+  test('[REQ-WEB-001] failed session lookup on web list refresh does not retry a queued delete',
       () async {
     final api = _FailOnceDeleteApi();
     final client = HouseholdWebFileClient(

@@ -8,7 +8,7 @@ import 'package:muru_sync/muru_sync.dart';
 
 /// End-to-end Cimientos happy path with fakes. REQ-HOG-001 / REQ-INV-001 / REQ-SYNC-001
 void main() {
-  testWidgets('create household, invite, accept, sync', (tester) async {
+  testWidgets('[REQ-HOG-001] create household, invite, accept, sync', (tester) async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final repo = CimientosRepository(db);

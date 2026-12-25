@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('quick save + advanced + Salud checkbox', (tester) async {
+  testWidgets('[REQ-INC-001] quick save + advanced + Salud checkbox', (tester) async {
     await pumpHome(tester);
     expect(find.text('Müru · Incidents'), findsOneWidget);
     expect(find.textContaining('never diagnoses'), findsOneWidget);
@@ -64,7 +64,7 @@ void main() {
     expect(controller.status, 'incident-saved-with-salud');
   });
 
-  testWidgets('archived pet rejects incident write', (tester) async {
+  testWidgets('[REQ-INC-001] archived pet rejects incident write', (tester) async {
     await pumpHome(tester);
     await tapVisible(tester, find.text('Open archived pet'));
     expect(controller.status, 'pet-archived');
@@ -72,7 +72,7 @@ void main() {
     expect(controller.status, 'incident-readonly');
   });
 
-  testWidgets('other without note is rejected (no sentinel)', (tester) async {
+  testWidgets('[REQ-INC-001] other without note is rejected (no sentinel)', (tester) async {
     await pumpHome(tester);
     await tapVisible(tester, find.text('Open active pet'));
     await tapVisible(tester, find.text('Other'));

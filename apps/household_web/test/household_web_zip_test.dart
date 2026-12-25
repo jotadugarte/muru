@@ -56,7 +56,7 @@ class _ListMissingApi implements HouseholdFileApi {
 
 /// REQ-DOC-003 / REQ-DOC-008 / REQ-WEB-001
 void main() {
-  test('web ZIP needs internet', () async {
+  test('[REQ-DOC-003] web ZIP needs internet', () async {
     final api = FakeHouseholdFileApi();
     api.remote['d1'] = const [0x25, 0x50, 0x44, 0x46];
     api.remotePets['d1'] = PetId('luna');
@@ -76,7 +76,7 @@ void main() {
     expect(exporter.error!.toLowerCase(), contains('internet'));
   });
 
-  test('web ZIP with internet packs readable files', () async {
+  test('[REQ-DOC-003] web ZIP with internet packs readable files', () async {
     final api = FakeHouseholdFileApi();
     api.remote['d1'] = const [0x25, 0x50, 0x44, 0x46];
     api.remotePets['d1'] = PetId('luna');
@@ -96,7 +96,7 @@ void main() {
     expect(archive.files.any((f) => f.name.contains('d1')), isTrue);
   });
 
-  test('web ZIP packs a file uploaded on another device after reload', () async {
+  test('[REQ-DOC-003] web ZIP packs a file uploaded on another device after reload', () async {
     final api = FakeHouseholdFileApi();
     await api.upload(
       id: DocumentId('d-phone'),
@@ -119,7 +119,7 @@ void main() {
     expect(archive.files.any((f) => f.name.contains('d-phone')), isTrue);
   });
 
-  test('web ZIP packs a stored file larger than 10 MiB', () async {
+  test('[REQ-DOC-003] web ZIP packs a stored file larger than 10 MiB', () async {
     final api = FakeHouseholdFileApi();
     final big = List<int>.filled(10 * 1024 * 1024 + 8, 1);
     big[0] = 0x25;
@@ -142,7 +142,7 @@ void main() {
     expect(zip, isNotNull);
   });
 
-  test('web ZIP skips a listed file that cannot be downloaded', () async {
+  test('[REQ-DOC-003] web ZIP skips a listed file that cannot be downloaded', () async {
     final inner = FakeHouseholdFileApi();
     await inner.upload(
       id: DocumentId('kept'),
@@ -167,7 +167,7 @@ void main() {
     expect(archive.files.any((f) => f.name.contains('kept')), isTrue);
   });
 
-  test('web copy says files live in Müru and are encrypted', () {
+  test('[REQ-DOC-008] web copy says files live in Müru and are encrypted', () {
     expect(
       BrowserLocalDocumentStore.guidance.toLowerCase(),
       contains('every device'),

@@ -86,7 +86,7 @@ void main() {
     );
   }
 
-  test('confirmed delete is not undone by a late put of the same id', () async {
+  test('[REQ-DOC-005] confirmed delete is not undone by a late put of the same id', () async {
     final gated = _GatePutStore(objects);
     final files = HouseholdFileHandlers(
       auth: auth,

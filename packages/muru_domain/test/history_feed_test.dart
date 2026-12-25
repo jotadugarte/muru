@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-HIST-001 / REQ-HIST-002
 void main() {
   group('History feed [REQ-HIST-001][REQ-HIST-002]', () {
-    test('default aggregates day-to-day sources with attribution', () {
+    test('[REQ-HIST-001] default aggregates day-to-day sources with attribution', () {
       final feed = HouseholdHistoryFeed(
         feedingLogs: [
           FeedingLog(
@@ -59,7 +59,7 @@ void main() {
       );
     });
 
-    test('opt-in clinical filter returns ClinicalNote notes only', () {
+    test('[REQ-HIST-002] opt-in clinical filter returns ClinicalNote notes only', () {
       final feed = HouseholdHistoryFeed(
         incidents: [
           Incident(
@@ -88,7 +88,7 @@ void main() {
       expect(clinical.single.notes, 'observed limp');
     });
 
-    test('clinical shortcuts are navigation hooks not feed dumps', () {
+    test('[REQ-HIST-002] clinical shortcuts are navigation hooks not feed dumps', () {
       const shortcuts = HistoryClinicalShortcuts();
       expect(shortcuts.weightRoute, 'salud/weight');
       expect(shortcuts.labsRoute, 'salud/labs');
@@ -96,7 +96,7 @@ void main() {
       expect(feed.dayToDay(), isEmpty);
     });
 
-    test('archived-pet past events remain visible in feed', () {
+    test('[REQ-PET-003] archived-pet past events remain visible in feed', () {
       final feed = HouseholdHistoryFeed(
         careTaskCompletions: [
           CareTaskCompletion(
@@ -111,7 +111,7 @@ void main() {
       expect(feed.dayToDay().single.petId!.value, 'archived-pet');
     });
 
-    test('expense records appear in default History feed', () {
+    test('[REQ-EXP-001] expense records appear in default History feed', () {
       final feed = HouseholdHistoryFeed(
         expenses: [
           Expense(

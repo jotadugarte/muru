@@ -49,7 +49,7 @@ void main() {
     await store.close();
   });
 
-  test('delete is not success while the object is still stored', () async {
+  test('[REQ-DOC-005] delete is not success while the object is still stored', () async {
     final objects = _StuckDeleteStore(MemoryObjectStore());
     final files = HouseholdFileHandlers(
       auth: auth,

@@ -20,7 +20,7 @@ class _RejectDeleteUntilOkApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('failed session lookup on list refresh does not flush a pending delete',
+  test('[REQ-DOC-005] failed session lookup on list refresh does not flush a pending delete',
       () async {
     final api = FakeHouseholdFileApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
@@ -53,7 +53,7 @@ void main() {
     expect(client.pendingDeletes, contains('lookup-flush'));
   });
 
-  test('boot skips pending household writes after a failed session lookup', () {
+  test('[REQ-DOC-005] boot skips pending household writes after a failed session lookup', () {
     final src = File('lib/main.dart').readAsStringSync();
     final start = src.indexOf('Future<HouseholdFileMobileClient> _wireHouseholdFiles');
     expect(start, greaterThan(0));
@@ -62,7 +62,7 @@ void main() {
     expect(body, isNot(contains('} catch (_) {}\n  try {\n    await fileClient.flushPending();')));
   });
 
-  test('Documents refresh uses the household session write gate', () {
+  test('[REQ-DOC-005] Documents refresh uses the household session write gate', () {
     final src = File('lib/document_backup_export_flow.dart').readAsStringSync();
     expect(src, contains('householdFiles'));
     expect(src, contains('refreshListed'));
@@ -72,7 +72,7 @@ void main() {
     );
   });
 
-  test('a failed previous-photo delete keeps the pending profile replace',
+  test('[REQ-DOC-005] a failed previous-photo delete keeps the pending profile replace',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);

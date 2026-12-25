@@ -7,13 +7,13 @@ import 'package:muru_household_web/app_bootstrap.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 void main() {
-  test('web bootstrap pushes session household pets after login', () {
+  test('[REQ-AUTH-002] web bootstrap pushes session household pets after login', () {
     final src = File('lib/app_bootstrap.dart').readAsStringSync();
     expect(src, contains('pushPrimerProducto'));
     expect(src, contains('pushSaludCompleta'));
   });
 
-  test('web file cap follows the household plan, not always Free', () async {
+  test('[REQ-DOC-007] web file cap follows the household plan, not always Free', () async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(fileApi: api);
     addTearDown(boot.db.close);
@@ -34,7 +34,7 @@ void main() {
     expect(boot.docs.limit.value, 2 * 1024 * 1024);
   });
 
-  test('HouseholdShell build stays within 60 lines', () {
+  test('[REQ-WEB-001] HouseholdShell build stays within 60 lines', () {
     final src = File('lib/household_shell.dart').readAsStringSync();
     final start = src.indexOf('Widget build(BuildContext context)');
     expect(start, greaterThan(0));

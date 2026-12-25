@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-PET-002, REQ-PET-003 — Primer producto pet profile + archive (PP-3/4/10)
 void main() {
   group('Pet full profile [REQ-PET-002]', () {
-    test('holds docx profile fields without breed', () {
+    test('[REQ-PET-002] holds docx profile fields without breed', () {
       final pet = PetProfile(
         id: PetId('pet1'),
         householdId: HouseholdId('h1'),
@@ -30,7 +30,7 @@ void main() {
   });
 
   group('Archive / restore [REQ-PET-003]', () {
-    test('archive never hard-deletes; restore when seats free', () {
+    test('[REQ-PET-003] archive never hard-deletes; restore when seats free', () {
       final roster = PetRoster(
         householdId: HouseholdId('h1'),
         maxActivePets: 2,
@@ -67,7 +67,7 @@ void main() {
       expect(roster.activeCount, 2);
     });
 
-    test('downgrade chooser enforces active <= quota; any Participante', () {
+    test('[REQ-PET-002] downgrade chooser enforces active <= quota; any Participante', () {
       final roster = PetRoster(
         householdId: HouseholdId('h1'),
         maxActivePets: 4,
@@ -86,7 +86,7 @@ void main() {
       expect(roster.contains(PetId('3')), isTrue);
     });
 
-    test('chooser rejects keeping more than new quota', () {
+    test('[REQ-PET-002] chooser rejects keeping more than new quota', () {
       final roster = PetRoster(
         householdId: HouseholdId('h1'),
         maxActivePets: 3,

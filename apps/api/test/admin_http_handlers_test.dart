@@ -43,7 +43,7 @@ void main() {
     expect(result.status, 401);
   });
 
-  test('updateTier rejects unknown tier and non-positive limits', () async {
+  test('[REQ-PLAN-002] updateTier rejects unknown tier and non-positive limits', () async {
     await store.adminAuth.createAdmin(
       id: AdminUserId('adm-http-2'),
       email: EmailAddress('http2@muru.test'),

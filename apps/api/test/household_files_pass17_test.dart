@@ -121,7 +121,7 @@ void main() {
     );
   }
 
-  test('simultaneous same-id upload stores when the first put fails', () async {
+  test('[REQ-DOC-005] simultaneous same-id upload stores when the first put fails', () async {
     final files = handlers(_FailFirstPutStore(objects));
     final a = await register('simul-fail@muru.app');
     await seedPet(a);
@@ -154,7 +154,7 @@ void main() {
     expect(down.status, 200);
   });
 
-  test('in-flight upload reports deleted when a confirmed delete wins',
+  test('[REQ-DOC-005] in-flight upload reports deleted when a confirmed delete wins',
       () async {
     final gated = _GatePutStore(objects);
     final files = handlers(gated);

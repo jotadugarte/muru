@@ -3,7 +3,7 @@ import 'package:muru_domain/muru_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('a /photos/ device path is persisted as empty and read as cache',
+  test('[REQ-DOC-001] a /photos/ device path is persisted as empty and read as cache',
       () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);

@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-DOC-007 / REQ-PLAN-002
 void main() {
   group('Plan file caps [REQ-DOC-007]', () {
-    test('each plan has max file size and upload pace defaults', () {
+    test('[REQ-DOC-007] each plan has max file size and upload pace defaults', () {
       final tier = DomainPlanTierConfig(
         id: PlanTier.free,
         maxSeats: 2,
@@ -17,7 +17,7 @@ void main() {
       expect(tier.uploadPaceWindowMinutes, 10);
     });
 
-    test('admin can change one plan without changing others', () {
+    test('[REQ-DOC-007] admin can change one plan without changing others', () {
       final free = DomainPlanTierConfig(
         id: PlanTier.free,
         maxSeats: 2,
@@ -41,7 +41,7 @@ void main() {
       expect(family.uploadPaceFiles, 20);
     });
 
-    test('old maxLocalDocumentBytes no longer limits household files', () {
+    test('[REQ-DOC-005] old maxLocalDocumentBytes no longer limits household files', () {
       final store = LocalDocumentStore(
         limit: StorageBytes(10 * 1024 * 1024),
       );
@@ -68,7 +68,7 @@ void main() {
       expect(store.totalBytes.value, greaterThan(5 * 1024 * 1024));
     });
 
-    test('exceeding pace pauses only that person until window is back under pace',
+    test('[REQ-DOC-007] exceeding pace pauses only that person until window is back under pace',
         () {
       final pace = UploadPaceBook(
         maxFiles: 2,

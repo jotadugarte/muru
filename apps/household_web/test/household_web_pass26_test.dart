@@ -17,7 +17,7 @@ class _RaisedCapApi extends FakeSyncApi {
 }
 
 void main() {
-  test('web catalog refresh reapplies the household file cap', () async {
+  test('[REQ-DOC-007] web catalog refresh reapplies the household file cap', () async {
     final api = FakeHouseholdFileApi();
     final boot = HouseholdWebBootstrap(
       fileApi: api,

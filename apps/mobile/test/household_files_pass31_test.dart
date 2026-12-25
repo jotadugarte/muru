@@ -41,7 +41,7 @@ class _HoldListAndDownloadApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('open download after confirmed delete does not restore the local copy',
+  test('[REQ-DOC-005] open download after confirmed delete does not restore the local copy',
       () async {
     final api = _HoldDownloadApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
@@ -75,7 +75,7 @@ void main() {
     expect(store.allLocalDocuments(), isEmpty);
   });
 
-  test('stale list refresh after delete does not restore the local copy',
+  test('[REQ-DOC-005] stale list refresh after delete does not restore the local copy',
       () async {
     final api = _HoldListAndDownloadApi();
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));

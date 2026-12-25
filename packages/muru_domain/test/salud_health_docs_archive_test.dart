@@ -21,7 +21,7 @@ PetProfile _pet({required bool archived}) => PetProfile(
 /// REQ-SAL-007 / REQ-SAL-008 — health vault + archive read-only
 void main() {
   group('Health LocalDocument + archive [REQ-SAL-007][REQ-SAL-008]', () {
-    test('health kind filters vault; per-file cap applies', () {
+    test('[REQ-DOC-007] health kind filters vault; per-file cap applies', () {
       final store = LocalDocumentStore(limit: StorageBytes(1000));
       store.add(
         LocalDocument(
@@ -61,7 +61,7 @@ void main() {
       );
     });
 
-    test('archived pet: reads OK, writes rejected; active Participante writes', () {
+    test('[REQ-PET-003] archived pet: reads OK, writes rejected; active Participante writes', () {
       final roster = PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));
       final gate = SaludWriteGate(roster: roster);

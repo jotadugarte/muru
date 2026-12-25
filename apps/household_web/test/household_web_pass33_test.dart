@@ -4,7 +4,7 @@ import 'package:muru_household_web/household_web_files.dart';
 import 'package:muru_mobile/household_file_sync.dart';
 
 void main() {
-  test('a later successful add does not drop a queued web delete', () async {
+  test('[REQ-WEB-001] a later successful add does not drop a queued web delete', () async {
     final api = FakeHouseholdFileApi();
     final client = HouseholdWebFileClient(
       api: api,

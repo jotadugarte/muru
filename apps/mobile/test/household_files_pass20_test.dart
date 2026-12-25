@@ -54,7 +54,7 @@ class _HeicRejectApi extends FakeHouseholdFileApi {
 }
 
 void main() {
-  test('HEIC fallback retry replaces cached HEIC with the stored JPG', () async {
+  test('[REQ-DOC-006] HEIC fallback retry replaces cached HEIC with the stored JPG', () async {
     final api = _HeicJpegApi()..failExists = true;
     final client = HouseholdFileMobileClient(
       api: api,
@@ -79,7 +79,7 @@ void main() {
     expect(client.localBytes(DocumentId('heic-flush')), const [0xFF, 0xD8, 0xFF, 0xD9]);
   });
 
-  test('rejected HEIC fallback does not keep a local half file', () async {
+  test('[REQ-DOC-006] rejected HEIC fallback does not keep a local half file', () async {
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     final client = HouseholdFileMobileClient(
       api: _HeicRejectApi(),

@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 
 /// REQ-DOC-007 / REQ-PLAN-002
 void main() {
-  test('persists max file size and upload pace in plan_catalog_cache', () async {
+  test('[REQ-DOC-007] persists max file size and upload pace in plan_catalog_cache', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     await repo.cachePlanCatalog([

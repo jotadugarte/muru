@@ -55,7 +55,7 @@ void main() {
     );
   }
 
-  test('list includes the stored file size', () async {
+  test('[REQ-DOC-005] list includes the stored file size', () async {
     final files = HouseholdFileHandlers(
       auth: auth,
       catalog: store.planCatalog,
@@ -84,7 +84,7 @@ void main() {
     expect(row['sizeBytes'], bytes.length);
   });
 
-  test('releasing a failed upload pace hit keeps a later successful hit',
+  test('[REQ-DOC-007] releasing a failed upload pace hit keeps a later successful hit',
       () async {
     final userId = UserId('pace-user');
     final first = DateTime.utc(2026, 12, 22, 12);
@@ -130,7 +130,7 @@ void main() {
     expect(rows.single[0], second);
   });
 
-  test('same-id reclaim after a deleted winner is bounded', () {
+  test('[REQ-DOC-005] same-id reclaim after a deleted winner is bounded', () {
     final source = File('lib/src/household_files.dart').readAsStringSync();
     expect(
       source.contains('_maxReclaim') || source.contains('maxReclaim'),
