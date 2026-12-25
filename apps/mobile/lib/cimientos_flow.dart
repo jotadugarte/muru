@@ -43,7 +43,7 @@ class CimientosFlowController {
   final EmailAddress ownerEmail;
 
   /// When set (API deploy), issue via `/auth/invite/issue` for cross-device accept.
-  final Future<({String code, String magicToken})?> Function({
+  final Future<({String code})?> Function({
     required String inviteeContact,
   })? remoteIssueInvite;
 
@@ -54,7 +54,7 @@ class CimientosFlowController {
   String? inviteCode;
   String? status;
 
-  Future<({String code, String magicToken})?> Function({
+  Future<({String code})?> Function({
     required String inviteeContact,
   })? _effectiveRemoteIssue() {
     if (remoteIssueInvite != null) return remoteIssueInvite;
@@ -69,7 +69,7 @@ class CimientosFlowController {
         inviteePhone: '+5067000',
       );
       if (issued == null) return null;
-      return (code: issued.code, magicToken: issued.magicToken);
+      return (code: issued.code);
     };
   }
 
@@ -99,7 +99,6 @@ class CimientosFlowController {
         throw StateError('API invite issue failed');
       }
       inviteCode = issued.code;
-      deepLinks.handle(issued.magicToken);
       status = 'invite-ready';
       return;
     }

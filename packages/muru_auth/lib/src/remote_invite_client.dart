@@ -16,7 +16,7 @@ class RemoteInviteClient {
     return Uri.parse('$root$path');
   }
 
-  Future<({String code, String magicToken, String webLink})?> issueInvite({
+  Future<({String code})?> issueInvite({
     required String token,
     required String inviteeContact,
     String? inviteePhone,
@@ -35,11 +35,10 @@ class RemoteInviteClient {
       body: jsonEncode(body),
     );
     if (response.statusCode != 200) return null;
-    final map = jsonDecode(response.body) as Map<String, dynamic>;
-    final code = map['code'] as String?;
-    final magic = map['magicToken'] as String?;
-    final link = map['webLink'] as String?;
-    if (code == null || magic == null || link == null) return null;
-    return (code: code, magicToken: magic, webLink: link);
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) return null;
+    final code = decoded['code'];
+    if (code is! String || code.isEmpty) return null;
+    return (code: code);
   }
 }

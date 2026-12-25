@@ -108,7 +108,7 @@ class ApiAuthClient {
   }
 
   /// Issue invite as authenticated Dueño. REQ-INV-001
-  Future<({String code, String magicToken, String webLink})?> issueInvite({
+  Future<({String code})?> issueInvite({
     required String token,
     required String inviteeContact,
     String? inviteePhone,

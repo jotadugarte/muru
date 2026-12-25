@@ -759,8 +759,6 @@ class HouseholdHttpHandlers {
         status: 200,
         body: {
           'code': issued.code,
-          'magicToken': issued.magicToken,
-          'webLink': issued.webLink,
         },
       );
     } on StateError catch (e) {
