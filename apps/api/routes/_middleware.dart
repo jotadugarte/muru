@@ -14,19 +14,23 @@ Future<HouseholdAuthMemory> ensureHouseholdAuthStore() {
   final future = () async {
     final existing = _householdAuthStore;
     if (existing != null) return existing;
-    final webBase = Platform.environment['MURU_HOUSEHOLD_WEB_BASE'] ??
+    final webBase =
+        Platform.environment['MURU_HOUSEHOLD_WEB_BASE'] ??
         'https://household.muru.app';
     final persist = Platform.environment['MURU_HOUSEHOLD_AUTH_FILE'];
     final store = HouseholdAuthMemory(
       householdWebBaseUrl: webBase,
       persistPath: persist,
-      onSendResetEmail: (to, link) async {
-        // Ops sink: durable logs until a real email provider is wired.
-        stderr.writeln('MURU_HOUSEHOLD_MAIL to=$to link=$link');
-      },
-      onSendInviteSms: (to, link) async {
-        stderr.writeln('MURU_HOUSEHOLD_SMS to=$to link=$link');
-      },
+      onSendResetEmail: (to, link) => _deliverHouseholdSend(
+        channel: 'MAIL',
+        to: to,
+        link: link,
+      ),
+      onSendInviteSms: (to, link) => _deliverHouseholdSend(
+        channel: 'SMS',
+        to: to,
+        link: link,
+      ),
     );
     await store.loadPersisted();
     _householdAuthStore = store;
@@ -40,7 +44,9 @@ Future<HouseholdAuthMemory> ensureHouseholdAuthStore() {
 HouseholdAuthMemory get householdAuthStore {
   final store = _householdAuthStore;
   if (store == null) {
-    throw StateError('household auth store not ready — await ensureHouseholdAuthStore');
+    throw StateError(
+      'household auth store not ready — await ensureHouseholdAuthStore',
+    );
   }
   return store;
 }
@@ -90,8 +96,54 @@ String _resolveAllowedOrigin(String? origin) {
   final fromEnv = Platform.environment['MURU_CORS_ORIGINS'];
   final allowlist = (fromEnv == null || fromEnv.trim().isEmpty)
       ? _defaultCorsOrigins
-      : fromEnv.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      : fromEnv
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
   if (allowlist.contains('*')) return '*';
   if (origin != null && allowlist.contains(origin)) return origin;
   return allowlist.first;
+}
+
+/// Logs only attempt plus success or failure. REQ-AUTH-003 / REQ-INV-001
+Future<void> _deliverHouseholdSend({
+  required String channel,
+  required String to,
+  required String link,
+}) async {
+  assert(channel == 'MAIL' || channel == 'SMS', 'pre: send channel');
+  assert(to.isNotEmpty, 'pre: destination present');
+  assert(link.isNotEmpty, 'pre: link present');
+  stderr.writeln('MURU_HOUSEHOLD_$channel attempt');
+  try {
+    await _writePracticeDelivery(channel: channel, to: to, link: link);
+    stderr.writeln('MURU_HOUSEHOLD_$channel success');
+  } on Object {
+    stderr.writeln('MURU_HOUSEHOLD_$channel failure');
+  }
+}
+
+/// Local/test practice mailbox. Never used in production. REQ-AUTH-003
+Future<void> _writePracticeDelivery({
+  required String channel,
+  required String to,
+  required String link,
+}) async {
+  final env = Platform.environment;
+  final mode = (env['MURU_ENV'] ?? '').trim().toLowerCase();
+  if (mode != 'local' && mode != 'test') {
+    return;
+  }
+  final path = (env['MURU_HOUSEHOLD_PRACTICE_MAIL_FILE'] ?? '').trim();
+  if (path.isEmpty) {
+    return;
+  }
+  assert(path.isNotEmpty, 'pre: practice file path');
+  final file = File(path);
+  await file.writeAsString(
+    '$channel $to $link\n',
+    mode: FileMode.append,
+    flush: true,
+  );
 }
