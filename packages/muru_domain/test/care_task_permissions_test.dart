@@ -36,7 +36,7 @@ void main() {
       expect(gate.canRead(petId: PetId('a')), isTrue);
     });
 
-    test('[REQ-CARE-001] archived pet rejects CareTask writes; reads OK', () {
+    test('[REQ-CARE-002] archived pet rejects CareTask writes; reads OK', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));

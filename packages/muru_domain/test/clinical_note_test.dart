@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-SAL-004 — clinical notes as human records
 void main() {
   group('ClinicalNote [REQ-SAL-004]', () {
-    test('[REQ-SAL-005] stores note with label and author; optional links', () {
+    test('[REQ-SAL-004] stores note with label and author; optional links', () {
       final book = ClinicalNoteBook();
       book.add(
         ClinicalNote(

@@ -22,7 +22,7 @@ void main() {
       expect(row.photoDocumentId, isNull);
     });
 
-    test('[REQ-DOC-005] optional severity, duration minutes+text, photo DocumentId', () {
+    test('[REQ-INC-002] optional severity, duration minutes+text, photo DocumentId', () {
       final book = IncidentBook();
       book.add(
         Incident(

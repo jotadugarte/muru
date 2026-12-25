@@ -49,7 +49,7 @@ const _schema9 = <String>[
 ];
 
 void main() {
-  test('[REQ-ARCH-001] schema 3 upgrades to 12 without a duplicate attachment_missing column',
+  test('[REQ-SAL-005] schema 3 upgrades to 12 without a duplicate attachment_missing column',
       () async {
     await _upgradeHistorical(_schema3, 3);
   });

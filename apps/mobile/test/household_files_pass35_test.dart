@@ -19,7 +19,7 @@ HouseholdFileMobileClient _client(FakeHouseholdFileApi api) {
 }
 
 void main() {
-  test('[REQ-AUTH-003] unreachable session lookup queues an add without presetting offline',
+  test('[REQ-DOC-005] unreachable session lookup queues an add without presetting offline',
       () async {
     final api = FakeHouseholdFileApi();
     final client = _client(api);

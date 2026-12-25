@@ -6,7 +6,7 @@ import 'package:muru_mobile/l10n/app_localizations.dart';
 
 /// REQ-INC-005 / INC-L10N=A — kind keys resolve in es+en
 void main() {
-  testWidgets('[REQ-SAL-005] kind labels resolve for en and es', (tester) async {
+  testWidgets('[REQ-INC-005] kind labels resolve for en and es', (tester) async {
     late AppLocalizations en;
     late AppLocalizations es;
     await tester.pumpWidget(

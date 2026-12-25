@@ -57,7 +57,7 @@ void main() {
     );
   });
 
-  testWidgets('[REQ-PET-003] archived pet rejects care write', (tester) async {
+  testWidgets('[REQ-CARE-002] archived pet rejects care write', (tester) async {
     await pumpHome(tester);
     await tapVisible(tester, find.text('Open archived pet'));
     expect(controller.status, 'pet-archived');

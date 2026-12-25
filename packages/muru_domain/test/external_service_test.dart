@@ -62,7 +62,7 @@ void main() {
       expect(appts.all().single.notes, 'annual checkup');
     });
 
-    test('[REQ-PET-003] archived pet rejects pet-linked appointment writes', () {
+    test('[REQ-SVC-002] archived pet rejects pet-linked appointment writes', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(archived: false));

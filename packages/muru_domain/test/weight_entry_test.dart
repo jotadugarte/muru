@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-SAL-003 — weight + preferred-unit chart; no ideal advice
 void main() {
   group('WeightEntry [REQ-SAL-003]', () {
-    test('[REQ-DOC-006] chart series converts mixed units to preferred', () {
+    test('[REQ-SAL-003] chart series converts mixed units to preferred', () {
       final chart = WeightChartService(preferredUnit: WeightUnit.kg);
       chart.add(
         WeightEntry(

@@ -23,7 +23,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('[REQ-HIST-001] weight + history + notes/labs/plans + health vault', (
+  testWidgets('[REQ-SAL-002] weight + history + notes/labs/plans + health vault', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -106,7 +106,7 @@ void main() {
     expect(find.text('Health vault: 1'), findsOneWidget);
   });
 
-  testWidgets('[REQ-PET-003] archived pet Salud writes are rejected', (tester) async {
+  testWidgets('[REQ-SAL-008] archived pet Salud writes are rejected', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: SaludCompletaHome(controller: controller)),
     );

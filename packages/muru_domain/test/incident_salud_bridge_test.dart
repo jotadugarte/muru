@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-INC-003 — INC-3=B optional Salud bridge
 void main() {
   group('Incident Salud bridge [REQ-INC-003]', () {
-    test('[REQ-SAL-005] default no ClinicalNote; flag creates note label only', () {
+    test('[REQ-INC-003] default no ClinicalNote; flag creates note label only', () {
       final notes = ClinicalNoteBook();
       final book = IncidentBook(notes: notes);
       final without = book.addWithOptionalSaludBridge(

@@ -1,9 +1,6 @@
 import 'package:dart_frog/dart_frog.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:muru_api/src/household_auth.dart';
-import 'package:muru_api/src/sync_store.dart';
-import 'package:muru_domain/muru_domain.dart';
-import 'package:postgres/postgres.dart';
 import 'package:test/test.dart';
 
 import '../routes/admin/login.dart' as admin_login;
@@ -222,29 +219,7 @@ void main() {
     test(
       '[REQ-PLAN-002] tier update rejects a nested field of the wrong type',
       () async {
-        final store = await SyncStore.connect(
-          endpoint: 'localhost',
-          port: 5432,
-          database: 'muru_test',
-          username: 'muru',
-          password: 'muru',
-          sslMode: SslMode.disable,
-        );
-        await store.resetForTests();
-        await store.adminAuth.createAdmin(
-          id: AdminUserId('adm-json'),
-          email: EmailAddress('json-admin@muru.test'),
-          password: 'write-secret',
-        );
-        final session = await store.adminAuth.login(
-          email: EmailAddress('json-admin@muru.test'),
-          password: 'write-secret',
-        );
-        await store.close();
         when(() => request.method).thenReturn(HttpMethod.put);
-        when(() => request.headers).thenReturn({
-          'authorization': 'Bearer ${session!.token}',
-        });
         stubJson({
           'maxSeats': 'two',
           'maxLocalDocumentBytes': 1024,

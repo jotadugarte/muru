@@ -21,12 +21,12 @@ Future<HouseholdAuthMemory> ensureHouseholdAuthStore() {
     final store = HouseholdAuthMemory(
       householdWebBaseUrl: webBase,
       persistPath: persist,
-      onSendResetEmail: (to, link) => _deliverHouseholdSend(
+      onSendResetEmail: (to, link) => deliverHouseholdSend(
         channel: 'MAIL',
         to: to,
         link: link,
       ),
-      onSendInviteSms: (to, link) => _deliverHouseholdSend(
+      onSendInviteSms: (to, link) => deliverHouseholdSend(
         channel: 'SMS',
         to: to,
         link: link,
@@ -107,17 +107,24 @@ String _resolveAllowedOrigin(String? origin) {
 }
 
 /// Logs only attempt plus success or failure. REQ-AUTH-003 / REQ-INV-001
-Future<void> _deliverHouseholdSend({
+/// [environment] defaults to the process environment. Tests pass a map.
+Future<void> deliverHouseholdSend({
   required String channel,
   required String to,
   required String link,
+  Map<String, String>? environment,
 }) async {
   assert(channel == 'MAIL' || channel == 'SMS', 'pre: send channel');
   assert(to.isNotEmpty, 'pre: destination present');
   assert(link.isNotEmpty, 'pre: link present');
   stderr.writeln('MURU_HOUSEHOLD_$channel attempt');
   try {
-    await _writePracticeDelivery(channel: channel, to: to, link: link);
+    await _writePracticeDelivery(
+      channel: channel,
+      to: to,
+      link: link,
+      environment: environment ?? Platform.environment,
+    );
     stderr.writeln('MURU_HOUSEHOLD_$channel success');
   } on Object {
     stderr.writeln('MURU_HOUSEHOLD_$channel failure');
@@ -129,8 +136,9 @@ Future<void> _writePracticeDelivery({
   required String channel,
   required String to,
   required String link,
+  required Map<String, String> environment,
 }) async {
-  final env = Platform.environment;
+  final env = environment;
   final mode = (env['MURU_ENV'] ?? '').trim().toLowerCase();
   if (mode != 'local' && mode != 'test') {
     return;

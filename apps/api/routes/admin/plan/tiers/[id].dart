@@ -18,6 +18,12 @@ Future<Response> onRequest(RequestContext context, String id) async {
   if (body == null) {
     return jsonBadRequest(invalidJsonError);
   }
+  if (body['maxSeats'] is! int ||
+      body['maxLocalDocumentBytes'] is! int ||
+      body['maxPets'] is! int ||
+      body['features'] is! Map) {
+    return jsonBadRequest(invalidBodyError);
+  }
   final store = await _store();
   try {
     final handlers = AdminHttpHandlers(
