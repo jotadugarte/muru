@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- Invite issue returns the on-screen code only. The magic token and web link stay on the delivery channel. Reset and invite logs no longer store email, phone, or secret links.
 - Production API startup requires `MURU_PG_HOST`, `MURU_PG_DB`, `MURU_PG_USER`, and `MURU_PG_PASSWORD`. A missing or blank value fails instead of silently using localhost or practice credentials. Local and test may still default those values only when `MURU_ENV` is `local` or `test`. Port may still default to 5432. Server table rules also name `household_file_meta_store.dart`.
 
 ### Added
