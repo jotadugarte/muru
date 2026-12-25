@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-PLAN-002 — editable limits including maxPets.
 void main() {
   group('DomainPlanTierConfig limits [REQ-PLAN-002]', () {
-    test('[REQ-DOC-005] carries maxSeats, maxLocalDocumentBytes, and maxPets', () {
+    test('[REQ-PLAN-002] carries maxSeats, maxLocalDocumentBytes, and maxPets', () {
       final tier = DomainPlanTierConfig(
         id: PlanTier.family,
         maxSeats: 4,

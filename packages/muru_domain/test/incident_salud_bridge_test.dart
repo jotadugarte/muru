@@ -38,7 +38,7 @@ void main() {
       expect(note.body, 'vomited after meal');
     });
 
-    test('[REQ-INC-001] delete incident unlinks and keeps ClinicalNote', () {
+    test('[REQ-INC-003] delete incident unlinks and keeps ClinicalNote', () {
       final notes = ClinicalNoteBook();
       final book = IncidentBook(notes: notes);
       final stored = book.addWithOptionalSaludBridge(
@@ -59,7 +59,7 @@ void main() {
       expect(notes.get(noteId)!.label, ClinicalNoteLabel.note);
     });
 
-    test('[REQ-SAL-003] bridge never writes meds/plans/weight', () {
+    test('[REQ-INC-003] bridge never writes meds/plans/weight', () {
       final salud = MinimalSaludLedger();
       final plans = TreatmentPlanBook();
       final weights = WeightChartService(preferredUnit: WeightUnit.kg);

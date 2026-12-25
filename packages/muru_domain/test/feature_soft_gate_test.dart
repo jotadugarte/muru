@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// REQ-PLAN-004 — soft gate + reuse archive-on-downgrade / doc ceiling.
 void main() {
   group('FeatureSoftGate [REQ-PLAN-004]', () {
-    test('[REQ-PLAN-002] feature false soft-gates without deleting retained payloads', () {
+    test('[REQ-PLAN-004] feature false soft-gates without deleting retained payloads', () {
       final store = SoftGatedFeatureStore();
       store.retainPayload(FeatureFlagKey.ai, 'draft-ai-session');
       final gate = FeatureSoftGate(

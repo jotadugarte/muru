@@ -49,7 +49,7 @@ void main() {
       expect(entitlements.isUnkeyedModuleAllowed('incidents'), isTrue);
     });
 
-    test('[REQ-PLAN-002] tier feature map round-trips closed keys only', () {
+    test('[REQ-PLAN-003] tier feature map round-trips closed keys only', () {
       final tier = DomainPlanTierConfig(
         id: PlanTier.familyAi,
         maxSeats: 4,
