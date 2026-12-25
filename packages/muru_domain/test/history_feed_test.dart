@@ -111,7 +111,7 @@ void main() {
       expect(feed.dayToDay().single.petId!.value, 'archived-pet');
     });
 
-    test('[REQ-EXP-001] expense records appear in default History feed', () {
+    test('[REQ-HIST-001] expense records appear in default History feed', () {
       final feed = HouseholdHistoryFeed(
         expenses: [
           Expense(

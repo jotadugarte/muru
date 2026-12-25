@@ -21,7 +21,7 @@ PetProfile _pet({required String id, required bool archived}) => PetProfile(
 /// REQ-EXP-001 / REQ-EXP-002 / REQ-EXP-003
 void main() {
   group('Expense core [REQ-EXP-001][REQ-EXP-002][REQ-EXP-003]', () {
-    test('[REQ-EXP-001] currency required before first expense; single currency enforced', () {
+    test('[REQ-EXP-002] currency required before first expense; single currency enforced', () {
       final book = ExpenseBook();
       final expense = Expense(
         id: ExpenseId('e1'),
@@ -113,7 +113,7 @@ void main() {
       expect(expense.category.custom, isTrue);
     });
 
-    test('[REQ-EXP-001] archived pet rejects pet-linked expense writes', () {
+    test('[REQ-EXP-003] archived pet rejects pet-linked expense writes', () {
       final roster =
           PetRoster(householdId: HouseholdId('h1'), maxActivePets: 2);
       roster.addActive(_pet(id: 'a', archived: false));

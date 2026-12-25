@@ -21,7 +21,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('[REQ-EXP-001] currency gate then shared expense total once', (tester) async {
+  testWidgets('[REQ-EXP-002] currency gate then shared expense total once', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
