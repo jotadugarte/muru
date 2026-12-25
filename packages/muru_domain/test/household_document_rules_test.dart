@@ -152,7 +152,7 @@ void main() {
       expect(s.documentsFor(PetId('luna')), isEmpty);
     });
 
-    test('[REQ-PET-003] archived pet rejects upload and delete', () {
+    test('[REQ-DOC-005] archived pet rejects upload and delete', () {
       final gate = HouseholdDocumentWriteGate();
       expect(
         () => gate.assertWritable(archived: true),

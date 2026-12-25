@@ -291,7 +291,7 @@ void main() {
     expect(paced.body['error'], 'upload_pace');
   });
 
-  test('[REQ-PET-003] archived pet rejects upload; first DocumentId wins', () async {
+  test('[REQ-DOC-005] archived pet rejects upload; first DocumentId wins', () async {
     final a = await register('maria@muru.app');
     final token = a['token'] as String;
     await store.push(
@@ -401,7 +401,7 @@ void main() {
     expect(names, isNot(contains('ciphertext')));
   });
 
-  test('[REQ-PET-003] archived pet rejects upload even if the client omits archived', () async {
+  test('[REQ-DOC-005] archived pet rejects upload even if the client omits archived', () async {
     final a = await register('arch-omit@muru.app');
     final token = a['token'] as String;
     await store.push(
@@ -437,7 +437,7 @@ void main() {
     ), isNull);
   });
 
-  test('[REQ-PET-003] archived pet rejects delete', () async {
+  test('[REQ-DOC-005] archived pet rejects delete', () async {
     final a = await register('arch-del@muru.app');
     await seedPet(a);
     final token = a['token'] as String;

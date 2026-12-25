@@ -90,7 +90,7 @@ void main() {
     expect(client.error, isNotNull);
   });
 
-  test('[REQ-PET-003] archived pet is view-only', () async {
+  test('[REQ-DOC-005] archived pet is view-only', () async {
     api.remote['d1'] = const [1];
     client.archived = true;
     await client.add(

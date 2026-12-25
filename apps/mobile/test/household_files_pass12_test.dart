@@ -10,7 +10,7 @@ import 'package:muru_mobile/http_household_file_api.dart';
 import 'package:muru_mobile/primer_producto_flow.dart';
 
 void main() {
-  test('[REQ-PET-003] archived Documents pet rejects a household file delete', () async {
+  test('[REQ-DOC-005] archived Documents pet rejects a household file delete', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();

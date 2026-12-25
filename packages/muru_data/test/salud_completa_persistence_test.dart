@@ -42,7 +42,7 @@ void main() {
     await db.close();
   });
 
-  test('[REQ-SAL-003] persists extended Salud + weight/notes/labs/plans', () async {
+  test('[REQ-SAL-002] persists extended Salud + weight/notes/labs/plans', () async {
     await repo.saveMedication(
       ActiveMedication(
         id: MedicationId('m1'),

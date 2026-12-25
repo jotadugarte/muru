@@ -106,7 +106,7 @@ void main() {
     expect(api.remote['left-net'], isNotNull);
   });
 
-  test('[REQ-PET-003] archived Primer pet rejects a household file delete', () async {
+  test('[REQ-DOC-005] archived Primer pet rejects a household file delete', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();

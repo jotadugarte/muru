@@ -21,7 +21,7 @@ void main() {
     expect(zip.error, isNotNull);
   });
 
-  test('[REQ-PET-003] web archived pet stays view-only for household files', () async {
+  test('[REQ-DOC-005] web archived pet stays view-only for household files', () async {
     final boot = HouseholdWebBootstrap();
     addTearDown(boot.db.close);
     await boot.salud.ensurePet(archived: true);

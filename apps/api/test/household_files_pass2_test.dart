@@ -124,7 +124,7 @@ void main() {
     expect(up.status, 403);
   });
 
-  test('[REQ-PET-003] delete with empty stored pet_id still rejects archived pet', () async {
+  test('[REQ-DOC-005] delete with empty stored pet_id still rejects archived pet', () async {
     final a = await register('emptypet@muru.app');
     final hid = a['householdId'] as String;
     await seedPet(householdId: hid, archived: false);

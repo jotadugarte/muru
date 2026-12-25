@@ -121,7 +121,7 @@ void main() {
     expect(docs.any((d) => d.id == id), isTrue);
   });
 
-  test('[REQ-PET-003] archived Primer pet rejects a new household file', () async {
+  test('[REQ-DOC-005] archived Primer pet rejects a new household file', () async {
     final db = MuruDatabase.memory();
     addTearDown(db.close);
     final api = FakeHouseholdFileApi();
