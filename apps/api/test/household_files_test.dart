@@ -201,8 +201,9 @@ void main() {
       authorization: 'Bearer ${owner['token']}',
       inviteeContact: 'pedro@muru.app',
     );
+    final magic = auth.inviteLinksSent.last.split('token=').last;
     final pedro = await http.acceptInvite(
-      code: issued.body['magicToken'] as String?,
+      code: magic,
       email: 'pedro@muru.app',
       password: 'invitee99',
     );
