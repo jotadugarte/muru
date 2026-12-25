@@ -212,7 +212,7 @@ void main() {
     expect(client.warning, isNotNull);
   });
 
-  test('[REQ-DOC-001] refreshListed keeps a remote health file in the health vault', () async {
+  test('[REQ-SAL-007] refreshListed keeps a remote health file in the health vault', () async {
     await api.upload(
       id: DocumentId('health-remote'),
       bytes: const [0x25, 0x50, 0x44, 0x46],

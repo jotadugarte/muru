@@ -98,7 +98,7 @@ void main() {
     expect(await repo.getExpense(ExpenseId('e1')), isNull);
   });
 
-  test('[REQ-EXP-001] stale expense LWW does not rewrite winning shares', () async {
+  test('[REQ-SYNC-005] stale expense LWW does not rewrite winning shares', () async {
     await repo.saveHouseholdCurrency(
       HouseholdCurrencySetting(householdId: HouseholdId('h1'), currency: 'CRC'),
       writtenAt: DateTime.utc(2026, 12, 12),

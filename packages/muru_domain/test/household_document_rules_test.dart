@@ -20,7 +20,7 @@ void main() {
       LocalDocumentStore(limit: StorageBytes(maxFile));
 
   group('Household document rules [REQ-DOC-001]', () {
-    test('[REQ-DOC-006] accepts pdf jpeg png and heic upload MIME', () {
+    test('[REQ-DOC-001] accepts pdf jpeg png and heic upload MIME', () {
       expect(MimeType.pdf.isUploadAllowed, isTrue);
       expect(MimeType.jpeg.isUploadAllowed, isTrue);
       expect(MimeType.png.isUploadAllowed, isTrue);
