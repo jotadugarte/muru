@@ -64,7 +64,7 @@ void main() {
     expect(controller.status, 'incident-saved-with-salud');
   });
 
-  testWidgets('[REQ-INC-001] archived pet rejects incident write', (tester) async {
+  testWidgets('[REQ-INC-005] archived pet rejects incident write', (tester) async {
     await pumpHome(tester);
     await tapVisible(tester, find.text('Open archived pet'));
     expect(controller.status, 'pet-archived');
