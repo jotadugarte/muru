@@ -27,7 +27,7 @@ void main() {
       expect(MimeType.heic.isUploadAllowed, isTrue);
     });
 
-    test('[REQ-DOC-005] rejects other types with a notice and no upload', () {
+    test('[REQ-DOC-001] rejects other types with a notice and no upload', () {
       expect(
         () => upload().prepare(
           id: DocumentId('d1'),
@@ -110,7 +110,7 @@ void main() {
       expect(s.totalBytes.value, 160);
     });
 
-    test('[REQ-DOC-005] first successful store of the same DocumentId wins', () {
+    test('[REQ-DOC-001] first successful store of the same DocumentId wins', () {
       final s = store();
       s.add(
         LocalDocument(

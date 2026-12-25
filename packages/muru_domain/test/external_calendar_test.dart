@@ -49,7 +49,7 @@ void main() {
       expect(google.deleted, isEmpty);
     });
 
-    test('[REQ-CAL-001] denied permission keeps in-app calendar working', () async {
+    test('[REQ-CAL-003] denied permission keeps in-app calendar working', () async {
       final google = InMemoryExternalCalendar(
         ExternalCalendarProvider.google,
         permission: CalendarPermission.denied,

@@ -77,7 +77,7 @@ void main() {
     expect(logs.single.outcome, FeedingOutcome.ateAll);
   });
 
-  test('persists calendar events with external ids [REQ-CAL-001]', () async {
+  test('persists calendar events with external ids [REQ-CAL-003]', () async {
     await repo.saveCalendarEvent(
       CalendarEvent(
         id: CalendarEventId('e1'),

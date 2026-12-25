@@ -73,7 +73,7 @@ void main() {
       expect(ledger.vaccineHistory(PetId('a')).length, 3);
     });
 
-    test('[REQ-CAL-001] complete/cancel CalendarEvent still never hard-deletes Salud', () {
+    test('[REQ-SAL-002] complete/cancel CalendarEvent still never hard-deletes Salud', () {
       final ledger = MinimalSaludLedger();
       ledger.addMedication(
         ActiveMedication(
@@ -112,7 +112,7 @@ void main() {
       expect(ledger.vaccineHistory(PetId('a')).length, 1);
     });
 
-    test('[REQ-SAL-006] diagnose and changeTreatment still throw', () {
+    test('[REQ-SAL-001] diagnose and changeTreatment still throw', () {
       final ledger = MinimalSaludLedger();
       expect(
         () => ledger.diagnose(petId: PetId('a'), diagnosis: 'flu'),

@@ -78,7 +78,7 @@ void main() {
   });
 
   group('PP-11 calendar vs MinimalSalud [REQ-CAL-002]', () {
-    test('[REQ-CAL-001] complete/cancel calendar never hard-deletes Salud rows', () {
+    test('[REQ-CAL-002] complete/cancel calendar never hard-deletes Salud rows', () {
       final salud = MinimalSaludLedger();
       salud.addMedication(
         ActiveMedication(

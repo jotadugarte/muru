@@ -123,7 +123,7 @@ void main() {
     expect(pet!.preferredWeightUnit, WeightUnit.lb);
   });
 
-  test('[REQ-CAL-001] rejected calendar LWW does not merge plan links', () async {
+  test('[REQ-SYNC-003] rejected calendar LWW does not merge plan links', () async {
     await repo.saveTreatmentPlan(
       TreatmentPlanRecord(
         id: TreatmentPlanId('tp1'),
@@ -169,7 +169,7 @@ void main() {
     expect(linked, isEmpty);
   });
 
-  test('[REQ-CAL-001] calendar-before-plan backfills links; null update preserves writtenAt',
+  test('[REQ-SYNC-003] calendar-before-plan backfills links; null update preserves writtenAt',
       () async {
     await repo.saveCalendarEvent(
       CalendarEvent(
@@ -268,7 +268,7 @@ void main() {
     await db.close();
   });
 
-  test('[REQ-SYNC-001] deleting document metadata records a sync tombstone', () async {
+  test('[REQ-SYNC-003] deleting document metadata records a sync tombstone', () async {
     final db = MuruDatabase.memory();
     final repo = CimientosRepository(db);
     await repo.saveLocalDocumentMeta(

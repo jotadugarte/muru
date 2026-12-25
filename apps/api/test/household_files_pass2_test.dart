@@ -96,7 +96,7 @@ void main() {
     );
   });
 
-  test('[REQ-SYNC-001] upload without a synced pet row is denied', () async {
+  test('[REQ-DOC-005] upload without a synced pet row is denied', () async {
     final a = await register('nopet@muru.app');
     final up = await files.upload(
       bearerToken: a['token'] as String,

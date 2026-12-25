@@ -57,7 +57,7 @@ void main() {
       expect(store.documentsFor(PetId('a')).length, 1);
     });
 
-    test('[REQ-SYNC-001] binary payload is never marked for sync', () {
+    test('[REQ-DOC-001] binary payload is never marked for sync', () {
       final store = LocalDocumentStore(limit: StorageBytes(1000));
       store.add(
         LocalDocument(
@@ -90,7 +90,7 @@ void main() {
       expect(store.documentsFor(PetId('a')).single.id.value, 'kept-big');
     });
 
-    test('[REQ-DOC-005] allLocalDocuments loop has a hard upper bound', () {
+    test('[REQ-DOC-001] allLocalDocuments loop has a hard upper bound', () {
       final src = File('lib/src/local_document.dart').readAsStringSync();
       final start = src.indexOf('List<LocalDocument> allLocalDocuments()');
       expect(start, greaterThanOrEqualTo(0));

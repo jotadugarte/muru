@@ -51,7 +51,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  test('[REQ-SYNC-001] a /photos/ device path is omitted from the sync payload', () async {
+  test('[REQ-DOC-001] a /photos/ device path is omitted from the sync payload', () async {
     final repo = await _repoWithPet();
     await repo.saveLocalDocumentMeta(
       LocalDocument(
