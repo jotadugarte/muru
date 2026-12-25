@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dart_frog/dart_frog.dart';
 import 'package:muru_api/src/admin_http.dart';
+import 'package:muru_api/src/json_body.dart';
 import 'package:muru_api/src/sync_http.dart';
 import 'package:muru_api/src/sync_store.dart';
 
@@ -13,7 +14,10 @@ Future<Response> onRequest(RequestContext context, String id) async {
   final token = authHeader.startsWith('Bearer ')
       ? authHeader.substring('Bearer '.length)
       : null;
-  final body = await context.request.json() as Map<String, dynamic>;
+  final body = await readJsonObject(context.request);
+  if (body == null) {
+    return jsonBadRequest(invalidJsonError);
+  }
   final store = await _store();
   try {
     final handlers = AdminHttpHandlers(
@@ -23,7 +27,7 @@ Future<Response> onRequest(RequestContext context, String id) async {
     final result = await handlers.updateTier(
       bearerToken: token,
       tierId: id,
-      body: Map<String, Object?>.from(body),
+      body: body,
     );
     return Response.json(statusCode: result.status, body: result.body);
   } finally {
