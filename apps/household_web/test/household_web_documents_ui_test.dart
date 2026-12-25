@@ -73,7 +73,7 @@ void main() {
     expect(boot.webFiles.error, isNotNull);
   });
 
-  testWidgets('[REQ-DOC-005] web Salud health vault doc uploads to the household store', (
+  testWidgets('[REQ-DOC-002] web Salud health vault doc uploads to the household store', (
     tester,
   ) async {
     final api = FakeHouseholdFileApi();

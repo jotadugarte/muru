@@ -110,7 +110,7 @@ void main() {
     expect(api.remote['left'], const [5, 6]);
   });
 
-  test('[REQ-DOC-006] oversize wrong type and HEIC-fail do not stay pending', () async {
+  test('[REQ-DOC-007] oversize wrong type and HEIC-fail do not stay pending', () async {
     await client.add(
       id: DocumentId('big'),
       petId: PetId('luna'),
