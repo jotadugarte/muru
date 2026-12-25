@@ -242,7 +242,7 @@ void main() {
     expect(client.warning, isNull);
   });
 
-  test('[REQ-DOC-001] openRemote keeps an already stored file after the cap is lowered',
+  test('[REQ-DOC-007] openRemote keeps an already stored file after the cap is lowered',
       () async {
     final big = List<int>.filled(12, 1);
     api.remote['big-stored'] = big;

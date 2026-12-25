@@ -53,7 +53,7 @@ void main() {
       expect(prepared.bytes, isNot(equals(const [9, 9, 9, 9])));
     });
 
-    test('[REQ-DOC-001] stored size uses 1024×1024; exact cap allowed; one byte over rejected',
+    test('[REQ-DOC-007] stored size uses 1024×1024; exact cap allowed; one byte over rejected',
         () {
       const exact = 10 * 1024 * 1024;
       expect(
@@ -84,7 +84,7 @@ void main() {
       expect(s.allLocalDocuments().length, n);
     });
 
-    test('[REQ-DOC-001] no per-device total cap', () {
+    test('[REQ-DOC-007] no per-device total cap', () {
       final s = store(maxFile: 100);
       s.add(
         LocalDocument(

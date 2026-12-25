@@ -73,7 +73,7 @@ void main() {
       expect(store.metadataForSync().single.id, DocumentId('d1'));
     });
 
-    test('[REQ-DOC-001] already stored larger files can be remembered after the cap shrinks',
+    test('[REQ-DOC-007] already stored larger files can be remembered after the cap shrinks',
         () {
       final store = LocalDocumentStore(limit: StorageBytes(100));
       store.applyPlanMaxFileSize(StorageBytes(10));
