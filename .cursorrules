@@ -120,6 +120,7 @@ These additions sit after the unchanged agentic:guild block. They do not replace
 ### JSON, auth, and HTTP
 
 - Dart Frog JSON maps use string keys. Check types before reading. A public route that expects a nested object must accept a crafted string without a 500.
+- Reject a bad public request body before opening a database or other store. A validation failure must not depend on that store being available.
 - Turn request JSON into validated value objects before domain logic. Do not pass a raw `Map` into a classifier or catalog write.
 - Household-scoped handlers deny when membership cannot be proven. A missing household id is a deny.
 - Uniqueness and other conflicts map to a stable error key. Never return raw PostgreSQL text. Logs and error trackers must not keep emails, tokens, or unique-violation payloads.
@@ -180,6 +181,7 @@ These additions sit after the unchanged agentic:guild block. They do not replace
 - Prefer `MuruDatabase.memory()` and fakes. API tests use local Postgres `muru_test`. No live email/SMS.
 - UI tests are headless `flutter test` widget tests. Do not launch a device, simulator, or browser agent.
 - Test public APIs. Do not reach into private members.
+- A behavior test must exercise the behavior. Reading source text alone does not prove what a client sends or what a gate compares.
 - Every Dart Frog early return (auth fail, bad body, empty data) has its own example.
 - A walker over sync entity types has at least one example per type.
 - New repositories, use cases, query helpers, and extracted helpers get their own test file when they are created. One `group` per helper.
