@@ -45,7 +45,7 @@ void main() {
     expect(names.any((n) => n.toLowerCase().contains('.heic')), isFalse);
   });
 
-  test('[REQ-DOC-003] ZIP plan has no hidden 5000-file cap', () {
+  test('[REQ-DOC-007] ZIP plan has no hidden 5000-file cap', () {
     final store = LocalDocumentStore(limit: StorageBytes(10 * 1024 * 1024));
     const n = 5001;
     var i = 0;

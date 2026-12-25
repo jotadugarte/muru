@@ -222,7 +222,7 @@ void main() {
     expect(gone.status, anyOf(401, 403));
   });
 
-  test('[REQ-DOC-006] oversize wrong type HEIC-fail and pace return clear errors', () async {
+  test('[REQ-DOC-007] oversize wrong type HEIC-fail and pace return clear errors', () async {
     final a = await register('maria@muru.app');
     await seedPet(a);
     final token = a['token'] as String;
